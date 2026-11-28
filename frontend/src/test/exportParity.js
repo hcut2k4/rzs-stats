@@ -84,7 +84,7 @@ export function expectExportParity({ container, spec, scope = container, ignore 
   const guide = (spec.guide ?? []).map(col => `${col.label} ${col.desc}`).join(' ')
   const ai = aiText({ ...spec, api: spec.api ?? {} })
   const workbook = buildWorkbook(spec)
-  const notes = JSON.stringify(workbook.Sheets.Notes ?? {})
+  const notes = Object.values(workbook.Sheets.Notes ?? {}).map(cell => cell.v ?? '').join(' ')
   for (const token of blocks) {
     if (!normalize(context + ' ' + guide).includes(token) || !normalize(ai).includes(token) || !normalize(notes).includes(token) || csvText(spec).includes(token)) failures.push(`context: ${token}`)
   }

@@ -75,9 +75,9 @@ const sheet = spec => { const wb = buildWorkbook(spec); return wb.Sheets[wb.Shee
 
 it('keeps the export-only Ratings headers equal to the rendered table headers', async () => {
   const spec = await show()
-  expect(toRows(spec)[0]).toEqual(['#', 'Team', 'Elo', 'vs avg', 'Change', 'Rank change', 'Games'])
-  expect(spec.cols.map(c => c.label)).toEqual(screen.getAllByRole('columnheader').map(th => th.textContent))
-  expect(toRows(spec)[1]).toEqual(['1', 'Bills', '1620.4', '120.4', '12.5', '2', '35'])
+  expect(toRows(spec)[0]).toEqual(['#', 'Team', 'Elo', 'vs avg', 'Change', 'Rank change', 'Games', 'Rank movement'])
+  expect(spec.guide.map(c => c.label)).toEqual(screen.getAllByRole('columnheader').map(th => th.textContent))
+  expect(toRows(spec)[1]).toEqual(['1', 'Bills', '1620.4', '120.4', '12.5', '2', '35', '▲ 2'])
   expect(toRows(spec)[2].slice(3, 6)).toEqual(['-20.4', '-12.5', '-1'])
   expect(toRows(spec)[3].slice(3, 6)).toEqual(['0', '0', '0'])
   expect(spec.api).toMatchObject({ path: '/elo/ratings', params: { season: 2, week: 2 } })
@@ -94,7 +94,7 @@ it('leaves missing rank movement empty in CSV and Excel', async () => {
   client.getEloRatings.mockResolvedValue([{ ...ratings[0], rankChange: null }])
   const spec = await show()
   expect(toRows(spec)[1][5]).toBe('')
-  expect(csvText(spec)).toContain('12.5,,35')
+  expect(csvText(spec)).toContain('12.5,,35,')
   expect(sheet(spec).F2).toMatchObject({ t: 's', v: '' })
 })
 
