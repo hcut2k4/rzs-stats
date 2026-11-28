@@ -53,13 +53,13 @@ export default function SeasonHistoryTab({ data }) {
     description: 'Team records, PyPAT and Luck across all seasons.',
     rows: sortedTeams,
     cols: [
-      { label: 'Team', desc: 'Team name.', text: team => team.displayName, logo: team => team.abbrName, align: 'left' },
+      { label: 'Team', desc: 'Team name.', text: team => team.displayName, logo: team => team.abbrName, align: 'left', weight: () => 'bold' },
       ...data.flatMap(d => {
         const get = team => d.standings.find(r => r.teamId === team.teamId)
         return [
           { label: 'W-L', color: team => goodBadColor(get(team)?.winPct, columnValues[`${d.seasonIndex}-wl`]), desc: 'Wins-losses, with ties appended when present.', text: team => { const r = get(team); return r ? `${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ''}` : '' } },
-          { label: 'PyPAT', color: team => goodBadColor(get(team)?.pythagoreanPat, columnValues[`${d.seasonIndex}-pypat`]), desc: PYPAT_TIP, text: team => get(team)?.pythagoreanPat == null ? '' : (get(team).pythagoreanPat * 100).toFixed(1) + '%', value: team => get(team)?.pythagoreanPat, z: '0.0%' },
-          { label: 'Luck', color: team => divergeColor(get(team)?.winDiff), desc: LUCK_TIP, text: team => { const v = get(team)?.winDiff; return v == null ? '' : (v > 0 ? '+' : '') + v.toFixed(1) }, value: team => get(team)?.winDiff, z: '+0.0;-0.0;0.0' },
+          { label: 'PyPAT', color: team => goodBadColor(get(team)?.pythagoreanPat, columnValues[`${d.seasonIndex}-pypat`]), desc: PYPAT_TIP, text: team => get(team)?.pythagoreanPat == null ? '' : (get(team).pythagoreanPat * 100).toFixed(1) + '%', value: team => get(team)?.pythagoreanPat ?? null, z: '0.0%' },
+          { label: 'Luck', color: team => divergeColor(get(team)?.winDiff), desc: LUCK_TIP, text: team => { const v = get(team)?.winDiff; return v == null ? '' : (v > 0 ? '+' : '') + v.toFixed(1) }, value: team => get(team)?.winDiff ?? null, z: '+0.0;-0.0;0.0' },
         ].map(c => ({ ...c, label: `S${seasonNumber(d.seasonIndex)} ${c.label}`, image: { label: c.label, align: 'center' }, group: seasonLabel(d.seasonIndex) }))
       }),
     ],

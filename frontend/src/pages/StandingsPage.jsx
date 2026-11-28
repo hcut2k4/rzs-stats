@@ -178,9 +178,10 @@ export default function StandingsPage() {
       name: group.label ? `Standings — ${group.label}` : 'Standings',
       qualifier: `${seasonLabel(standingsSeason)} · ${gamesLabel} · sorted by ${sortLabel} ${direction}`,
       description: "Season standings, one row per team. The site's premise is that one-score games are near-random, so points scored and allowed (PyPAT) describe a team better than its W-L record.",
+      context: [{ kind: 'footnote', text: COLOR_LEGEND }],
       notes: [COLOR_LEGEND],
       rows: group.rows,
-      cols: specCols(COLS, (col, heatVal) => cellColor(col, heatVal)),
+      cols: specCols(COLS, (col, heatVal) => cellColor(col, heatVal)).map(col => col.label === 'Team' ? { ...col, weight: () => 'bold' } : col),
       api: {
         path: '/standings', params: { season: standingsSeason },
         note: `Returned unsorted; this table is sorted by ${sortField} ${direction}. SoS uses ${sosSource} opponent quality.`,
