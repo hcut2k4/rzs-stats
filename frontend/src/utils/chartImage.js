@@ -16,7 +16,7 @@ export async function drawChart(spec) {
   const height = 720
   const frame = imageFrame(spec, width, height - 80, canvas)
   if (!frame) return null
-  await drawChartPlot(ctx, width, height, spec)
+  await drawChartPlot(ctx, width, height + frame.top - 54, spec, 70 + frame.top - 54)
   frame.finish()
   return new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
 }

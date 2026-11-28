@@ -1,3 +1,5 @@
+import { badgeStatusColumn } from './exportTable'
+
 export const CLINCH_TIP = 'Guaranteed under Madden 27\'s tiebreak rules for every possible result of the remaining games, including ties. No badge means it isn\'t settled yet.'
 const GOAL_LABELS = { oneSeed: 'No. 1 seed', division: 'division', playoffs: 'playoffs' }
 const CLINCHED_GOALS = ['oneSeed', 'division', 'playoffs']
@@ -46,14 +48,15 @@ export const CLINCH_LEGEND = [
 export const CLINCH_NOTE = 'Clinch symbols: check = clinched playoff spot; crown = division; 1 = No. 1 seed; slashed = eliminated from that goal; red cross = eliminated from the playoffs. Proven under Madden 27 tiebreak rules.'
 
 export function clinchExportSpec(spec, marks) {
+  const badges = (row, i) => marks(row, i).map(mark => ({ ...mark, kind: 'mark' }))
   const hasMarks = spec.rows.some((row, i) => marks(row, i).length)
   return {
     ...spec,
-    legend: hasMarks ? CLINCH_LEGEND : undefined,
+    context: [...(spec.context ?? []), ...(hasMarks ? [{ kind: 'legend', items: CLINCH_LEGEND }] : [])],
     notes: [...(spec.notes ?? []), ...(hasMarks ? [CLINCH_NOTE] : [])],
     cols: spec.cols.flatMap(col => col.label === 'Team' ? [
-      { ...col, marks },
-      ...(hasMarks ? [{ label: 'Clinch status', desc: `${CLINCH_NOTE} ${CLINCH_TIP}`, text: (row, i) => marks(row, i).map(mark => mark.text).join('; '), imageHidden: true }] : []),
+      { ...col, badges },
+      ...(hasMarks ? [badgeStatusColumn({ label: 'Clinch status', desc: `${CLINCH_NOTE} ${CLINCH_TIP}`, badges })] : []),
     ] : [col]),
   }
 }

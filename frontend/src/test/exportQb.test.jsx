@@ -102,7 +102,7 @@ describe('QB exports', () => {
   it('exports the active preset with a plain QB and Team column', async () => {
     const spec = await show()
     expect(toRows(spec)[0]).toEqual(['#', 'Rank change', 'QB', 'Team', 'GP', 'Att', 'TANY/A', 'ANY/A', 'RUSH+'])
-    expect(values(spec)[0]).toMatchObject({ QB: 'Max White', Team: 'MIA', 'Rank change': '+2', 'TANY/A': '8.41', 'RUSH+': '-2.25' })
+    expect(values(spec)[0]).toMatchObject({ QB: 'Max White', Team: 'MIA', 'Rank change': '+2', 'TANY/A': '8.4123', 'RUSH+': '-2.25' })
     fireEvent.click(screen.getByRole('button', { name: 'Classic' }))
     expect(toRows(leaderboardSpec())[0]).toContain('TD:INT')
     expect(toRows(leaderboardSpec())[0]).not.toContain('RUSH+')
@@ -117,8 +117,8 @@ describe('QB exports', () => {
     fireEvent.click(screen.getByRole('button', { name: 'All', exact: true }))
     const spec = leaderboardSpec()
     expect(toRows(spec)[0]).toEqual(expect.arrayContaining(['Volume Att', 'Rushing Att', 'Passing Yds', 'Rushing Yds', 'Passing TD', 'Rushing TD']))
-    expect(values(spec)[0]).toMatchObject({ 'TD:INT': 'n/a', '~SkYd': '18.5', '~FL': '0.7', YPC: '', 'TD%': '15.4%', 'INT%': '0.0%' })
-    expect(values(spec)[1]).toMatchObject({ 'TD:INT': '2.0', 'RUSH+': '+1.23', 'Rank change': '-1' })
+    expect(values(spec)[0]).toMatchObject({ 'TD:INT': 'n/a', '~SkYd': '18.5', '~FL': '0.6667', YPC: '', 'TD%': '0.1538', 'INT%': '0' })
+    expect(values(spec)[1]).toMatchObject({ 'TD:INT': '2', 'RUSH+': '1.2345', 'Rank change': '-1' })
     expect(csvText(spec)).toContain('n/a')
     expect(csvText(spec)).not.toContain('—')
     for (const col of spec.cols) expect(col.desc?.trim()).toBeTruthy()
@@ -205,7 +205,7 @@ describe('QB exports', () => {
     const spec = specs.get('QB rank history')
     expect(spec.rows).toHaveLength(movement.series.reduce((n, s) => n + s.ranks.length, 0))
     expect(values(spec).map(r => r.Week)).toEqual(['W1', 'WC', 'WC'])
-    expect(values(spec)[0]).toMatchObject({ QB: 'Max White', Team: 'MIA', Season: '5', 'Week index': '0', Rank: '2', 'TANY/A': '7.00' })
+    expect(values(spec)[0]).toMatchObject({ QB: 'Max White', Team: 'MIA', Season: '5', 'Week index': '0', Rank: '2', 'TANY/A': '7' })
     expect(values(spec)[2]['TANY/A']).toBe('')
     expect(csvText(spec)).toContain('Caleb Williams,CHI,5,WC,18,2,')
     expect(cell(spec, 'Season')).toMatchObject({ t: 'n', v: 5, z: '0' })
@@ -266,10 +266,10 @@ describe('QB exports', () => {
     expect(image.cols[2].color(series[0])).toBe(image.cols[4].color(series[1]))
     expect(toRows(spec)).toEqual([
       ['QB', 'Team', 'Season', 'Week', 'Week index', 'Rank', 'TANY/A'],
-      ['Caleb Williams', 'CHI', '5', 'S108 WC', '18', '4', '6.00'],
-      ['Caleb Williams', 'CHI', '4', 'S107 W1', '0', '1', '7.00'],
-      ['Max White', 'MIA', '5', 'S108 W1', '0', '4', '7.00'],
-      ['Max White', 'MIA', '5', 'S108 WC', '18', '1', '8.00'],
+      ['Caleb Williams', 'CHI', '5', 'S108 WC', '18', '4', '6'],
+      ['Caleb Williams', 'CHI', '4', 'S107 W1', '0', '1', '7'],
+      ['Max White', 'MIA', '5', 'S108 W1', '0', '4', '7'],
+      ['Max White', 'MIA', '5', 'S108 WC', '18', '1', '8'],
     ])
     expect(spec.description).toBe('One row per player per point in the series exactly as charted, including rank and cumulative TANY/A; highlighting does not remove points.')
     expect(spec.api).toEqual({

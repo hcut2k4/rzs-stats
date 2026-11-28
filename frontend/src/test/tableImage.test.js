@@ -591,9 +591,9 @@ it('reserves marker width and a wrapped legend band above the header', async () 
   const { CLINCH_LEGEND } = await import('../utils/clinchMarks')
   const table = { name: 'X', rows: [{ team: 'A'.repeat(50) }], cols: [{ label: 'Team', text: r => r.team }] }
   const plain = await layoutTable(table, ctx)
-  const marked = await layoutTable({ ...table, cols: [{ ...table.cols[0], marks: () => [{ goal: 'division', state: 'clinched' }, { goal: 'oneSeed', state: 'eliminated' }] }] }, ctx)
+  const marked = await layoutTable({ ...table, cols: [{ ...table.cols[0], badges: () => [{ kind: 'mark', goal: 'division', state: 'clinched' }, { kind: 'mark', goal: 'oneSeed', state: 'eliminated' }] }] }, ctx)
   expect(marked.width - plain.width).toBe(38)
-  const legend = await layoutTable({ ...table, legend: CLINCH_LEGEND }, ctx)
+  const legend = await layoutTable({ ...table, context: [{ kind: 'legend', items: CLINCH_LEGEND }] }, ctx)
   expect(legend.height - plain.height).toBe(48)
   vi.stubGlobal('Path2D', class { constructor(d) { this.d = d } })
   legend.draw(ctx)
@@ -612,7 +612,7 @@ it('draws shared clinch paths with fills, strokes, colors and row spacing', asyn
   ctx.stroke.mockImplementation(path => strokes.push({ d: path.d, color: ctx.strokeStyle, width: ctx.lineWidth, cap: ctx.lineCap, join: ctx.lineJoin }))
   const translate = vi.spyOn(ctx, 'translate')
   const table = spec()
-  table.cols[0].image = { marks: () => [{ goal: 'oneSeed', state: 'clinched' }, { goal: 'division', state: 'eliminated' }] }
+  table.cols[0].image = { badges: () => [{ kind: 'mark', goal: 'oneSeed', state: 'clinched' }, { kind: 'mark', goal: 'division', state: 'eliminated' }] }
   table.cols.push({ label: 'Clinch status', text: () => 'hidden', imageHidden: true })
   const layout = await layoutTable(table, ctx)
   layout.draw(ctx)

@@ -1,0 +1,114 @@
+import { toRows, csvText, aiText, buildWorkbook, contextRows } from '../utils/exportTable'
+import { layoutTable, layoutContext } from '../utils/tableImage'
+import { CLINCH_PATHS } from '../utils/clinchMarks'
+
+export function recordingCanvas() {
+  const log = []
+  const states = []
+  let offset = [0, 0]
+  const ctx = {
+    log, font: '', fillStyle: '', textAlign: 'left',
+    measureText: text => ({ width: String(text).length * 7 }),
+    fillText(text, x, y) { log.push({ type: 'text', text: String(text), x: x + offset[0], y: y + offset[1], color: this.fillStyle, font: this.font }) },
+    fillRect(x, y, width, height) { log.push({ type: 'rect', color: this.fillStyle, x: x + offset[0], y: y + offset[1], width, height }) },
+    fill(path) { if (path) log.push({ type: 'mark', path: path.d }) },
+    stroke(path) { if (path) log.push({ type: 'mark', path: path.d }) },
+    drawImage(...args) { log.push({ type: 'logo', args }) },
+    save() { states.push({ font: this.font, fillStyle: this.fillStyle, strokeStyle: this.strokeStyle, textAlign: this.textAlign, offset: [...offset] }) },
+    restore() { const state = states.pop(); if (state) { offset = state.offset; const { offset: savedOffset, ...styles } = state; Object.assign(this, styles) } },
+    translate(x, y) { offset = [offset[0] + x, offset[1] + y] },
+    scale() {}, rotate() {}, beginPath() {}, closePath() {},
+    roundRect() {}, clip() {}, arc() {}, moveTo() {}, lineTo() {}, setLineDash() {}, strokeRect() {},
+  }
+  return ctx
+}
+
+const normalize = text => text.replace(/\s+/g, ' ').trim()
+const numeric = text => /^[<>]?[+−-]?(?:\d+(?:\.\d+)?|\.\d+)%?$/.test(text)
+function matches(screen, value) {
+  if (normalize(String(value)) === screen) return true
+  if (!numeric(screen)) return normalize(String(value)).includes(screen)
+  const percent = screen.endsWith('%')
+  const raw = screen.replace(/[<>%]/g, '').replace('−', '-')
+  const number = Number(raw) / (percent ? 100 : 1)
+  if (String(value).trim() === '') return false
+  const candidate = Number(value)
+  if (!Number.isFinite(candidate)) return false
+  if (screen.startsWith('>')) return candidate >= number
+  if (screen.startsWith('<')) return candidate <= number
+  const precision = (raw.split('.')[1]?.length ?? 0) + (percent ? 2 : 0)
+  return Math.abs(candidate - number) <= 0.5 * 10 ** -precision + 1e-12
+}
+const excluded = 'button,[role="button"],input,select,option,label,[role="tablist"],[role="tab"],[data-export-menu],[role="dialog"][aria-label$=" guide"],[hidden],[aria-hidden="true"]'
+function tokens(element) {
+  const copy = element.cloneNode(true)
+  copy.querySelectorAll(excluded).forEach(node => node.remove())
+  const accessible = [...element.querySelectorAll('.sr-only')].map(node => normalize(node.textContent)).filter(Boolean)
+  copy.querySelectorAll('.sr-only').forEach(node => node.remove())
+  const badges = [...element.querySelectorAll('[aria-label]')].map(node => node.getAttribute('aria-label')).filter(text => /^(Clinched|Eliminated)/.test(text))
+  return [normalize(copy.textContent), ...accessible, ...badges].filter(text => text && text !== '—')
+}
+
+export function expectExportParity({ container, spec, scope = container, ignore = [] }) {
+  for (const entry of ignore) if (!entry.reason?.trim()) throw new Error('Export parity ignore requires a reason')
+  const ignored = text => ignore.some(({ pattern }) => typeof pattern === 'string' ? text === pattern : (pattern.lastIndex = 0, pattern.test(text)))
+  const root = typeof scope === 'string' ? container.querySelector(scope) : scope
+  if (!root) throw new Error('Export parity scope is missing')
+  const failures = []
+  const rows = toRows(spec).slice(1)
+  const cells = [...root.querySelectorAll('tr')].map(row => [...row.querySelectorAll('td')]).filter(row => row.length)
+  const allTokens = []
+  const headings = [...toRows(spec).flat(), ...spec.cols.map(col => col.group ?? '')]
+  for (const th of root.querySelectorAll('th')) {
+    for (const token of tokens(th).filter(text => !ignored(text))) {
+      if (!headings.some(heading => matches(token, heading))) failures.push(`header: ${token}`)
+      allTokens.push(token)
+    }
+  }
+  for (const node of root.querySelectorAll('[aria-label]')) {
+    const label = node.getAttribute('aria-label')
+    if (/^(Clinched|Eliminated)/.test(label) && !ignored(label) && !spec.rows.some((row, i) => spec.cols.some(col => col.badges?.(row, i).some(badge => badge.text === label)))) failures.push(`badge: ${label}`)
+  }
+  cells.forEach((row, rowIndex) => {
+    const wanted = row.flatMap(tokens).filter(text => !ignored(text))
+    allTokens.push(...wanted)
+    const match = rows.findIndex(values => wanted.every(token => values.some(value => matches(token, value))))
+    if (match < 0) failures.push(`row ${rowIndex + 1}: ${wanted.join(' | ')}`)
+    for (const token of wanted.filter(numeric)) {
+      if (match >= 0 && !spec.cols.some((col, i) => col.value && col.z && matches(token, rows[match][i]))) failures.push(`numeric column value + z: ${token}`)
+    }
+  })
+  if ([...root.querySelectorAll('td')].some(td => td.style.backgroundColor) && !spec.cols.some(col => col.color)) failures.push('cell background requires a color hook')
+  const blocks = [...root.querySelectorAll('p,caption,li,[aria-label*="key"] > span,[aria-label*="legend"] > span')].filter(node => !node.closest(`table,${excluded}`)).flatMap(tokens).filter(text => !ignored(text))
+  const context = contextRows(spec).map(([, text]) => text).join(' ')
+  const guide = (spec.guide ?? []).map(col => `${col.label} ${col.desc}`).join(' ')
+  const ai = aiText({ ...spec, api: spec.api ?? {} })
+  const workbook = buildWorkbook(spec)
+  const notes = JSON.stringify(workbook.Sheets.Notes ?? {})
+  for (const token of blocks) {
+    if (!normalize(context + ' ' + guide).includes(token) || !normalize(ai).includes(token) || !normalize(notes).includes(token) || csvText(spec).includes(token)) failures.push(`context: ${token}`)
+  }
+  if (failures.length) throw new Error(`Export parity missing tokens:\n${failures.join('\n')}`)
+  return (async () => {
+    const ctx = recordingCanvas()
+    const previous = globalThis.Path2D
+    if (!previous) globalThis.Path2D = class { constructor(d) { this.d = d } }
+    try {
+      if (spec.image) {
+        const width = spec.image.width ?? 900
+        const panel = await spec.image.draw(ctx, width)
+        const context = layoutContext(ctx, spec.context, width)
+        context.above.draw(ctx)
+        await panel.draw(ctx)
+        context.below.draw(ctx)
+      } else {
+        const table = await layoutTable(spec.imageSpec ?? spec, ctx)
+        table.draw(ctx)
+      }
+      const drawn = ctx.log.filter(call => call.type === 'text').map(call => call.text)
+      const markTexts = spec.rows.flatMap((row, i) => spec.cols.flatMap(col => (col.badges?.(row, i) ?? []).filter(badge => badge.kind === 'mark' && CLINCH_PATHS[badge.goal][badge.state].every(path => ctx.log.some(call => call.type === 'mark' && call.path === path.d))).map(badge => badge.text)))
+      const missing = [...allTokens, ...blocks].filter(token => !drawn.some(value => matches(token, value)) && !normalize(drawn.join(' ')).includes(token) && !markTexts.includes(token))
+      if (missing.length) throw new Error(`PNG missing tokens: ${missing.join(' | ')}`)
+    } finally { if (!previous) delete globalThis.Path2D }
+  })()
+}

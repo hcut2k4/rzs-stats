@@ -79,13 +79,13 @@ describe('Efficiency exports', () => {
       expect(sheet.B2).toMatchObject({ t: 'n', v: 2, z: '0' })
       expect(sheet.E2).toMatchObject({ t: 'n', v: tab === 'Offense' ? 3 : 1, z: '0.00' })
       expect(sheet.H2).toMatchObject({ t: 'n', v: 0.7, z: '0.0%' })
-      expect(toRows(spec)[1].slice(1, 5)).toEqual(['2', '10.0', '50.0', tab === 'Offense' ? '3.00' : '1.00'])
+      expect(toRows(spec)[1].slice(1, 5)).toEqual(['2', '10', '50', tab === 'Offense' ? '3' : '1'])
       expect(spec.api.fields['Pts/Drive']).toBe(`${tab.toLowerCase()}.pointsPerDrive`)
     }
   })
   it('keeps displayed ranks and net heat when the Overview sort changes', async () => {
     const spec = await show()
-    expect(toRows(spec)[1]).toEqual(['1', 'Aces', '2', '+2.00', '3.00', '1.00', '0.50', '0.50'])
+    expect(toRows(spec)[1]).toEqual(['1', 'Aces', '2', '2', '3', '1', '0.5', '0.5'])
     expect(spec.cols[3].color(teams[0])).toBe(divergeColor(2, 2))
     expect(spec.api.fields['Net Pts/Drive']).toBe('netPointsPerDrive')
     fireEvent.click(screen.getByRole('columnheader', { name: /Team/ }))

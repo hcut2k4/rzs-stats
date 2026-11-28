@@ -1,0 +1,57 @@
+import { vi } from 'vitest'
+import { render, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import StandingsPage from '../pages/StandingsPage'
+import * as client from '../api/client'
+import { clearLoadCache } from '../utils/useLoad'
+import { expectExportParity } from './exportParity'
+
+vi.mock('../api/client')
+const { captured } = vi.hoisted(() => ({ captured: [] }))
+vi.mock('../components/ExportMenu', () => ({ default: ({ spec }) => { captured.push(spec); return null } }))
+let spec, container, scope
+beforeEach(async () => {
+  clearLoadCache()
+  captured.length = 0
+  client.getSeasons.mockResolvedValue([5])
+  client.getAvailableWeeks.mockResolvedValue([])
+  client.getStandings.mockResolvedValue([{ teamId: 1, cityName: 'New England', displayName: 'Patriots', wins: 10, losses: 4, ties: 0, gamesPlayed: 14, winPct: 0.714, pythagoreanPat: 0.681, winDiff: 0.8, pointsFor: 392, pointsAgainst: 280 }])
+  client.getPlayoffClinch.mockResolvedValue({ teams: [{ team: { teamId: 1 }, playoffs: 'clinched' }] })
+  ;({ container } = render(<MemoryRouter><StandingsPage /></MemoryRouter>))
+  await waitFor(() => expect(captured.at(-1)?.cols.some(col => col.badges)).toBe(true))
+  scope = container.querySelector('table').parentElement.parentElement
+  const footnote = document.createElement('p')
+  footnote.textContent = 'Fixture caveat for the exported table.'
+  scope.appendChild(footnote)
+  const legend = document.createElement('ul')
+  legend.innerHTML = '<li>Playoffs</li>'
+  scope.appendChild(legend)
+  spec = { ...captured.at(-1), context: [...captured.at(-1).context, ...[...scope.querySelectorAll('p')].map(node => ({ kind: 'footnote', text: node.textContent }))] }
+  await expectExportParity({ container, scope, spec })
+})
+
+const check = changed => expectExportParity({ container, scope, spec: changed })
+it('rejects a missing badge', () => {
+  expect(() => check({ ...spec, cols: spec.cols.map(col => ({ ...col, badges: undefined })) })).toThrow(/badge/)
+})
+it('rejects a missing status column', () => {
+  expect(() => check({ ...spec, cols: spec.cols.filter(col => col.label !== 'Clinch status') })).toThrow(/Clinched playoffs/)
+})
+it('rejects a missing team column', () => {
+  expect(() => check({ ...spec, cols: spec.cols.filter(col => col.label !== 'Team') })).toThrow(/Patriots/)
+})
+it('rejects a missing legend', () => {
+  expect(() => check({ ...spec, context: spec.context.filter(block => block.kind !== 'legend') })).toThrow(/Playoffs/)
+})
+it('rejects a missing footnote', () => {
+  expect(() => check({ ...spec, context: spec.context.filter(block => block.kind !== 'footnote') })).toThrow(/caveat/)
+})
+it('rejects missing heat colors', () => {
+  expect(() => check({ ...spec, cols: spec.cols.map(col => ({ ...col, color: undefined })) })).toThrow(/color hook/)
+})
+it('rejects a changed number', () => {
+  expect(() => check({ ...spec, cols: spec.cols.map(col => col.label === 'PyPAT' ? { ...col, value: () => 0.2 } : col) })).toThrow(/68.1%/)
+})
+it('requires a reason for an ignored token', () => {
+  expect(() => expectExportParity({ container, scope, spec, ignore: [{ pattern: /anything/ }] })).toThrow(/reason/)
+})

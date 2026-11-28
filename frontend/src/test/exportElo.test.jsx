@@ -77,14 +77,14 @@ it('keeps the export-only Ratings headers equal to the rendered table headers', 
   const spec = await show()
   expect(toRows(spec)[0]).toEqual(['#', 'Team', 'Elo', 'vs avg', 'Change', 'Rank change', 'Games'])
   expect(spec.cols.map(c => c.label)).toEqual(screen.getAllByRole('columnheader').map(th => th.textContent))
-  expect(toRows(spec)[1]).toEqual(['1', 'Bills', '1620', '+120', '+12.5', '+2', '35'])
-  expect(toRows(spec)[2].slice(3, 6)).toEqual(['-20', '-12.5', '-1'])
-  expect(toRows(spec)[3].slice(3, 6)).toEqual(['0', '0.0', '0'])
+  expect(toRows(spec)[1]).toEqual(['1', 'Bills', '1620.4', '120.4', '12.5', '2', '35'])
+  expect(toRows(spec)[2].slice(3, 6)).toEqual(['-20.4', '-12.5', '-1'])
+  expect(toRows(spec)[3].slice(3, 6)).toEqual(['0', '0', '0'])
   expect(spec.api).toMatchObject({ path: '/elo/ratings', params: { season: 2, week: 2 } })
   expect(spec.qualifier).toContain('Season 105 · Week 3')
   expect(spec.cols[4].color(ratings[0])).toBe(divergeColor(12.5, 12.5))
   expect(sheet(spec).C2).toMatchObject({ t: 'n', v: 1620.4, z: '0' })
-  expect(sheet(spec).D2).toMatchObject({ t: 'n', v: ratings[0].elo - 1500, z: '+0;-0;0' })
+  expect(sheet(spec).D2).toMatchObject({ t: 'n', v: 120.4, z: '+0;-0;0' })
   expect(sheet(spec).E2).toMatchObject({ t: 'n', v: 12.5, z: '+0.0;-0.0;0.0' })
   expect(sheet(spec).F2).toMatchObject({ t: 'n', v: 2, z: '+0;-0;0' })
   expect(sheet(spec).F4).toMatchObject({ t: 'n', v: 0, z: '+0;-0;0' })
@@ -94,7 +94,7 @@ it('leaves missing rank movement empty in CSV and Excel', async () => {
   client.getEloRatings.mockResolvedValue([{ ...ratings[0], rankChange: null }])
   const spec = await show()
   expect(toRows(spec)[1][5]).toBe('')
-  expect(csvText(spec)).toContain('+12.5,,35')
+  expect(csvText(spec)).toContain('12.5,,35')
   expect(sheet(spec).F2).toMatchObject({ t: 's', v: '' })
 })
 
@@ -113,8 +113,8 @@ it('exports Movers in riser then dropper order with one menu for the pair', asyn
   const spec = await getSpec('Elo Movers')
   expect(toRows(spec)).toEqual([
     ['Direction', 'Team', 'Change'],
-    ['Riser', 'Bills', '+12.5'], ['Riser', 'Jets', '0.0'], ['Riser', 'Dolphins', '-12.5'],
-    ['Faller', 'Dolphins', '-12.5'], ['Faller', 'Jets', '0.0'], ['Faller', 'Bills', '+12.5'],
+    ['Riser', 'Bills', '12.5'], ['Riser', 'Jets', '0'], ['Riser', 'Dolphins', '-12.5'],
+    ['Faller', 'Dolphins', '-12.5'], ['Faller', 'Jets', '0'], ['Faller', 'Bills', '12.5'],
   ])
   expect(spec.api).toMatchObject({ path: '/elo/ratings', params: { season: 2, week: 2 } })
   expect(spec.qualifier).toContain('Season 105 · Week 3')
@@ -126,9 +126,9 @@ it('exports Movers in riser then dropper order with one menu for the pair', asyn
 it('splits played game cells into ASCII headers, signed deltas and an empty non-upset result', async () => {
   const spec = await show('games')
   expect(toRows(spec)[0]).toEqual(['Away', 'Away Elo', 'Away Elo Change', 'Home', 'Home Elo', 'Home Elo Change', 'Away Score', 'Home Score', 'Home Win Prob', 'Margin mult.', 'Result'])
-  expect(toRows(spec)[1]).toEqual(['BUF', '1500', '+12.5', 'MIA', '1600', '-12.5', '24', '10', '70.0%', '1.23', 'Big upset · 30%'])
+  expect(toRows(spec)[1]).toEqual(['BUF', '1500', '12.5', 'MIA', '1600', '-12.5', '24', '10', '0.7', '1.234', 'Big upset · 30%'])
   expect(toRows(spec)[2].at(-1)).toBe('')
-  expect(csvText(spec).split('\n')[2]).toMatch(/1.23,$/)
+  expect(csvText(spec).split('\n')[2]).toMatch(/1.234,$/)
   expect(spec.cols.at(-1).color(spec.rows[0])).toBe('rgb(220 38 38 / 0.32)')
   expect(spec.cols.at(-1).color(spec.rows[1])).toBeUndefined()
   expect(spec.api).toMatchObject({ path: '/elo/games', params: { season: 2, week: 2 } })
@@ -147,12 +147,12 @@ it('exports projected games in the current scope with numeric edge, favored prob
   await show('games')
   const spec = await getSpec('Elo Projected')
   expect(toRows(spec)[0]).toEqual(['Away', 'Away Elo', 'Home', 'Home Elo', 'Edge', 'Favored', 'Favored Win Prob', 'Outlook'])
-  expect(toRows(spec)[1]).toEqual(['BUF', '1620', 'MIA', '1480', '0.50', 'BUF', '75%', 'Likely'])
+  expect(toRows(spec)[1]).toEqual(['BUF', '1620.4', 'MIA', '1479.6', '0.5', 'BUF', '0.75', 'Likely'])
   expect(spec.rows.map(r => r.game.gameId)).toEqual([3])
   expect(spec.cols.at(-1).color(spec.rows[0])).toBe(lean(upcoming[0]).shade)
   expect(spec.cols.find(c => c.label === 'Edge').desc).toContain('100% win probability')
-  expect(csvText(spec)).toContain(',0.50,')
-  expect(aiText(spec)).toContain(',0.50,')
+  expect(csvText(spec)).toContain(',0.5,')
+  expect(aiText(spec)).toContain(',0.5,')
   const edge = spec.cols.find(c => c.label === 'Edge')
   const fractional = { l: { ...spec.rows[0].l, edge: 0.04983821822268974 } }
   expect(edge.text(fractional)).toBe('0.05')
@@ -168,7 +168,7 @@ it('exports projected games in the current scope with numeric edge, favored prob
   fireEvent.click(screen.getByRole('button', { name: 'Rest of season' }))
   const seasonSpec = specs.get('Elo Projected')
   expect(toRows(seasonSpec)[0]).toEqual(['Week', ...toRows(spec)[0]])
-  expect(toRows(seasonSpec)[1]).toEqual(['Week 4', 'MIA', '1480', 'BUF', '1620', lean(upcoming[1]).edge.toFixed(2), 'BUF', '52%', 'Toss-up'])
+  expect(toRows(seasonSpec)[1]).toEqual(['Week 4', 'MIA', '1479.6', 'BUF', '1620.4', String(Number(lean(upcoming[1]).edge.toPrecision(12))), 'BUF', '0.52', 'Toss-up'])
   expect(seasonSpec.rows.map(r => r.game.gameId)).toEqual([4, 3])
   expect(seasonSpec.qualifier).toContain('Season 105 · Rest of season')
   expect(seasonSpec.api.params).toEqual({})
@@ -188,9 +188,9 @@ it('exports the chart matrix as teams by season/week with missing points empty',
   const spec = await getSpec('Elo History')
   expect(toRows(spec)).toEqual([
     ['Team', 'S104 W1', 'S105 W2', 'S105 W3'],
-    ['Bills', '1510', '1608', '1620'], ['Dolphins', '1490', '', '1480'], ['Jets', '', '', ''],
+    ['Bills', '1510.2', '1607.9', '1620.4'], ['Dolphins', '1489.8', '', '1479.6'], ['Jets', '', '', ''],
   ])
-  expect(csvText(spec)).toContain('Dolphins,1490,,1480')
+  expect(csvText(spec)).toContain('Dolphins,1489.8,,1479.6')
   expect(sheet(spec).B2).toMatchObject({ t: 'n', v: 1510.2, z: '0' })
   expect(spec.api).toMatchObject({ path: '/elo/history', params: {} })
   expect(client.getEloHistory).toHaveBeenCalledWith()
