@@ -341,3 +341,21 @@ it('cancels the delayed busy retry when picks change', async () => {
   await act(async () => vi.advanceTimersByTimeAsync(5000))
   expect(client.simulatePlayoffs).toHaveBeenCalledTimes(1)
 })
+
+it('keeps the seed-distribution trigger uncovered when playoff elimination fills the Out overlay', async () => {
+  const data = structuredClone(oddsFixture)
+  const row = data.conferences.flatMap(conference => conference.teams).find(team => team.team.teamId === 1)
+  row.odds.playoffs = 0
+  row.seedOdds = row.seedOdds.map(() => 0)
+  client.getPlayoffOdds.mockResolvedValue(data)
+  client.getPlayoffClinch.mockResolvedValue({ teams: [{ team: row.team, playoffs: 'eliminated' }] })
+  client.getPlayoffPicture.mockResolvedValue(pictureFixture)
+  client.getPlayoffLeverage.mockResolvedValue({ games: [] })
+  client.getPlayoffChampionship.mockResolvedValue({ teams: [] })
+  client.getPlayoffOddsHistory.mockResolvedValue({ snapshots: [] })
+  render(<MemoryRouter><PlayoffOutlook teamId={1} season={2} /></MemoryRouter>)
+  const overlay = await screen.findByRole('img', { name: /^Out:/ })
+  expect(overlay).toHaveStyle({ width: '100%' })
+  expect(overlay).toHaveClass('pointer-events-none')
+  expect(screen.getByRole('button', { name: 'Seed distribution details' })).toHaveAttribute('tabindex', '0')
+})

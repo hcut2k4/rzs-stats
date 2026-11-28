@@ -33,6 +33,7 @@ it('does not label No. 1 seed elimination as playoff elimination in compact mode
   expect(screen.queryByText('Eliminated from the playoffs')).not.toBeInTheDocument()
   expect(container.querySelector('svg')).toHaveClass('text-muted')
   expect(text).toHaveAttribute('tabindex', '0')
+  expect(text).toHaveClass('info-tip', '!border-b-0')
   const description = document.getElementById(text.getAttribute('aria-describedby'))
   expect(container).toContainElement(description)
   expect(description).toHaveAttribute('hidden')

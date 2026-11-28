@@ -12,6 +12,12 @@ describe('SeriesTooltip', () => {
     expect(footer.parentElement).toHaveClass('whitespace-normal', 'max-w-[min(20rem,calc(100vw-1rem))]')
   })
 
+  it('gives selectable chart series an accurate overflow hint', () => {
+    render(<SeriesTooltip active payload={payload} moreHint="Select fewer teams to see them all" />)
+    expect(screen.getByText('+24 more · Select fewer teams to see them all')).toBeInTheDocument()
+    expect(screen.queryByText(/tap or click teams/)).not.toBeInTheDocument()
+  })
+
   it('shows focused teams even when they are outside the leaders, matching numeric and string ids', () => {
     render(<SeriesTooltip active payload={payload} focus={new Set([0, '2'])} />)
     expect(screen.getAllByText(/^Team\d+$/).map(node => node.textContent)).toEqual(['Team2', 'Team0'])

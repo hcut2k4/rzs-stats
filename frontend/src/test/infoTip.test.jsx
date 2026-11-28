@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import InfoTip from '../components/InfoTip'
-import { SortTh } from '../components/SortTh'
+import { SortTh, useSorter } from '../components/SortTh'
 import ExportMenu from '../components/ExportMenu'
 
 const panel = () => document.querySelector('[data-tip-panel]')
@@ -280,4 +280,67 @@ it('clears the hover close timer and document dismissal listeners on unmount', a
   }
   expect(vi.getTimerCount()).toBe(0)
   expect(panel()).not.toBeInTheDocument()
+})
+
+it('toggles on assistive-technology clicks without preceding pointer events', () => {
+  render(<InfoTip text="Definition">Metric</InfoTip>)
+  const trigger = screen.getByRole('button')
+  fireEvent.click(trigger)
+  expect(panel()).toBeInTheDocument()
+  fireEvent.click(trigger)
+  expect(panel()).not.toBeInTheDocument()
+})
+
+it('ignores a mouse activation and clears its source before the next synthesized click', () => {
+  render(<InfoTip text="Definition">Metric</InfoTip>)
+  const trigger = screen.getByRole('button')
+  tap(trigger, 'mouse')
+  expect(panel()).not.toBeInTheDocument()
+  fireEvent.click(trigger)
+  expect(panel()).toBeInTheDocument()
+})
+
+it.each(['Enter', ' '])('toggles exactly once when %s activation also dispatches a click', async key => {
+  render(<InfoTip text="Definition">Metric</InfoTip>)
+  const trigger = screen.getByRole('button')
+  for (const open of [true, false]) {
+    act(() => {
+      fireEvent.keyDown(trigger, { key })
+      fireEvent.keyUp(trigger, { key })
+      fireEvent.click(trigger)
+    })
+    expect(!!panel()).toBe(open)
+    await act(async () => {})
+  }
+  fireEvent.click(trigger)
+  expect(panel()).toBeInTheDocument()
+})
+
+it('keeps a focus-visible tip open when the mouse enters and leaves', async () => {
+  vi.useFakeTimers()
+  const { unmount } = render(<InfoTip text="Definition">Metric</InfoTip>)
+  const trigger = screen.getByRole('button')
+  act(() => trigger.focus())
+  expect(panel()).toBeInTheDocument()
+  pointer(trigger, 'pointerover', 'mouse')
+  pointer(trigger, 'pointerout', 'mouse', document.body)
+  await act(async () => { vi.advanceTimersByTime(200) })
+  expect(panel()).toBeInTheDocument()
+  expect(panel()).toHaveClass('relative', 'before:absolute', 'before:-inset-2', "before:content-['']")
+  unmount()
+})
+
+it('does not sort the table when the open header explanation is clicked', async () => {
+  function Table() {
+    const sorter = useSorter({ key: 'metric', asc: false })
+    return <table><thead><tr><SortTh tip="Definition" sortKey="metric" state={sorter.sort} onSort={sorter.click}>Metric</SortTh></tr></thead><tbody>{sorter.apply([1, 2], { metric: value => value }).map(value => <tr key={value}><td>{value}</td></tr>)}</tbody></table>
+  }
+  const user = userEvent.setup()
+  render(<Table />)
+  await user.hover(screen.getByRole('button', { name: /Metric/ }))
+  await waitFor(() => expect(panel()).toBeInTheDocument())
+  pointer(panel(), 'pointerdown', 'mouse')
+  fireEvent.click(panel())
+  expect(screen.getByRole('columnheader')).toHaveAttribute('aria-sort', 'descending')
+  expect(screen.getAllByRole('cell').map(cell => cell.textContent)).toEqual(['2', '1'])
 })

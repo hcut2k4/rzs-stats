@@ -52,7 +52,7 @@ export function ClinchKey() {
 export default function ClinchBadge({ markers, compact = false }) {
   if (compact) {
     const icons = clinchIcons(markers)
-    return icons.length ? <span className="inline-flex items-center gap-1 whitespace-nowrap">{icons.map(icon => <InfoTip key={icon.text} descriptionInPlace text={`${icon.text}. ${CLINCH_TIP}`} label={icon.text}><span className="inline-flex items-center"><ClinchIcon {...icon} /></span></InfoTip>)}</span> : null
+    return icons.length ? <span className="inline-flex items-center gap-1 whitespace-nowrap">{icons.map(icon => <InfoTip key={icon.text} className="!border-b-0" descriptionInPlace text={`${icon.text}. ${CLINCH_TIP}`} label={icon.text}><span className="inline-flex items-center"><ClinchIcon {...icon} /></span></InfoTip>)}</span> : null
   }
   const badges = clinchTexts(markers)
   if (!markers) return null

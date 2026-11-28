@@ -32,7 +32,7 @@ function TipPanel({ text, tip }) {
       document.removeEventListener('keydown', escape, true)
     }
   }, [tip, refs.floating])
-  return <FloatingPortal><div ref={refs.setFloating} style={floatingStyles} onPointerEnter={tip.cancelClose} onPointerLeave={tip.handlers.onPointerLeave} aria-hidden="true" data-tip-panel className="z-50 bg-surface border border-rule text-ink text-sm rounded px-3 py-2 max-w-[min(20rem,calc(100vw-1rem))]">{text}</div></FloatingPortal>
+  return <FloatingPortal><div ref={refs.setFloating} style={floatingStyles} onPointerEnter={tip.enterPanel} onPointerLeave={tip.handlers.onPointerLeave} onClick={event => event.stopPropagation()} onPointerDown={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()} aria-hidden="true" data-tip-panel className="relative before:absolute before:-inset-2 before:content-[''] z-50 bg-surface border border-rule text-ink text-sm rounded px-3 py-2 max-w-[min(20rem,calc(100vw-1rem))]">{text}</div></FloatingPortal>
 }
 
 export function useTip(text, { hoverOnly = false, descriptionInPlace = false } = {}) {
@@ -42,6 +42,7 @@ export function useTip(text, { hoverOnly = false, descriptionInPlace = false } =
   if (!controller.current) {
     const tip = { open: false, reference: null }
     tip.cancelClose = () => clearTimeout(tip.closeTimer)
+    tip.enterPanel = () => { tip.hovered = true; tip.cancelClose() }
     tip.clearTimers = () => { clearTimeout(tip.openTimer); tip.cancelClose() }
     tip.change = next => {
       tip.clearTimers()
@@ -63,6 +64,7 @@ export function useTip(text, { hoverOnly = false, descriptionInPlace = false } =
     tip.handlers = {
       onPointerEnter(event) {
         if (event.pointerType !== 'mouse') return
+        tip.hovered = true
         tip.cancelClose()
         if (!tip.open) {
           clearTimeout(tip.openTimer)
@@ -71,26 +73,35 @@ export function useTip(text, { hoverOnly = false, descriptionInPlace = false } =
       },
       onPointerLeave(event) {
         if (event.pointerType !== 'mouse') return
+        tip.hovered = false
         tip.clearTimers()
-        if (tip.open) tip.closeTimer = setTimeout(() => tip.change(false), 100)
+        if (tip.open && !tip.focused) tip.closeTimer = setTimeout(() => {
+          if (!tip.hovered && !tip.focused) tip.change(false)
+        }, 100)
       },
-      onPointerDown(event) { tip.pointerType = event.pointerType; tip.pointerFocus = true },
+      onPointerDown(event) { tip.pointerType = event.pointerType; tip.pointerFocus = true; tip.keyboardClick = false },
       onPointerUp() { tip.pointerFocus = false },
       onPointerCancel() { tip.pointerFocus = false },
       onFocus(event) {
-        if (!tip.pointerFocus && event.currentTarget.matches(':focus-visible')) tip.change(true)
+        tip.focused = !tip.pointerFocus && event.currentTarget.matches(':focus-visible')
+        if (tip.focused) tip.change(true)
       },
-      onBlur() { tip.pointerFocus = false; tip.space = false; tip.change(false) },
+      onBlur() { tip.pointerFocus = false; tip.focused = false; tip.space = false; tip.keyboardClick = false; tip.change(false) },
       onClick(event) {
+        const pointerType = tip.pointerType
+        tip.pointerType = undefined
         if (tip.hoverOnly) return
         event.stopPropagation()
-        if (tip.pointerType === 'touch' || tip.pointerType === 'pen') tip.change(!tip.open)
+        if (tip.keyboardClick) { tip.keyboardClick = false; return }
+        if (pointerType !== 'mouse') tip.change(!tip.open)
       },
       onKeyDown(event) {
         if (event.key === 'Escape') tip.change(false)
         if (tip.hoverOnly || !['Enter', ' '].includes(event.key)) return
         event.preventDefault()
         if (event.repeat) return
+        tip.pointerType = undefined
+        tip.keyboardClick = true
         if (event.key === 'Enter') tip.change(!tip.open)
         else tip.space = true
       },
@@ -100,6 +111,7 @@ export function useTip(text, { hoverOnly = false, descriptionInPlace = false } =
           tip.space = false
           tip.change(!tip.open)
         }
+        if (['Enter', ' '].includes(event.key)) queueMicrotask(() => { tip.keyboardClick = false })
       },
     }
     controller.current = tip

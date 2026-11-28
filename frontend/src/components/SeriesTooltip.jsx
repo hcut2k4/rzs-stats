@@ -1,4 +1,4 @@
-export default function SeriesTooltip({ active, payload, label, labelFormatter, focus = new Set(), formatValue = value => value, nameFor = entry => entry.name ?? entry.dataKey }) {
+export default function SeriesTooltip({ active, payload, label, labelFormatter, focus = new Set(), moreHint = 'tap or click teams to keep them in the tooltip', formatValue = value => value, nameFor = entry => entry.name ?? entry.dataKey }) {
   if (!active || !payload?.length) return null
   const focused = new Set([...focus].map(String))
   const picked = payload.filter(entry => entry.value != null && (!focused.size || focused.has(String(entry.dataKey))))
@@ -12,6 +12,6 @@ export default function SeriesTooltip({ active, payload, label, labelFormatter, 
       <span className="flex-1 min-w-0 truncate">{nameFor(entry)}</span>
       <span className="num shrink-0 text-muted">{formatValue(entry.value)}</span>
     </div>)}
-    {more > 0 && <div className="text-muted mt-1">+{more} more · tap or click teams to keep them in the tooltip</div>}
+    {more > 0 && <div className="text-muted mt-1">+{more} more · {moreHint}</div>}
   </div>
 }

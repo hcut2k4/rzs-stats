@@ -139,6 +139,10 @@ test('keyboard and mouse preserve tip interaction', async ({ page, isMobile }) =
   await expect(page.locator('[data-tip-panel]')).toHaveCount(0)
 })
 
+const chartsWithoutTooltips = new Map([
+  ['/', 'The Home Trends mini-chart is a navigation preview linking to the full interactive chart.'],
+])
+
 async function checkCharts(page, isMobile, browserName) {
   const charts = page.locator('.recharts-wrapper')
   await expect(charts.first()).toBeVisible()
@@ -146,7 +150,12 @@ async function checkCharts(page, isMobile, browserName) {
   for (const chart of await charts.all()) {
     await chart.evaluate(node => node.scrollIntoView({ block: 'center' }))
     const tooltip = chart.locator('.recharts-tooltip-wrapper')
-    if (await tooltip.count()) {
+    const tooltipException = chartsWithoutTooltips.get(new URL(page.url()).pathname)
+    if (tooltipException) {
+      await expect(charts, tooltipException).toHaveCount(1)
+      await expect(tooltip, tooltipException).toHaveCount(0)
+    } else {
+      await expect(tooltip).toHaveCount(1)
       const plot = await chart.locator('.recharts-cartesian-grid').boundingBox()
       expect(plot).toBeTruthy()
       const center = { x: plot.x + plot.width / 2, y: plot.y + plot.height / 2 }
@@ -158,6 +167,7 @@ async function checkCharts(page, isMobile, browserName) {
         if (await tooltip.waitFor({ state: 'visible', timeout: 300 }).then(() => true, () => false)) break
       }
       await expect(tooltip).toBeVisible()
+      await expect(tooltip).toHaveText(/\S/)
       const bounds = await tooltip.boundingBox()
       expect(bounds.x).toBeGreaterThanOrEqual(0)
       expect(bounds.y).toBeGreaterThanOrEqual(0)
