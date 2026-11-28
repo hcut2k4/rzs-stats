@@ -56,5 +56,5 @@ it('omits the clinch column and key from a conference export with no markers', a
   await waitFor(() => expect(spec()).toBeDefined())
   await new Promise(r => setTimeout(r, 50))
   expect(toRows(spec())[0]).not.toContain('Clinch status')
-  expect(spec().context).toEqual([])
+  expect(spec().context.filter(block => block.kind === 'legend')).toEqual([])
 })

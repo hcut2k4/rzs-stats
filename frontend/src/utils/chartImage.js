@@ -1,4 +1,4 @@
-import { formatOdds } from './playoffOdds'
+import { formatOdds, LOSS, WIN, probShade, swingShade, swingPoints } from './playoffOdds'
 import { IMAGE, imageFrame, copyPng } from './tableImage'
 import { loadLogo } from './teamLogo'
 
@@ -114,33 +114,52 @@ export function copyChartImage(spec) {
 
 export async function leveragePanel(ctx, width, rows, goal) {
   const logos = await Promise.all(rows.map(r => loadLogo(r.team.abbrName)))
-  const x = p => 170 + p * (width - 260)
+  const x = p => 365 + p * (width - 535)
   return {
-    height: rows.length * 42 + 35,
+    height: rows.length * 48 + 36,
     draw(ctx) {
-      ctx.font = '12px sans-serif'
-      ctx.textAlign = 'center'
+      ctx.font = 'bold 12px sans-serif'
+      ctx.textAlign = 'left'
       ctx.fillStyle = IMAGE.muted
-      for (const p of [0, 0.25, 0.5, 0.75, 1]) ctx.fillText(`${p * 100}%`, x(p), 16)
+      for (const [label, left] of [['Team', 10], ['Opp', 220], ['If lose', 295], ['Range', 365], ['If win', width - 145], ['Swing', width - 65]]) ctx.fillText(label, left, 16)
+      ctx.font = '12px sans-serif'
       rows.forEach((r, i) => {
-        const y = 42 + i * 42
+        const top = 32 + i * 48, y = top + 18
+        ctx.fillStyle = i % 2 ? IMAGE.surface : IMAGE.bg
+        ctx.fillRect(0, top, width, 48)
+        for (const [left, cellWidth, shade, text] of [
+          [285, 70, probShade(r.ifLoss[goal]), formatOdds(r.ifLoss[goal])],
+          [width - 155, 75, probShade(r.ifWin[goal]), formatOdds(r.ifWin[goal])],
+          [width - 75, 75, swingShade(swingPoints(r, goal)), `${Math.round(swingPoints(r, goal))} pp`],
+        ]) {
+          if (shade) { ctx.fillStyle = shade; ctx.fillRect(left, top, cellWidth, 48) }
+          ctx.fillStyle = IMAGE.ink
+          ctx.textAlign = 'right'
+          ctx.fillText(text, left + cellWidth - 8, y)
+        }
         ctx.textAlign = 'left'
         ctx.fillStyle = IMAGE.ink
-        ctx.fillText(r.team.displayName, 10, y + 4)
-        ctx.strokeStyle = IMAGE.line
-        ctx.beginPath(); ctx.moveTo(x(0), y); ctx.lineTo(x(1), y); ctx.stroke()
-        ctx.lineWidth = 4
-        ctx.strokeStyle = IMAGE.muted
-        ctx.beginPath(); ctx.moveTo(x(r.ifLoss[goal]), y); ctx.lineTo(x(r.ifWin[goal]), y); ctx.stroke()
-        ctx.lineWidth = 1
-        for (const [p, color, align, offset] of [[r.ifLoss[goal], '#ea580c', 'right', -9], [r.ifWin[goal], '#2563eb', 'left', 9]]) {
+        ctx.font = 'bold 12px sans-serif'
+        ctx.fillText(r.team.displayName, 10, y, 200)
+        ctx.font = '12px sans-serif'
+        ctx.fillText(`${r.side === 'home' ? 'vs' : '@'} ${r.opp.abbrName}`, 220, y)
+        ctx.fillStyle = IMAGE.line
+        ctx.fillRect(x(0), y - 1, x(1) - x(0), 1)
+        const low = Math.min(r.ifLoss[goal], r.ifWin[goal]), high = Math.max(r.ifLoss[goal], r.ifWin[goal])
+        const loss = LOSS.split(' ').map(Number), win = WIN.split(' ').map(Number)
+        for (let step = 0; step < 100; step++) {
+          ctx.fillStyle = `rgb(${loss.map((v, channel) => Math.round(v + (win[channel] - v) * step / 99)).join(' ')})`
+          ctx.fillRect(x(low + (high - low) * step / 100), y - 2, (x(high) - x(low)) / 100, 4)
+        }
+        for (const [p, color] of [[r.ifLoss[goal], `rgb(${LOSS})`], [r.ifWin[goal], `rgb(${WIN})`]]) {
           ctx.fillStyle = color
           ctx.beginPath(); ctx.arc(x(p), y, 4, 0, Math.PI * 2); ctx.fill()
-          ctx.textAlign = align
-          ctx.fillText(formatOdds(p), x(p) + offset, y - 10)
         }
-        if (logos[i]) ctx.drawImage(logos[i], x(r.current[goal]) - 12, y - 12, 24, 24)
-        else { ctx.textAlign = 'center'; ctx.fillStyle = IMAGE.ink; ctx.fillText(r.team.abbrName, x(r.current[goal]), y + 4) }
+        if (logos[i]) ctx.drawImage(logos[i], x(r.current[goal]) - 10, y - 10, 20, 20)
+        else { ctx.textAlign = 'center'; ctx.fillStyle = IMAGE.ink; ctx.fillText(r.team.abbrName, x(r.current[goal]), y) }
+        ctx.textAlign = 'center'
+        ctx.fillStyle = IMAGE.muted
+        ctx.fillText(formatOdds(r.current[goal]), x(r.current[goal]), y + 19)
       })
     },
   }
