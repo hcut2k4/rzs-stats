@@ -144,15 +144,15 @@ describe('copyImage', () => {
   })
   it('reports failed encoding when toBlob yields null', async () => {
     HTMLCanvasElement.prototype.toBlob.mockImplementation(callback => callback(null))
-    await expect(copyImage(spec())).resolves.toBe('toobig')
+    await expect(copyImage(spec())).resolves.toBe('failed')
     expect(downloads).toHaveLength(0)
   })
-  it.each(['context', 'allocation', 'drawing', 'encoding'])('reports a %s failure as too big', async failure => {
+  it.each(['context', 'allocation', 'drawing', 'encoding'])('reports a %s failure as failed', async failure => {
     if (failure === 'context') HTMLCanvasElement.prototype.getContext.mockReturnValue(null)
     if (failure === 'allocation') vi.spyOn(HTMLCanvasElement.prototype, 'width', 'set').mockImplementation(() => { throw new Error('allocation') })
     if (failure === 'drawing') ctx.fillRect = () => { throw new Error('drawing') }
     if (failure === 'encoding') HTMLCanvasElement.prototype.toBlob.mockImplementation(() => { throw new Error('encoding') })
-    await expect(copyImage(spec())).resolves.toBe('toobig')
+    await expect(copyImage(spec())).resolves.toBe('failed')
     expect(downloads).toHaveLength(0)
   })
   it('composites unmodified heat tints over the row background before drawing text', async () => {
@@ -363,14 +363,14 @@ describe('chart PNG export', () => {
     expect(downloads).toHaveLength(0)
   })
 
-  it.each(['null', 'tainted'])('reports %s encoding as too big without throwing', async failure => {
+  it.each(['null', 'tainted'])('reports %s encoding as failed without throwing', async failure => {
     HTMLCanvasElement.prototype.toBlob.mockImplementation(callback => {
       if (failure === 'tainted') throw new DOMException('Tainted canvas', 'SecurityError')
       callback(null)
     })
     const result = copyChartImage(chartSpec())
     load()
-    await expect(result).resolves.toBe('toobig')
+    await expect(result).resolves.toBe('failed')
     expect(downloads).toHaveLength(0)
   })
 })
@@ -624,4 +624,14 @@ it('draws shared clinch paths with fills, strokes, colors and row spacing', asyn
   expect(translate).toHaveBeenCalledWith(58, 31)
   expect(translate).toHaveBeenCalledWith(76, 31)
   expect(calls.some(c => c.type === 'fillText' && c.args[0] === 'hidden')).toBe(false)
+})
+
+it('draws badges without native rounded rectangles', async () => {
+  delete ctx.roundRect
+  ctx.arcTo = vi.fn()
+  const table = spec()
+  table.context = [{ kind: 'legend', items: [{ label: 'Legend', chip: true }] }]
+  table.cols[0].badges = () => [{ kind: 'chip', text: 'Test', tone: 'muted' }]
+  await expect(copyImage(table)).resolves.toBe('copied')
+  expect(ctx.arcTo).toHaveBeenCalled()
 })

@@ -67,3 +67,9 @@ body {
     .info-tip::after { content: ''; position: absolute; inset: -8px -4px; }
   }
 }
+
+@supports not (grid-template-rows: subgrid) {
+  .home-action-card { display: flex; flex-direction: column; }
+  .home-action-card > a { display: flex; flex-direction: column; flex: 1; }
+  .home-action-card > div { position: static; align-self: flex-end; }
+}

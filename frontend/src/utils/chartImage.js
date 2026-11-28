@@ -7,7 +7,7 @@ export async function drawChart(spec) {
   const { name, qualifier = '' } = spec
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
-  if (!ctx) return null
+  if (!ctx) throw new Error('Canvas context unavailable')
   const title = `RZS Stats — ${name}`
   const footer = `${window.location.host} · ${new Date().toISOString().slice(0, 10)}`
   ctx.font = 'bold 18px sans-serif'
@@ -19,7 +19,7 @@ export async function drawChart(spec) {
   if (!frame) return null
   await drawChartPlot(ctx, width, height + frame.top - 54, spec, 70 + frame.top - 54)
   frame.finish()
-  return new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
+  return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG encoding failed')), 'image/png'))
 }
 
 export async function drawChartPlot(ctx, width, height, { points, league, xScale, yScale, focus, focusColor = IMAGE.accent }, plotTop = 70) {
@@ -218,8 +218,8 @@ export function lineChartPanel(ctx, width, { series, xLabels, xTicks = xLabels.m
         const segments = [[]]
         s.points.forEach((value, i) => {
           if (value == null || !Number.isFinite(value)) {
-            if (!s.connectNulls && segments.at(-1).length) segments.push([])
-          } else segments.at(-1).push([x(i), y(value)])
+            if (!s.connectNulls && segments[segments.length - 1].length) segments.push([])
+          } else segments[segments.length - 1].push([x(i), y(value)])
         })
         ctx.beginPath()
         for (const points of segments.filter(points => points.length)) {
@@ -234,7 +234,7 @@ export function lineChartPanel(ctx, width, { series, xLabels, xTicks = xLabels.m
               return (Math.sign(a) + Math.sign(b)) * Math.min(Math.abs(a), Math.abs(b), Math.abs(average) / 2)
             })
             tangents[0] = (3 * slopes[0] - tangents[1]) / 2
-            tangents[points.length - 1] = (3 * slopes.at(-1) - tangents.at(-2)) / 2
+            tangents[points.length - 1] = (3 * slopes[slopes.length - 1] - tangents[tangents.length - 2]) / 2
             points.slice(1).forEach((p, i) => {
               const previous = points[i], dx = (p[0] - previous[0]) / 3
               ctx.bezierCurveTo(previous[0] + dx, previous[1] + dx * tangents[i], p[0] - dx, p[1] - dx * tangents[i + 1], ...p)

@@ -344,3 +344,15 @@ it('does not sort the table when the open header explanation is clicked', async 
   expect(screen.getByRole('columnheader')).toHaveAttribute('aria-sort', 'descending')
   expect(screen.getAllByRole('cell').map(cell => cell.textContent)).toEqual(['2', '1'])
 })
+
+it('opens on keyboard focus when focus-visible selectors are unsupported', async () => {
+  render(<InfoTip text="Definition">Metric</InfoTip>)
+  const trigger = screen.getByRole('button', { name: 'Metric' })
+  vi.spyOn(trigger, 'matches').mockImplementation(() => { throw new DOMException('Unsupported selector', 'SyntaxError') })
+  act(() => trigger.focus())
+  await waitFor(() => expect(panel()).toBeInTheDocument())
+  act(() => trigger.blur())
+  pointer(trigger, 'pointerdown', 'mouse')
+  act(() => trigger.focus())
+  expect(panel()).not.toBeInTheDocument()
+})

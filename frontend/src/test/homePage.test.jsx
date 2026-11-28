@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
@@ -134,6 +135,11 @@ describe('HomePage', () => {
     const link = await screen.findByRole('link', { name: /Best Games Ahead/i })
     const menu = await screen.findByRole('button', { name: 'XLSX' })
     expect(link).not.toContainElement(menu)
+    expect(link.parentElement).toHaveClass('home-action-card')
+    const css = readFileSync('src/index.css', 'utf8')
+    expect(css).toMatch(/@supports not \(grid-template-rows: subgrid\)/)
+    expect(css).toMatch(/\.home-action-card \{ display: flex; flex-direction: column;/)
+    expect(css).toMatch(/\.home-action-card > div \{ position: static;/)
     expect(link.parentElement).toContainElement(menu)
     expect(link.parentElement.parentElement).toHaveClass('grid', 'lg:grid-cols-3')
     expect(link.parentElement.parentElement.children[0]).toBe(link.parentElement)
