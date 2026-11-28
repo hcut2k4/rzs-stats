@@ -115,7 +115,7 @@ describe('team profile copy', () => {
     expect(road.tiles.map(t => t.label)).toEqual(['Projected record', 'Favored in', 'Remaining SoS'])
     const rivalry = rivalrySpec(team, [], { key: 'ppg', asc: false }, 25)
     expect(rivalry.qualifier).toContain('Pts/G For–Against')
-    expect(rivalry.cols.map(c => c.label)).toEqual(['Opponent', 'GP', 'W', 'L', 'T', 'Point Diff', 'Pts/G For–Against', 'Last meeting'])
+    expect(rivalry.cols.map(c => c.label)).toEqual(['Opponent', 'Record', 'GP', 'W', 'L', 'T', 'Point Diff', 'Pts/G For–Against', 'Last meeting', 'Pts/G For', 'Pts/G Against'])
   })
 })
 
@@ -124,8 +124,8 @@ it('blanks unavailable header KPIs and optional notes in data exports', () => {
   const kpis = [{ label: 'Elo', value: '—' }, { label: 'Record', value: '0-0' }, { label: 'Missing' }, { label: 'Zero', value: 0 }]
   const spec = headerSpec(team, 1, kpis)
   expect(toRows(spec)).toEqual([
-    ['Label', 'Value', 'Rank', 'Note', 'Delta'],
-    ['Elo', '', '', '', ''], ['Record', '0-0', '', '', ''], ['Missing', '', '', '', ''], ['Zero', '0', '', '', ''],
+    ['Label', 'Value', 'Rank', 'Note', 'Delta', 'League rank', 'Ranked teams'],
+    ['Elo', '', '', '', '', '', ''], ['Record', '0-0', '', '', '', '', ''], ['Missing', '', '', '', '', '', ''], ['Zero', '0', '', '', '', '', ''],
   ])
   expect(kpis[0].value).toBe('—')
 })
@@ -137,7 +137,9 @@ it('includes all Road Ahead tile values, rank and quality source in AI notes onl
   expect(toRows(spec)[0]).toEqual(['Week', 'Site', 'Opponent', 'Opp Elo', 'Win probability', 'Outlook'])
 })
 
-it('defines the positive QB qualification condition', () => {
+it('defines the displayed Unqualified QB status', () => {
   const spec = qbSpec(team, 1, [], {})
-  expect(spec.cols.find(c => c.label === 'Qualified').desc).toBe('Yes means the quarterback has at least 10 pass attempts per team game, the minimum for league rankings.')
+  expect(spec.cols.find(c => c.label === 'Status').desc).toBe('Unqualified: fewer than 10 pass attempts per team game.')
+  expect(spec.cols.find(c => c.label === 'Status').text({ qualified: false })).toBe('Unqualified')
+  expect(spec.cols.find(c => c.label === 'Status').text({ qualified: true })).toBe('')
 })

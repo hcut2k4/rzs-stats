@@ -17,6 +17,7 @@ export function recordingCanvas() {
     save() { states.push({ font: this.font, fillStyle: this.fillStyle, strokeStyle: this.strokeStyle, textAlign: this.textAlign, offset: [...offset] }) },
     restore() { const state = states.pop(); if (state) { offset = state.offset; const { offset: savedOffset, ...styles } = state; Object.assign(this, styles) } },
     translate(x, y) { offset = [offset[0] + x, offset[1] + y] },
+    createLinearGradient() { return { addColorStop() {} } },
     scale() {}, rotate() {}, beginPath() {}, closePath() {},
     roundRect() {}, clip() {}, arc() {}, moveTo() {}, lineTo() {}, setLineDash() {}, strokeRect() {},
   }
@@ -24,12 +25,12 @@ export function recordingCanvas() {
 }
 
 const normalize = text => text.replace(/\s+/g, ' ').trim()
-const numeric = text => /^[<>]?[+−-]?(?:\d+(?:\.\d+)?|\.\d+)%?$/.test(text)
+const numeric = text => /^[<>]?[+−-]?(?:\d+(?:\.\d+)?|\.\d+)(?:%| pp)?$/.test(text)
 function matches(screen, value) {
   if (normalize(String(value)) === screen) return true
   if (!numeric(screen)) return normalize(String(value)).includes(screen)
   const percent = screen.endsWith('%')
-  const raw = screen.replace(/[<>%]/g, '').replace('−', '-')
+  const raw = screen.replace(/[<>%]/g, '').replace(/ pp$/, '').replace('−', '-')
   const number = Number(raw) / (percent ? 100 : 1)
   if (String(value).trim() === '') return false
   const candidate = Number(value)

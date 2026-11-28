@@ -13,7 +13,7 @@ import { TeamLogo } from '../components/TeamLogo'
 import ClinchBadge, { markerOdds } from '../components/playoffs/ClinchBadge'
 
 function PathTable({ title, rows, cols, data, notes = [] }) {
-  const spec = { name: `${data.team.displayName} — ${title}`, qualifier: `${seasonLabel(data.season)}`, description: title, rows, cols, notes, api: { path: `/playoffs/path/${data.team.abbrName}`, params: { season: data.season, rules: data.rules }, fields: Object.fromEntries(cols.map(c => [c.label, c.desc])) } }
+  const spec = { name: `${data.team.displayName} — ${title}`, qualifier: `${seasonLabel(data.season)}`, description: title, rows, cols, notes, context: [...notes.map(text => ({ kind: 'footnote', text })), ...(!rows.length ? [{ kind: 'summary', text: 'No games with a meaningful swing listed.' }] : [])], api: { path: `/playoffs/path/${data.team.abbrName}`, params: { season: data.season, rules: data.rules }, fields: Object.fromEntries(cols.map(c => [c.label, c.desc])) } }
   return <section aria-label={title}><h2 className="font-display font-bold uppercase text-xl leading-none mb-2">{title}</h2>{notes.map(note => <p key={note} className="text-sm text-muted mb-2">{note}</p>)}{rows.length ? <PlayoffDataTable title={title} spec={spec} /> : <div className="flex items-center justify-between flex-wrap gap-2"><p className="text-muted text-sm">No games with a meaningful swing listed.</p><ExportMenu spec={spec} /></div>}</section>
 }
 const scenarioCols = [
@@ -27,10 +27,12 @@ const scenarioCols = [
 ]
 const chanceCol = (key, label) => ({ label, desc: `Probability of ${label}; ${key}.`, text: r => formatOdds(r[key]), value: r => r[key], z: '0%', color: r => (key === 'playoffs' ? probShade : chanceShade)(r[key]) })
 const rootCols = [
-  { label: 'Game', desc: 'Away team at home team.', text: r => `${r.away.abbrName} @ ${r.home.abbrName}`, render: r => <span className="inline-flex items-center gap-1.5"><TeamLogo abbr={r.away.abbrName} size={20} />{r.away.abbrName} @ <TeamLogo abbr={r.home.abbrName} size={20} />{r.home.abbrName}</span> },
+  { label: 'Game', desc: 'Away team at home team.', text: r => `${r.away.abbrName} @ ${r.home.abbrName}`, logos: r => [r.away.abbrName, r.home.abbrName], render: r => <span className="inline-flex items-center gap-1.5"><TeamLogo abbr={r.away.abbrName} size={20} />{r.away.abbrName} @ <TeamLogo abbr={r.home.abbrName} size={20} />{r.home.abbrName}</span> },
   { label: 'Root for', desc: 'The side whose result helps this team; rootFor.', text: r => r.rootFor === 'tie' ? 'Tie' : r[r.rootFor].displayName, render: r => r.rootFor === 'tie' ? 'Tie' : <span className="inline-flex items-center gap-1.5"><TeamLogo abbr={r[r.rootFor].abbrName} size={20} />{r[r.rootFor].displayName}</span>, logo: r => r.rootFor === 'tie' ? null : r[r.rootFor].abbrName },
   { label: 'Swing', desc: 'Magnitude of playoff probability change in percentage points; swing.', text: r => `${Math.round(Math.abs(r.swing) * 100)} pp`, value: r => Math.abs(r.swing) * 100, z: '0" pp"', color: r => swingShade(r.swing * 100) },
 ]
+const emptyWatchSpec = data => ({ name: `${data.team.displayName} — Games to watch`, qualifier: seasonLabel(data.season), description: 'Win-out risks and helpful results this week. Neither has games with a meaningful swing.', context: [{ kind: 'summary', text: 'No games with a meaningful swing listed for winning out or rooting this week.' }], rows: [], cols: rootCols, api: { path: `/playoffs/path/${data.team.abbrName}`, params: { season: data.season, rules: data.rules }, fields: { Games: 'winOutRisks and rootThisWeek' } } })
+
 export default function PlayoffPathPage() {
   const { abbr } = useParams()
   const [params] = useSearchParams()
@@ -50,7 +52,7 @@ export default function PlayoffPathPage() {
     <PathTable title="Seed distribution" data={data} rows={data.ceiling.seedOdds.map((chance, i) => ({ seed: i + 1, chance }))} cols={[{ label: 'Seed', desc: 'Playoff seed, 1–7.', text: r => String(r.seed), value: r => r.seed, z: '0' }, chanceCol('chance', 'Chance')]} />
     <PathTable title="How many wins do we need?" data={data} rows={data.winsNeeded} cols={[{ label: 'Final record', desc: 'Final regular-season record; record.', text: r => r.record, sort: r => r.finalWins }, chanceCol('chance', 'Chance of record'), ...GOALS.map(g => chanceCol(g.value, g.label))]} />
     {!data.winOutRisks.length && !data.rootThisWeek.length
-      ? <div className="flex items-center justify-between flex-wrap gap-2"><p className="text-sm text-muted">No games with a meaningful swing listed for winning out or rooting this week.</p><ExportMenu spec={{ name: `${data.team.displayName} — Games to watch`, qualifier: seasonLabel(data.season), description: 'Win-out risks and helpful results this week. Neither has games with a meaningful swing.', rows: [], cols: rootCols, api: { path: `/playoffs/path/${data.team.abbrName}`, params: { season: data.season, rules: data.rules }, fields: { Games: 'winOutRisks and rootThisWeek' } } }} /></div>
+      ? <div className="flex items-center justify-between flex-wrap gap-2"><p className="text-sm text-muted">No games with a meaningful swing listed for winning out or rooting this week.</p><ExportMenu spec={emptyWatchSpec(data)} /></div>
       : <><PathTable title="If we win out, what can still go wrong" data={data} rows={data.winOutRisks} cols={rootCols} /><PathTable title="Root for this week" data={data} rows={data.rootThisWeek} cols={rootCols} /></>}
     {remaining.loading && <p className="text-muted">Loading win-out scenario…</p>}{remaining.error && <PlayoffError error={remaining.error} retry={remaining.retry}>Could not load the remaining schedule for What-If.</PlayoffError>}{remaining.data && <Link className="inline-block field text-accent" to={pathScenario(data, remaining.data.games)}>Load win out + helpful results into What-If</Link>}
   </div>
