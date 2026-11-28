@@ -33,13 +33,15 @@ export function contextRows(spec) {
   return [...(spec.context ?? []).map(block => [block.kind, [block.text, ...(block.items ?? []).map(item => item.label)].filter(Boolean).join('; ')]), ...(spec.notes ?? []).map(note => ['Reading notes', note])].filter(([, text]) => text)
 }
 
+export const numberFormat = (col, row, i) => typeof col.z === 'function' ? col.z(row, i) : col.z
+
 const numberValue = value => Number.isFinite(value) ? Number(value.toPrecision(12)) : value
 const missing = value => value == null || Number.isNaN(value)
 const headers = cols => cols.map(col => cols.filter(c => c.label === col.label).length > 1 ? `${col.group} ${col.label}` : col.label)
 const cellText = (col, row, i) => !col.keepText && col.value && missing(col.value(row, i)) ? '' : String(col.text(row, i))
 
 export function toRows(spec) {
-  return [headers(spec.cols), ...spec.rows.map((row, i) => spec.cols.map(col => col.value && col.z && !missing(col.value(row, i)) ? String(numberValue(col.value(row, i))) : cellText(col, row, i)))]
+  return [headers(spec.cols), ...spec.rows.map((row, i) => spec.cols.map(col => col.value && numberFormat(col, row, i) && !missing(col.value(row, i)) ? String(numberValue(col.value(row, i))) : cellText(col, row, i)))]
 }
 
 const quoteCell = cell => /[,"\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell
@@ -57,7 +59,7 @@ export function exportCsv(spec) {
 export function buildWorkbook(spec) {
   const rows = [headers(spec.cols), ...spec.rows.map((row, i) => spec.cols.map(col => {
     const value = col.value?.(row, i)
-    return col.value && col.z && !missing(value) ? { t: 'n', v: numberValue(value), z: col.z } : cellText(col, row, i)
+    return col.value && numberFormat(col, row, i) && !missing(value) ? { t: 'n', v: numberValue(value), z: numberFormat(col, row, i) } : cellText(col, row, i)
   }))]
   const wb = XLSX.utils.book_new()
   const cleanName = name => name.replace(/[\[\]:*?/\\]/g, '').slice(0, 31)
@@ -114,7 +116,7 @@ export function aiText(spec, origin = window.location.origin) {
     `# RZS Stats — ${spec.name}`, spec.qualifier,
     '## What this data is', INTRO,
     '## This table', spec.description,
-    '## Columns', headers(spec.cols).map((label, i) => `- \`${label}\` — ${spec.cols[i].desc}${spec.cols[i].z?.includes('%') ? ' (values are fractions, 0.5 = 50%)' : ''}`).join('\n'),
+    '## Columns', headers(spec.cols).map((label, i) => `- \`${label}\` — ${spec.cols[i].desc}${(typeof spec.cols[i].z === 'function' ? spec.rows.some((row, index) => String(numberFormat(spec.cols[i], row, index) || '').includes('%')) : String(spec.cols[i].z || '').includes('%')) ? ' (values are fractions, 0.5 = 50%)' : ''}`).join('\n'),
     ...sections,
     `## Data (CSV, ${spec.rows.length} rows)`, `\`\`\`csv\n${csvText(spec)}\n\`\`\``,
     '## Getting fresh data yourself (public REST API, no authentication)',

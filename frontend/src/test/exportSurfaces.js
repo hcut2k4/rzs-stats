@@ -1,28 +1,42 @@
 export const exportSurfaces = [
-  { name: 'SeasonHistoryTab', file: 'components/SeasonHistoryTab.jsx', test: 'test/exportCoreTables.test.jsx' },
-  { name: 'WeeklyTab', file: 'components/WeeklyTab.jsx', test: 'test/exportCharts.test.jsx' },
-  { name: 'LeverageTab', file: 'components/playoffs/LeverageTab.jsx', test: 'test/exportPlayoffs.test.jsx', specs: {'How much does each game matter': 'test/exportPlayoffs.test.jsx', 'Biggest games this week': 'test/exportPlayoffs.test.jsx'} },
-  { name: 'OddsHistory', file: 'components/playoffs/OddsHistory.jsx', test: 'test/exportCharts.test.jsx' },
-  { name: 'OddsTab', file: 'components/playoffs/OddsTab.jsx', test: 'test/exportPlayoffs.test.jsx', specs: {'AFC playoff probability': 'test/exportPlayoffs.test.jsx', 'NFC playoff probability': 'test/exportPlayoffs.test.jsx', 'Elo accuracy check': 'test/exportPlayoffs.test.jsx'} },
-  { name: 'WhatIfTab', file: 'components/playoffs/WhatIfTab.jsx', test: 'test/exportPlayoffs.test.jsx', specs: {'What-If probabilities': 'test/exportPlayoffs.test.jsx', 'AFC final seeds': 'test/exportPlayoffs.test.jsx', 'NFC final seeds': 'test/exportPlayoffs.test.jsx', 'What-If picks — Week 17': 'test/exportPlayoffs.test.jsx', 'What-If picks — Week 18': 'test/exportPlayoffs.test.jsx'} },
-  { name: 'Fingerprint', file: 'components/team/Fingerprint.jsx', test: 'test/exportTeamPath.test.jsx' },
-  { name: 'FranchiseHistory', file: 'components/team/FranchiseHistory.jsx', test: 'test/exportTeamPath.test.jsx' },
-  { name: 'LeagueLandscape', file: 'components/team/LeagueLandscape.jsx', test: 'test/exportTeamPath.test.jsx' },
-  { name: 'Masthead', file: 'components/team/Masthead.jsx', test: 'test/exportTeamPath.test.jsx' },
-  { name: 'PlayoffDataTable', file: 'components/team/PlayoffDataTable.jsx', test: 'test/exportTeamPath.test.jsx' },
-  { name: 'PlayoffOutlook', file: 'components/team/PlayoffOutlook.jsx', test: 'test/exportTeamPath.test.jsx' },
-  { name: 'QbRoom', file: 'components/team/QbRoom.jsx', test: 'test/exportTeamPath.test.jsx' },
-  { name: 'Rivalries', file: 'components/team/Rivalries.jsx', test: 'test/exportTeamPath.test.jsx' },
-  { name: 'RoadAhead', file: 'components/team/RoadAhead.jsx', test: 'test/exportTeamPath.test.jsx' },
-  { name: 'ScoreboardTruth', file: 'components/team/ScoreboardTruth.jsx', test: 'test/exportTeamPath.test.jsx' },
-  { name: 'SeasonArc', file: 'components/team/SeasonArc.jsx', test: 'test/exportTeamPath.test.jsx' },
-  { name: 'EfficiencyPage', file: 'pages/EfficiencyPage.jsx', test: 'test/exportEfficiency.test.jsx' },
-  { name: 'EloPage', file: 'pages/EloPage.jsx', test: 'test/exportEloQbParity.test.jsx', specs: {'Elo Ratings': 'test/exportEloQbParity.test.jsx', 'Elo Movers': 'test/exportEloQbParity.test.jsx', 'Elo Played Games': 'test/exportEloQbParity.test.jsx', 'Elo Projected': 'test/exportEloQbParity.test.jsx', 'Elo History': 'test/exportCharts.test.jsx'} },
-  { name: 'GamesPage', file: 'pages/GamesPage.jsx', test: 'test/exportGames.test.jsx' },
-  { name: 'HomePage', file: 'pages/HomePage.jsx', test: 'test/exportGames.test.jsx' },
-  { name: 'PlayoffPathPage', file: 'pages/PlayoffPathPage.jsx', test: 'test/exportTeamPath.test.jsx' },
-  { name: 'PlayoffsPage', file: 'pages/PlayoffsPage.jsx', test: 'test/exportPlayoffs.test.jsx', specs: {'Playoffs — AFC': 'test/exportPlayoffs.test.jsx', 'Playoffs — NFC': 'test/exportPlayoffs.test.jsx'} },
-  { name: 'QbPage', file: 'pages/QbPage.jsx', test: 'test/exportEloQbParity.test.jsx', specs: {'QB Leaderboard': 'test/exportEloQbParity.test.jsx', 'QB Movement': 'test/exportEloQbParity.test.jsx', 'QB rank history': 'test/exportCharts.test.jsx'} },
-  { name: 'StandingsPage', file: 'pages/StandingsPage.jsx', test: 'test/exportStandings.test.js' },
-  { name: 'TeamsPage', file: 'pages/TeamsPage.jsx', test: 'test/exportCoreTables.test.jsx' },
+  { name: 'SeasonHistoryTab', file: 'components/SeasonHistoryTab.jsx', specs: { 'season-history': 'test/exportCoreTables.test.jsx' } },
+  { name: 'WeeklyTab', file: 'components/WeeklyTab.jsx', specs: { 'weekly-trends': 'test/exportCharts.test.jsx' } },
+  { name: 'LeverageTab', file: 'components/playoffs/LeverageTab.jsx', specs: { 'leverage-swings': 'test/exportPlayoffs.test.jsx', 'leverage-games': 'test/exportPlayoffs.test.jsx' } },
+  { name: 'OddsHistory', file: 'components/playoffs/OddsHistory.jsx', specs: { 'odds-history': 'test/exportCharts.test.jsx' } },
+  { name: 'OddsTab', file: 'components/playoffs/OddsTab.jsx', specs: { 'odds-calibration': 'test/exportPlayoffs.test.jsx', 'odds-conference': 'test/exportPlayoffs.test.jsx' } },
+  { name: 'WhatIfTab', file: 'components/playoffs/WhatIfTab.jsx', specs: { 'whatif-seeds': 'test/exportPlayoffs.test.jsx', 'whatif-probabilities': 'test/exportPlayoffs.test.jsx', 'whatif-picks': 'test/exportPlayoffs.test.jsx' } },
+  { name: 'Fingerprint', file: 'components/team/Fingerprint.jsx', specs: { 'team-fingerprint': 'test/exportTeamPath.test.jsx' } },
+  { name: 'FranchiseHistory', file: 'components/team/FranchiseHistory.jsx', specs: { 'team-franchise': 'test/exportTeamPath.test.jsx' } },
+  { name: 'LeagueLandscape', file: 'components/team/LeagueLandscape.jsx', specs: { 'team-landscape': 'test/exportTeamPath.test.jsx' } },
+  { name: 'Masthead', file: 'components/team/Masthead.jsx', specs: { 'team-profile': 'test/exportTeamPath.test.jsx' } },
+  { name: 'PlayoffDataTable', file: 'components/team/PlayoffDataTable.jsx', specs: { 'team-data-table': 'test/exportTeamPath.test.jsx' } },
+  { name: 'PlayoffOutlook', file: 'components/team/PlayoffOutlook.jsx', specs: { 'team-outlook': 'test/exportTeamPath.test.jsx' } },
+  { name: 'QbRoom', file: 'components/team/QbRoom.jsx', specs: { 'team-qbs': 'test/exportTeamPath.test.jsx' } },
+  { name: 'Rivalries', file: 'components/team/Rivalries.jsx', specs: { 'team-rivalries': 'test/exportTeamPath.test.jsx' } },
+  { name: 'RoadAhead', file: 'components/team/RoadAhead.jsx', specs: { 'team-road': 'test/exportTeamPath.test.jsx' } },
+  { name: 'ScoreboardTruth', file: 'components/team/ScoreboardTruth.jsx', specs: { 'team-truth': 'test/exportTeamPath.test.jsx' } },
+  { name: 'SeasonArc', file: 'components/team/SeasonArc.jsx', specs: { 'team-arc': 'test/exportTeamPath.test.jsx' } },
+  { name: 'EfficiencyPage', file: 'pages/EfficiencyPage.jsx', specs: { 'efficiency-overview': 'test/exportEfficiency.test.jsx', 'efficiency-side': 'test/exportEfficiency.test.jsx' } },
+  { name: 'EloPage', file: 'pages/EloPage.jsx', specs: { 'elo-movers': 'test/exportEloQbParity.test.jsx', 'elo-ratings': 'test/exportEloQbParity.test.jsx', 'elo-history': 'test/exportCharts.test.jsx', 'elo-played': 'test/exportEloQbParity.test.jsx', 'elo-projected': 'test/exportEloQbParity.test.jsx' } },
+  { name: 'GamesPage', file: 'pages/GamesPage.jsx', specs: { 'games': 'test/exportGames.test.jsx' } },
+  { name: 'HomePage', file: 'pages/HomePage.jsx', specs: { 'home-games': 'test/exportGames.test.jsx' } },
+  { name: 'PlayoffPathPage', file: 'pages/PlayoffPathPage.jsx', specs: { 'path-watch': 'test/exportTeamPath.test.jsx', 'path-empty-watch': 'test/exportTeamPath.test.jsx' } },
+  { name: 'PlayoffsPage', file: 'pages/PlayoffsPage.jsx', specs: { 'playoff-picture': 'test/exportPlayoffs.test.jsx' } },
+  { name: 'QbPage', file: 'pages/QbPage.jsx', specs: { 'qb-leaderboard': 'test/exportEloQbParity.test.jsx', 'qb-movement': 'test/exportEloQbParity.test.jsx', 'qb-history': 'test/exportCharts.test.jsx' } },
+  { name: 'StandingsPage', file: 'pages/StandingsPage.jsx', specs: { 'standings': 'test/exportStandings.test.js' } },
+  { name: 'TeamsPage', file: 'pages/TeamsPage.jsx', specs: { 'teams': 'test/exportCoreTables.test.jsx' } },
 ]
+
+export function coverageErrors(registry, sources) {
+  const errors = []
+  for (const entry of registry) {
+    const ids = Object.keys(entry.specs ?? {})
+    const menus = (sources[entry.file]?.match(/<ExportMenu\b/g) ?? []).length
+    if (menus !== ids.length) errors.push(`${entry.file}: ${menus} menus, ${ids.length} surface ids`)
+    for (const [id, test] of Object.entries(entry.specs ?? {})) {
+      const literal = new RegExp(`\\bsurface:\\s*(['"])${id}\\1`)
+      if (!literal.test(sources[test] ?? '')) errors.push(`${id}: missing surface assertion in ${test}`)
+    }
+  }
+  return errors
+}

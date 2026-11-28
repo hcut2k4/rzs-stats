@@ -92,7 +92,7 @@ describe('Playoff picture', () => {
       expect(spec.api).toMatchObject({ path: '/playoffs/picture', params: { season: 1, rules: 'madden' } })
       expect(spec.cols.every(col => col.desc)).toBe(true)
       const hunt = pictureFixture.conferences.find(c => c.name === name).hunt[0]
-      expect(exports.toRows(spec)[8]).toEqual(['', '8', hunt.team.displayName, `${hunt.wins}-${hunt.losses}`, 'In the hunt', hunt.reasons.join(' '), hunt.reasons.length ? 'i' : '', String(hunt.odds.playoffs)])
+      expect(exports.toRows(spec)[8]).toEqual(['', '8', hunt.team.displayName, `${hunt.wins}-${hunt.losses}`, 'In the hunt', hunt.reasons.join(' '), String(hunt.odds.playoffs)])
     }
     csv.mockRestore()
   })

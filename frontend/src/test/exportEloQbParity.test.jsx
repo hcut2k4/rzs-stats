@@ -79,9 +79,9 @@ async function show(page = 'elo', tab = 'ratings') {
   await waitFor(() => expect(specs.has(page === 'qb' ? 'QB Leaderboard' : tab === 'games' ? 'Elo Played Games' : 'Elo Ratings')).toBe(true))
   return view.container
 }
-async function parity(container, name, source, listRows) {
+async function parity(container, name, source, listRows, { surface }) {
   const spec = specs.get(name)
-  await expectExportParity({ container, spec, scope: semanticScope(source, listRows) })
+  await expectExportParity({ surface, container, spec, scope: semanticScope(source, listRows) })
   if (source.querySelector('td[style*="background-color"]')) expect(spec.cols.some(col => col.color)).toBe(true)
   for (const col of spec.cols.filter(col => col.value)) expect(col.z, `${name}: ${col.label}`).toBeTruthy()
   return spec
@@ -98,20 +98,20 @@ it('preserves Elo movement arrows, values, rating method and mover lists after s
   const table = container.querySelector('table')
   const section = table.parentElement.parentElement.cloneNode(true)
   section.querySelector('.grid').remove()
-  const spec = await parity(container, 'Elo Ratings', section)
+  const spec = await parity(container, 'Elo Ratings', section, undefined, { surface: 'elo-ratings' })
   expect(toRows(spec).slice(1).map(row => row.at(-1))).toEqual(['▲ 3', '▼ 2', '–', '–'])
   const log = await draw(spec)
   expect(log).toEqual(expect.arrayContaining([expect.objectContaining({ text: '▲ 3', color: IMAGE.good }), expect.objectContaining({ text: '▼ 2', color: IMAGE.bad })]))
   expect(spec.cols.find(c => c.label === 'Change').tone(teams[1])).toBe('bad')
   const movers = container.querySelector('.grid')
-  await parity(container, 'Elo Movers', movers, [...movers.querySelectorAll('li')])
+  await parity(container, 'Elo Movers', movers, [...movers.querySelectorAll('li')], { surface: 'elo-movers' })
   fireEvent.click(screen.getByRole('columnheader', { name: 'Change' }))
-  await parity(container, 'Elo Ratings', table.parentElement)
+  await parity(container, 'Elo Ratings', table.parentElement, undefined, { surface: 'elo-ratings' })
 })
 
 it('preserves upset results, separately colored Elo changes and the upset explanation', async () => {
   const container = await show('elo', 'games')
-  const spec = await parity(container, 'Elo Played Games', container.querySelector('table').parentElement)
+  const spec = await parity(container, 'Elo Played Games', container.querySelector('table').parentElement, undefined, { surface: 'elo-played' })
   const log = await draw(spec)
   expect(log).toEqual(expect.arrayContaining([expect.objectContaining({ text: '+12.5', color: IMAGE.good }), expect.objectContaining({ text: '-12.5', color: IMAGE.bad })]))
   expect(spec.context[0].text).toBe(container.querySelector('table').parentElement.querySelector('p').textContent)
@@ -120,29 +120,29 @@ it('preserves upset results, separately colored Elo changes and the upset explan
 it('preserves projected scope, toss-up counts, underdog tones, outlook key and frozen ratings caveat', async () => {
   const container = await show('elo', 'games')
   const section = container.querySelectorAll('table')[1].parentElement.parentElement
-  let spec = await parity(container, 'Elo Projected', section)
+  let spec = await parity(container, 'Elo Projected', section, undefined, { surface: 'elo-projected' })
   const away = spec.cols.find(c => c.label === 'Away')
   const home = spec.cols.find(c => c.label === 'Home')
   expect(away.weight(spec.rows[0])).toBe('bold')
   expect(home.tone(spec.rows[0])).toBe('muted')
   fireEvent.click(screen.getByRole('button', { name: 'Rest of season' }))
-  spec = await parity(container, 'Elo Projected', section)
+  spec = await parity(container, 'Elo Projected', section, undefined, { surface: 'elo-projected' })
   expect(spec.context[0].text).toContain('2 toss-ups remaining this season.')
   expect(home.tone(spec.rows[0])).toBe('ink')
   expect(home.weight(spec.rows[0])).toBe('bold')
   fireEvent.click(screen.getByRole('columnheader', { name: 'Week' }))
-  await parity(container, 'Elo Projected', section)
+  await parity(container, 'Elo Projected', section, undefined, { surface: 'elo-projected' })
 })
 
 it('preserves QB arrows, new status, unqualified rows and precise rates across presets and scopes', async () => {
   const container = await show('qb')
   const scope = () => container.querySelector('table').parentElement.parentElement
-  await parity(container, 'QB Leaderboard', scope())
+  await parity(container, 'QB Leaderboard', scope(), undefined, { surface: 'qb-leaderboard' })
   fireEvent.click(screen.getByLabelText(/Show unqualified/))
   await waitFor(() => expect(specs.get('QB Leaderboard').api.params.includeUnqualified).toBe(true))
   for (const preset of ['Efficiency', 'Classic', 'Rushing', 'All']) {
     fireEvent.click(screen.getByRole('button', { name: preset, exact: true }))
-    await parity(container, 'QB Leaderboard', scope())
+    await parity(container, 'QB Leaderboard', scope(), undefined, { surface: 'qb-leaderboard' })
   }
   const spec = specs.get('QB Leaderboard')
   expect(toRows(spec).slice(1).map(row => row.at(-2))).toEqual(expect.arrayContaining(['▲3', '▼2', 'new', '']))
@@ -153,7 +153,7 @@ it('preserves QB arrows, new status, unqualified rows and precise rates across p
   for (const scopeName of ['Week', 'All-time']) {
     fireEvent.click(screen.getByRole('button', { name: scopeName, exact: true }))
     await waitFor(() => expect(specs.get('QB Leaderboard').api.params.scope).toBe(scopeName === 'Week' ? 'week' : 'alltime'))
-    await parity(container, 'QB Leaderboard', scope())
+    await parity(container, 'QB Leaderboard', scope(), undefined, { surface: 'qb-leaderboard' })
   }
 })
 
@@ -162,13 +162,13 @@ it('preserves QB movement arrow badges, ranks and values for each comparison bas
   fireEvent.click(screen.getByRole('tab', { name: 'Movement' }))
   await waitFor(() => expect(specs.has('QB Movement')).toBe(true))
   const section = () => container.querySelector('.grid')
-  let spec = await parity(container, 'QB Movement', section(), [...section().querySelectorAll('.divide-y > div')])
+  let spec = await parity(container, 'QB Movement', section(), [...section().querySelectorAll('.divide-y > div')], { surface: 'qb-movement' })
   const log = await draw(spec)
   expect(log).toEqual(expect.arrayContaining([expect.objectContaining({ text: '▲3', color: IMAGE.good }), expect.objectContaining({ text: '▼2', color: IMAGE.bad })]))
   client.getQbMovement.mockResolvedValue({ risers: [qb], fallers: [], series: [] })
   fireEvent.click(screen.getByRole('button', { name: 'All-time', exact: true }))
   await waitFor(() => expect(specs.get('QB Movement').api.params.basis).toBe('alltime'))
-  spec = await parity(container, 'QB Movement', section(), [...section().querySelectorAll('.divide-y > div')])
+  spec = await parity(container, 'QB Movement', section(), [...section().querySelectorAll('.divide-y > div')], { surface: 'qb-movement' })
   expect(spec.context[0].text).toContain('No fallers over this window')
 })
 

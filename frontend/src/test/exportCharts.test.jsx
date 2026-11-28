@@ -9,6 +9,7 @@ import * as client from '../api/client'
 import { clearLoadCache } from '../utils/useLoad'
 import { expectExportParity, recordingCanvas } from './exportParity'
 import { toRows, csvText, aiText, buildWorkbook } from '../utils/exportTable'
+import { oddsHistoryPanel } from '../utils/chartImage'
 import { layoutContext } from '../utils/tableImage'
 
 vi.mock('../api/client')
@@ -48,11 +49,11 @@ function chartScope(source) {
   const scope = source.cloneNode(true)
   return scope
 }
-async function check(container, name, source = container) {
+async function check(container, name, source = container, { surface }) {
   const spec = specs.get(name)
   expect(spec.image).toBeDefined()
   expect(spec.imageSpec).toBeUndefined()
-  await expectExportParity({ container, spec, scope: chartScope(source) })
+  await expectExportParity({ surface, container, spec, scope: chartScope(source) })
   for (const col of spec.cols.filter(col => col.value)) expect(col.z).toBeTruthy()
   const ctx = recordingCanvas()
   const panel = await spec.image.draw(ctx, 900)
@@ -89,28 +90,28 @@ it('exports weekly PyPAT chart colors, team order, instructions and focus fading
   client.getWeeklyTrends.mockResolvedValue([0, 1, 18].map(weekIndex => ({ weekIndex, standings: teams.slice().reverse().map(t => ({ ...t, pythagoreanPat: .34567 + t.teamId / 10 + weekIndex / 100 })) })))
   const { container } = render(<WeeklyTab season={1} />)
   await screen.findByRole('button', { name: 'BUF' })
-  const { spec } = await check(container, 'Week by Week')
+  const { spec } = await check(container, 'Week by Week', container, { surface: 'weekly-trends' })
   expect(spec.context[0].text).toBe(WEEKLY_NOTE)
   expect(toRows(spec)[1]).toEqual(['Buffalo Bills', '0.44567', '0.45567', '0.62567'])
   fireEvent.click(screen.getByRole('button', { name: 'BUF' }))
-  expect((await check(container, 'Week by Week')).paths.map(p => p.alpha)).toEqual([1, .12])
+  expect((await check(container, 'Week by Week', container, { surface: 'weekly-trends' })).paths.map(p => p.alpha)).toEqual([1, .12])
   expect(toRows(specs.get('Week by Week'))).toEqual(toRows(spec))
   fireEvent.mouseEnter(screen.getByRole('button', { name: 'MIA' }))
-  expect((await check(container, 'Week by Week')).paths.map(p => p.width)).toEqual([3, 3])
+  expect((await check(container, 'Week by Week', container, { surface: 'weekly-trends' })).paths.map(p => p.width)).toEqual([3, 3])
   fireEvent.mouseLeave(screen.getByRole('button', { name: 'MIA' }))
   fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
-  expect((await check(container, 'Week by Week')).paths.map(p => p.alpha)).toEqual([1, 1])
+  expect((await check(container, 'Week by Week', container, { surface: 'weekly-trends' })).paths.map(p => p.alpha)).toEqual([1, 1])
 })
 
 it('exports Elo season boundaries, baseline, legend and highlighted teams across seasons', async () => {
   const { container } = render(<MemoryRouter initialEntries={['/elo?tab=history']}><EloPage /></MemoryRouter>)
   await screen.findByRole('button', { name: 'BUF' })
   const source = () => container.querySelector('[data-chart]').parentElement.parentElement
-  const { spec } = await check(container, 'Elo History', source())
+  const { spec } = await check(container, 'Elo History', source(), { surface: 'elo-history' })
   expect(spec.context[0].text).toBe(ELO_HISTORY_NOTE)
   expect(toRows(spec)[1][1]).toBe('1520')
   fireEvent.click(screen.getByRole('button', { name: 'MIA' }))
-  expect((await check(container, 'Elo History', source())).paths.map(p => p.alpha)).toEqual([.12, 1])
+  expect((await check(container, 'Elo History', source(), { surface: 'elo-history' })).paths.map(p => p.alpha)).toEqual([.12, 1])
   const ctx = recordingCanvas()
   ;(await spec.image.draw(ctx, 900)).draw(ctx)
   expect(ctx.log.filter(p => p.type === 'stroke' && p.dash.join() === '3,3')).toHaveLength(2)
@@ -126,7 +127,7 @@ it.each(['Season', 'All-time'])('exports QB rank lines, sparse points, legend an
     await waitFor(() => expect(specs.get('QB rank history').api.params.basis).toBe('alltime'))
   }
   const source = () => screen.getByRole('heading', { name: 'Rank by week' }).parentElement
-  const { spec, paths } = await check(container, 'QB rank history', source())
+  const { spec, paths } = await check(container, 'QB rank history', source(), { surface: 'qb-history' })
   const note = basis === 'All-time' ? QB_CAREER_HISTORY_NOTE : QB_SEASON_HISTORY_NOTE
   expect(spec.context.find(c => c.kind === 'footnote').text).toBe(note)
   expect(aiText(spec)).toContain(note)
@@ -135,7 +136,7 @@ it.each(['Season', 'All-time'])('exports QB rank lines, sparse points, legend an
   expect(paths[0].path[0].y).toBeLessThan(paths[0].path[1].y)
   expect(spec.context.find(c => c.kind === 'legend').items.map(i => i.label)).toEqual(['White', 'Williams'])
   fireEvent.click(screen.getByRole('button', { name: 'Williams' }))
-  expect((await check(container, 'QB rank history', source())).paths.map(p => p.alpha)).toEqual([.12, 1])
+  expect((await check(container, 'QB rank history', source(), { surface: 'qb-history' })).paths.map(p => p.alpha)).toEqual([.12, 1])
   expect(toRows(specs.get('QB rank history'))).toEqual(toRows(spec))
 })
 
@@ -144,9 +145,8 @@ it('exports playoff chronology, full-name dash samples, snapshot note and select
   client.getPlayoffOddsHistory.mockResolvedValue({ season: 1, snapshots: [null, 1, 0].map(week => ({ week, teams: teams.map(team => ({ team, playoffs: .45678 + team.teamId / 10 + (week ?? 2) / 100, division: .12345 * team.teamId })) })) })
   const { container } = render(<OddsHistory season={1} currentTeams={currentTeams} />)
   await screen.findByRole('table')
-  // The PNG represents the chart; the separate sorted data table remains in data formats.
-  const source = () => { const node = container.cloneNode(true); node.querySelector('table').remove(); return node }
-  const { spec } = await check(container, 'Probability over time', source())
+  const source = () => container
+  const { spec } = await check(container, 'Probability over time', source(), { surface: 'odds-history' })
   expect(spec.context.find(c => c.kind === 'footnote').text).toBe(NOTE)
   expect(spec.notes).toEqual([NOTE])
   const legends = spec.context.find(c => c.kind === 'legend').items
@@ -154,16 +154,29 @@ it('exports playoff chronology, full-name dash samples, snapshot note and select
   const ctx = recordingCanvas()
   layoutContext(ctx, spec.context, 900).above.draw(ctx)
   legends.forEach(item => expect(ctx.log).toEqual(expect.arrayContaining([expect.objectContaining({ type: 'stroke', color: item.color, dash: item.dash ? item.dash.split(' ').map(Number) : [] })])))
+  const chartOnly = { ...spec, image: { draw: (ctx, width) => oddsHistoryPanel(ctx, width, spec.rows, teams.map((t, i) => ({ ...t, color: legends[i].color, dash: legends[i].dash })), week => week == null ? 'Final' : `Week ${week + 1}`) } }
+  await expect(expectExportParity({ surface: 'odds-history', container, spec: chartOnly })).rejects.toThrow(/PNG missing tokens/)
   const before = toRows(spec)
   fireEvent.click(screen.getByRole('columnheader', { name: 'BUF' }))
   expect(toRows(specs.get('Probability over time'))).toEqual(before.slice(0, 1).concat(before.slice(1).reverse()))
+  const sortedSpec = specs.get('Probability over time')
+  await check(container, 'Probability over time', source(), { surface: 'odds-history' })
+  const sortedCtx = recordingCanvas()
+  ;(await sortedSpec.image.draw(sortedCtx, 900)).draw(sortedCtx)
+  const tableWeeks = sortedCtx.log.filter(call => call.type === 'text' && call.y > 340 && /^(Week \d+|Final)$/.test(call.text)).map(call => call.text)
+  expect(tableWeeks).toEqual([...container.querySelectorAll('tbody tr')].map(row => row.cells[0].textContent))
+  const shades = [...container.querySelectorAll('tbody td')].map(cell => cell.style.backgroundColor).filter(Boolean)
+  for (const color of shades) {
+    const probe = document.createElement('span')
+    expect(sortedCtx.log.some(call => { probe.style.backgroundColor = call.color; return call.type === 'rect' && probe.style.backgroundColor === color })).toBe(true)
+  }
   fireEvent.change(screen.getByLabelText('History goal'), { target: { value: 'division' } })
-  await check(container, 'Probability over time', source())
+  await check(container, 'Probability over time', source(), { surface: 'odds-history' })
   expect(specs.get('Probability over time').qualifier).toContain('Division')
   expect(toRows(specs.get('Probability over time'))[1][1]).toBe('0.12345')
   fireEvent.click(screen.getByLabelText('Buffalo Bills'))
   expect(specs.get('Probability over time').cols.map(c => c.label)).toEqual(['Week', 'MIA'])
-  await check(container, 'Probability over time', source())
+  await check(container, 'Probability over time', source(), { surface: 'odds-history' })
 })
 
 it('offers no chart exports for empty weekly, Elo or QB histories', async () => {
@@ -192,9 +205,9 @@ it('exports the selection prompt without drawing a chart when all playoff teams 
   await screen.findByRole('table')
   fireEvent.click(screen.getByLabelText('Buffalo Bills'))
   const spec = specs.get('Probability over time')
-  await expectExportParity({ container, spec })
+  await expectExportParity({ surface: 'odds-history', container, spec })
   const ctx = recordingCanvas()
-  const panel = spec.image.draw(ctx, 900)
+  const panel = await spec.image.draw(ctx, 900)
   panel.draw(ctx)
   expect(ctx.log).toEqual([])
   expect(spec.cols.map(c => c.label)).toEqual(['Week'])

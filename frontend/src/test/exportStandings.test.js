@@ -222,7 +222,7 @@ it('exports the same clinch status the table shows, in every format, without cha
   expect(screen.getByRole('button', { name: 'Eliminated from the playoffs' })).toBeInTheDocument()
   expect(client.getPlayoffClinch).toHaveBeenCalledWith(5, 'madden')
   const spec = specs.get('Standings')
-  await expectExportParity({ container: document.body, spec, scope: document.querySelector('table') })
+  await expectExportParity({ surface: 'standings', container: document.body, spec, scope: document.querySelector('table') })
   const rows = toRows(spec)
   expect(rows[0].slice(0, 3)).toEqual(['#', 'Team', 'Clinch status'])
   expect(rows[1].slice(1, 3)).toEqual(['New England Patriots', 'Clinched playoffs'])
@@ -235,7 +235,7 @@ it('exports the same clinch status the table shows, in every format, without cha
   for (const table of document.querySelectorAll('table')) {
     const scope = table.parentElement.parentElement
     const grouped = specs.get(`Standings — ${scope.querySelector('h2').textContent}`)
-    await expectExportParity({ container: document.body, spec: grouped, scope })
+    await expectExportParity({ surface: 'standings', container: document.body, spec: grouped, scope })
     expect(grouped.context).toContainEqual({ kind: 'footnote', text: COLOR_LEGEND })
     expect(grouped.cols.find(col => col.label === 'Clinch status')).toBeDefined()
   }
@@ -262,13 +262,13 @@ it('silently keeps standings usable when current-season clinch fails', async () 
 it('retains the visible heat legend with the main and conference tables after sorting', async () => {
   await show()
   let table = document.querySelector('table')
-  await expectExportParity({ container: document.body, spec: specs.get('Standings'), scope: table.parentElement.parentElement })
+  await expectExportParity({ surface: 'standings', container: document.body, spec: specs.get('Standings'), scope: table.parentElement.parentElement })
   fireEvent.click(screen.getByRole('button', { name: 'Pts/G' }))
   fireEvent.click(screen.getByLabelText('Group by conference'))
   for (const table of document.querySelectorAll('table')) {
     const scope = table.parentElement.parentElement
     const spec = specs.get(`Standings — ${scope.querySelector('h2').textContent}`)
     expect(spec.context).toContainEqual({ kind: 'footnote', text: COLOR_LEGEND })
-    await expectExportParity({ container: document.body, spec, scope })
+    await expectExportParity({ surface: 'standings', container: document.body, spec, scope })
   }
 })

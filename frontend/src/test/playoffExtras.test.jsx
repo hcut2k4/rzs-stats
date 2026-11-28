@@ -163,7 +163,7 @@ it.each([[[null, 0]], [[null]], [[0, 0]]])('renders finite history charts and ex
   }
   const coords = []
   const ctx = new Proxy({}, { get: (_, key) => key === 'measureText' ? text => ({ width: String(text).length * 7 }) : (...args) => { if (['moveTo', 'lineTo', 'arc'].includes(key)) coords.push(...args) }, set: () => true })
-  spec.image.draw(ctx, 800).draw(ctx)
+  ;(await spec.image.draw(ctx, 800)).draw(ctx)
   expect(coords.length).toBeGreaterThan(0)
   expect(coords.every(Number.isFinite)).toBe(true)
   csv.mockRestore()

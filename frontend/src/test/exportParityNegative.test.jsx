@@ -27,10 +27,10 @@ beforeEach(async () => {
   legend.innerHTML = '<li>Playoffs</li>'
   scope.appendChild(legend)
   spec = { ...captured.at(-1), context: [...captured.at(-1).context, ...[...scope.querySelectorAll('p')].map(node => ({ kind: 'footnote', text: node.textContent }))] }
-  await expectExportParity({ container, scope, spec })
+  await expectExportParity({ surface: 'negative-fixture', container, scope, spec })
 })
 
-const check = changed => expectExportParity({ container, scope, spec: changed })
+const check = changed => expectExportParity({ surface: 'negative-fixture', container, scope, spec: changed })
 it('rejects a missing badge', () => {
   expect(() => check({ ...spec, cols: spec.cols.map(col => ({ ...col, badges: undefined })) })).toThrow(/badge/)
 })
@@ -53,7 +53,7 @@ it('rejects a changed number', () => {
   expect(() => check({ ...spec, cols: spec.cols.map(col => col.label === 'PyPAT' ? { ...col, value: () => 0.2 } : col) })).toThrow(/68.1%/)
 })
 it('requires a reason for an ignored token', () => {
-  expect(() => expectExportParity({ container, scope, spec, ignore: [{ pattern: /anything/ }] })).toThrow(/reason/)
+  expect(() => expectExportParity({ surface: 'negative-fixture', container, scope, spec, ignore: [{ pattern: /anything/ }] })).toThrow(/reason/)
 })
 
 it('compares quoted footnotes to workbook cell values without JSON escaping', async () => {
@@ -63,4 +63,13 @@ it('compares quoted footnotes to workbook cell values without JSON escaping', as
   const quoted = { ...spec, context: [...spec.context, { kind: 'footnote', text: footnote.textContent }] }
   await check(quoted)
   expect(() => check(spec)).toThrow(/Compare with/)
+})
+
+it('requires a string surface identifier', () => {
+  expect(() => expectExportParity({ container, scope, spec })).toThrow(/surface string/)
+  expect(() => expectExportParity({ surface: 123, container, scope, spec })).toThrow(/surface string/)
+})
+
+it('rejects a numeric row whose format function returns no format', () => {
+  expect(() => check({ ...spec, cols: spec.cols.map(col => col.label === 'PyPAT' ? { ...col, z: () => null } : col) })).toThrow(/numeric column value \+ z/)
 })

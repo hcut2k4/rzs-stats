@@ -45,7 +45,7 @@ it.each(['/playoffs?tab=picture', '/playoffs?tab=probability'])('exports the cli
   const teamSpec = spec().cols.find(col => col.label === 'Team')
   const specRow = spec().rows.findIndex(r => r.team.teamId === team.teamId)
   expect(teamSpec.badges(spec().rows[specRow], specRow).map(m => `${m.goal}:${m.state}`)).toEqual(['division:clinched', 'oneSeed:eliminated'])
-  await expectExportParity({ container: document.body, spec: spec(), scope: document.querySelector(`section[aria-label="${route.includes('probability') ? conference + ' probability' : conference}"]`) })
+  await expectExportParity({ surface: 'playoff-picture', container: document.body, spec: spec(), scope: document.querySelector(`section[aria-label="${route.includes('probability') ? conference + ' probability' : conference}"]`) })
   expect(aiText(spec(), 'http://x')).toMatch(/crown = division/)
 })
 

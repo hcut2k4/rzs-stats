@@ -28,7 +28,7 @@ export const fingerprintSpec = (team, season, groups) => ({
   cols: [
     { label: 'Group', desc: 'Offense, Defense, or Team-level.', text: r => r.group },
     { label: 'Metric', desc: 'The statistic. Tap or hover the label on screen for its definition.', text: r => r.label },
-    { label: 'Value', desc: 'The team\'s value, formatted as on screen.', text: r => r.text, value: r => r.value ?? null, z: '0.00' },
+    { label: 'Value', desc: 'The team\'s value, formatted as on screen.', text: r => r.text, value: r => r.value ?? null, z: r => r.text?.endsWith('%') ? '0.0%' : '0.00' },
     { label: 'Better', desc: 'Whether a higher or lower value is better for this metric.', text: r => r.better },
     { label: 'Percentile', desc: '0 to 100; 100 is best in the league.', text: r => String(r.percentile), value: r => r.percentile, z: '0' },
     { label: 'Rank', desc: 'League rank, 1 is best.', text: r => String(r.rank?.rank), value: r => r.rank?.rank ?? null, z: '0' },
@@ -183,7 +183,8 @@ export const rivalrySpec = (team, rows, sort, total) => {
     api: { path: '/elo/games', params: { teamId: team.teamId }, note: 'Grouped by opponent client-side. Ties count half in win percentage.' },
   }
   spec.imageSpec = { ...spec, cols: [...spec.cols.filter(c => !c.imageHidden).slice(0, 5),
-    { label: 'Record', text: () => '', winShare: r => ({ wins: r.w / r.games, ties: r.t / r.games }) },
+    { label: 'Record', text: tallyText },
+    { label: '', text: () => '', winShare: r => ({ wins: r.w / r.games, ties: r.t / r.games }) },
     ...spec.cols.filter(c => !c.imageHidden).slice(5).map(c => c.label === 'Point Diff' ? { ...c, textColor: r => r.diff > 0 ? 'good' : r.diff < 0 ? 'bad' : 'ink' } : c),
   ] }
   return spec
@@ -197,7 +198,7 @@ export const headerSpec = (team, season, kpis) => {
     context: kpis.map(r => ({ kind: 'summary', text: `${r.label}: ${r.value ?? '—'}${r.rank ? ` · ${ordinal(r.rank.rank)}${r.rankWord ?? ''} of ${r.rank.of}` : ''}${r.note ? ` · ${r.note}` : ''}${r.delta ? ` · ${r.delta.minor ? '' : r.delta.up ? '▲ ' : '▼ '}${r.delta.text}` : ''}` })),
     cols: [
       { label: 'Label', desc: 'Headline statistic.', text: r => r.label },
-      { label: 'Value', desc: 'Displayed statistic.', text: r => r.value === '—' ? '' : r.value ?? '', value: r => Object.hasOwn(r, 'rawValue') ? r.rawValue : (r.value === '—' ? null : r.label === 'Record' ? null : Number(String(r.value).replace('%', '')) / (String(r.value).endsWith('%') ? 100 : 1)), keepText: true, z: '0.00' },
+      { label: 'Value', desc: 'Displayed statistic.', text: r => r.value === '—' ? '' : r.value ?? '', value: r => Object.hasOwn(r, 'rawValue') ? r.rawValue : (r.value === '—' ? null : r.label === 'Record' ? null : Number(String(r.value).replace('%', '')) / (String(r.value).endsWith('%') ? 100 : 1)), keepText: true, z: r => String(r.value).endsWith('%') ? '0.0%' : r.label === 'Record' ? null : '0.00' },
       { label: 'Rank', desc: 'League rank and number of teams.', text: r => r.rank ? `${ordinal(r.rank.rank)}${r.rankWord ?? ''} of ${r.rank.of}` : '' },
       { label: 'Note', desc: 'Context for the statistic.', text: r => r.note ?? '' },
       { label: 'Delta', desc: 'Change from the previous season.', text: r => r.delta ? `${r.delta.minor ? '' : r.delta.up ? '▲ ' : '▼ '}${r.delta.text}` : '' },

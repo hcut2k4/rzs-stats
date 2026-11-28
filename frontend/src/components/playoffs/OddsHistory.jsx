@@ -10,6 +10,7 @@ import { COLORS } from '../../utils/chartColors'
 import { teamColor, visibleTeamColor } from '../../utils/teamProfile'
 import { weekLabel } from '../../utils/playoffRounds'
 import { seasonLabel } from '../../utils/seasons'
+import { layoutTable } from '../../utils/tableImage'
 import { oddsHistoryPanel } from '../../utils/chartImage'
 import ExportMenu from '../ExportMenu'
 import SeriesTooltip from '../SeriesTooltip'
@@ -39,7 +40,19 @@ export default function OddsHistory({ season, currentTeams }) {
       { label: 'Week', desc: 'Snapshot week.', text: r => weekText(r.week), value: r => r.week == null ? null : r.week + 1, keepText: true, z: '"Week "0' },
       ...lines.map(t => ({ label: t.abbrName, desc: `${t.displayName}: ${goalLabel} probability.`, text: r => r[t.teamId] == null ? '' : `${Math.round(r[t.teamId] * 100)}%`, value: r => r[t.teamId] ?? null, z: '0%', color: r => (goal === 'playoffs' ? probShade : chanceShade)(r[t.teamId]) })),
     ],
-    image: { draw: (ctx, width) => lines.length ? oddsHistoryPanel(ctx, width, rows, lines, weekText) : { height: 0, draw() {} } },
+    image: { draw: async (ctx, width) => {
+      if (!lines.length) return { height: 0, draw() {} }
+      const chart = oddsHistoryPanel(ctx, width, rows, lines, weekText)
+      const table = await layoutTable({ cols: spec.cols, rows: sortedRows }, ctx)
+      return { height: chart.height + 20 + table.height, draw(ctx) {
+        chart.draw(ctx)
+        ctx.save()
+        ctx.translate(0, chart.height + 20)
+        ctx.scale(Math.min(1, width / table.width), 1)
+        table.draw(ctx)
+        ctx.restore()
+      } }
+    } },
     api: { path: '/playoffs/odds/history', params: { season: data.season }, fields: { Week: 'snapshots[].week', Teams: `snapshots[].teams[].${goal}` }, note: `${goalLabel}; selected teams: ${lines.map(t => t.abbrName).join(', ')}. Data table sorted by ${sorter.sort.key} ${sorter.sort.asc ? 'ascending' : 'descending'}; chart remains chronological.` },
   }
   return <section aria-label="Probability over time" className="mt-3">

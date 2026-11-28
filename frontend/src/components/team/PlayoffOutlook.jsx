@@ -72,12 +72,10 @@ export default function PlayoffOutlook({ teamId, team, season, nextWeek }) {
     { ...cols[0], badges }, ...cols.slice(1),
     badgeStatusColumn({ label: 'Clinch status', desc: 'Proven clinch and elimination badges.', badges }),
     { label: 'Current seed/status', desc: 'Current or final playoff position.', text: () => statusText },
-    { label: 'Story', desc: 'Team outlook summary.', text: () => story },
     ...row.seedOdds.map((p, i) => ({ label: `Seed ${i + 1}`, desc: 'Probability of this final seed.', text: () => formatOdds(p, finished), value: () => p, z: '0%' })),
     { label: 'Out', desc: 'Probability of missing the playoffs.', text: () => formatOdds(1 - probability, finished), value: () => 1 - probability, z: '0%' },
     { label: 'Title funnel: Make playoffs', desc: 'Playoff probability in the title projection.', text: () => formatOdds(markerValue(title?.playoffs ?? row.odds.playoffs, markers?.playoffs), !!markers?.playoffs), value: () => markerValue(title?.playoffs ?? row.odds.playoffs, markers?.playoffs), z: '0%' },
     { label: 'Weekly jump', desc: 'Largest weekly probability change in percentage points.', text: () => jump ? `${Math.round(jump.change * 100)} pp` : '—', value: () => jump ? jump.change * 100 : null, z: '+0.0" pp";-0.0" pp";0.0" pp"' },
-    { label: 'Momentum', desc: 'Largest weekly probability change.', text: () => jumpText },
     ...points.map(p => ({ label: `Momentum ${snapshotLabel(p.week)}`, desc: 'Saved playoff probability.', text: () => formatOdds(p.p), value: () => p.p, z: '0%' })),
     ...(next ? [
       { label: 'Next game', desc: 'Week, opponent and home/away site.', text: () => `Next game · ${weekName(week)} · ${next.side === 'home' ? 'vs' : '@'} ${opp.displayName}` },

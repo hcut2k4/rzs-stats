@@ -42,7 +42,7 @@ it.each([false, true])('preserves division order, accents and regular-season for
   const links = [...container.querySelectorAll('li a')]
   for (const [i, link] of links.entries()) {
     const row = spec.rows[i]
-    await expectExportParity({ container, spec, scope: link })
+    await expectExportParity({ surface: 'teams', container, spec, scope: link })
     expect(link.textContent).toContain(row.cityName)
     expect(link.textContent).toContain(row.displayName)
     expect(spec.rowAccent(row)).toBe(teamColor(row.primaryColor))
@@ -73,7 +73,7 @@ it('preserves season groups, missing seasons, heat, underlying numbers and chang
   for (const sorted of [false, true]) {
     if (sorted) fireEvent.click(screen.getAllByRole('button', { name: 'PyPAT' })[0])
     const spec = specs.get('Season History')
-    await expectExportParity({ container, spec, scope: container.querySelector('table') })
+    await expectExportParity({ surface: 'season-history', container, spec, scope: container.querySelector('table') })
     expect(spec.cols.slice(1).map(c => c.group)).toEqual(['Season 107', 'Season 107', 'Season 107', 'Season 108', 'Season 108', 'Season 108'])
     const trs = [...container.querySelectorAll('tbody tr')]
     for (const [i, tr] of trs.entries()) {

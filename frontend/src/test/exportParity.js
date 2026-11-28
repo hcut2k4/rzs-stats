@@ -1,4 +1,4 @@
-import { toRows, csvText, aiText, buildWorkbook, contextRows } from '../utils/exportTable'
+import { toRows, csvText, aiText, buildWorkbook, contextRows, numberFormat } from '../utils/exportTable'
 import { layoutTable, layoutContext } from '../utils/tableImage'
 import { CLINCH_PATHS } from '../utils/clinchMarks'
 
@@ -34,6 +34,7 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
 const numeric = text => /^(?:[↑↓]\s*)?[<>]?[+−-]?(?:\d+(?:\.\d+)?|\.\d+)(?:%| pp)?$/.test(text)
 function matches(screen, value) {
   if (normalize(String(value)) === screen) return true
+  if (/^Week \d+$/.test(screen) && Number.isFinite(Number(value))) return Number(screen.slice(5)) === Number(value)
   if (!numeric(screen)) return normalize(String(value)).includes(screen)
   const percent = screen.endsWith('%')
   const raw = screen.replace(/ pp$/, '').replace('↑ ', '+').replace('↓ ', '-').replace(/[<>%]/g, '').replace('−', '-')
@@ -56,7 +57,59 @@ function tokens(element) {
   return [normalize(copy.textContent), ...accessible, ...badges].filter(text => text && text !== '—')
 }
 
-export function expectExportParity({ container, spec, scope = container, ignore = [] }) {
+export function semanticExportScope(source, adapt = text => [text], headers = {}) {
+  const root = source.cloneNode(true)
+  root.querySelectorAll('[hidden],[aria-hidden="true"],img,button,[data-export-menu]').forEach(node => node.remove())
+  root.querySelectorAll('[role="button"]').forEach(node => node.removeAttribute('role'))
+  const parts = node => {
+    if (node.nodeType !== 3 && node.children.length) return [...node.childNodes].flatMap(parts)
+    const display = normalize(node.textContent)
+    const color = (node.nodeType === 3 ? node.parentElement : node).closest('td')?.style.backgroundColor
+    return adapt(display).filter(Boolean).map(text => ({ text, display, color }))
+  }
+  const row = node => {
+    const tr = document.createElement('tr')
+    for (const { text, display, color } of parts(node)) {
+      const td = document.createElement('td')
+      td.textContent = text
+      if (color) td.style.backgroundColor = color
+      if (text !== display) td.dataset.exportDisplay = display
+      tr.append(td)
+    }
+    return tr
+  }
+  for (const tr of root.querySelectorAll('tbody tr')) tr.replaceChildren(...row(tr).childNodes)
+  const table = document.createElement('table')
+  for (const node of root.querySelectorAll('li,dl > div')) {
+    table.append(row(node))
+    node.remove()
+  }
+  root.append(table)
+  for (const node of [...root.querySelectorAll('span,figcaption')]) {
+    if (node.closest('table,p,caption,h1,h2,h3,h4,h5,h6,a') || (node.children.length && !node.classList.contains('th'))) continue
+    const text = normalize(node.textContent)
+    if (!text) continue
+    if (node.classList.contains('th') || headers[text]) {
+      const tr = document.createElement('tr')
+      for (const label of headers[text] ?? [text]) {
+        const th = document.createElement('th')
+        th.textContent = label
+        if (label !== text) th.dataset.exportDisplay = text
+        tr.append(th)
+      }
+      table.append(tr)
+      node.remove()
+    } else {
+      const p = document.createElement('p')
+      p.textContent = text
+      node.replaceWith(p)
+    }
+  }
+  return root
+}
+
+export function expectExportParity({ surface, container, spec, scope = container, ignore = [] }) {
+  if (typeof surface !== 'string') throw new Error('Export parity requires a surface string')
   for (const entry of ignore) if (!entry.reason?.trim()) throw new Error('Export parity ignore requires a reason')
   const ignored = text => ignore.some(({ pattern }) => typeof pattern === 'string' ? text === pattern : (pattern.lastIndex = 0, pattern.test(text)))
   const root = typeof scope === 'string' ? container.querySelector(scope) : scope
@@ -65,7 +118,7 @@ export function expectExportParity({ container, spec, scope = container, ignore 
   const rows = toRows(spec).slice(1)
   const cells = [...root.querySelectorAll('tr')].map(row => [...row.querySelectorAll('td')]).filter(row => row.length)
   const allTokens = []
-  const headings = [...toRows(spec).flat(), ...spec.cols.map(col => col.group ?? '')]
+  const headings = [...toRows(spec).flat(), ...spec.cols.map(col => col.group ?? ''), ...(spec.guide ?? []).map(col => col.label)]
   for (const th of root.querySelectorAll('th')) {
     for (const token of tokens(th).filter(text => !ignored(text))) {
       if (!headings.some(heading => matches(token, heading))) failures.push(`header: ${token}`)
@@ -82,7 +135,7 @@ export function expectExportParity({ container, spec, scope = container, ignore 
     const match = rows.findIndex(values => wanted.every(token => values.some(value => matches(token, value))))
     if (match < 0) failures.push(`row ${rowIndex + 1}: ${wanted.join(' | ')}`)
     for (const token of wanted.filter(numeric)) {
-      if (match >= 0 && !spec.cols.some((col, i) => col.value && col.z && matches(token, rows[match][i]))) failures.push(`numeric column value + z: ${token}`)
+      if (match >= 0 && !spec.cols.some((col, i) => col.value && numberFormat(col, spec.rows[match], match) && matches(token, rows[match][i]))) failures.push(`numeric column value + z: ${token}`)
     }
   })
   if ([...root.querySelectorAll('td')].some(td => td.style.backgroundColor) && !spec.cols.some(col => col.color)) failures.push('cell background requires a color hook')
@@ -114,7 +167,8 @@ export function expectExportParity({ container, spec, scope = container, ignore 
       }
       const drawn = ctx.log.filter(call => call.type === 'text').map(call => call.text)
       const markTexts = spec.rows.flatMap((row, i) => spec.cols.flatMap(col => (col.badges?.(row, i) ?? []).filter(badge => badge.kind === 'mark' && CLINCH_PATHS[badge.goal][badge.state].every(path => ctx.log.some(call => call.type === 'mark' && call.path === path.d))).map(badge => badge.text)))
-      const missing = [...allTokens, ...blocks].filter(token => !drawn.some(value => matches(token, value)) && !normalize(drawn.join(' ')).includes(token) && !markTexts.includes(token))
+      const aliases = new Map([...root.querySelectorAll('[data-export-display]')].map(node => [normalize(node.textContent), node.dataset.exportDisplay]))
+      const missing = [...allTokens, ...blocks].filter(token => !drawn.some(value => matches(token, value) || (aliases.has(token) && matches(aliases.get(token), value))) && !normalize(drawn.join(' ')).includes(token) && !(aliases.has(token) && normalize(drawn.join(' ')).includes(aliases.get(token))) && !markTexts.includes(token))
       if (missing.length) throw new Error(`PNG missing tokens: ${missing.join(' | ')}`)
     } finally { if (!previous) delete globalThis.Path2D }
   })()

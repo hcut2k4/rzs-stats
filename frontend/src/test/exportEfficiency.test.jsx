@@ -142,7 +142,8 @@ it.each(['Overview', 'Offense', 'Defense'])('preserves %s visible footnotes, num
   const table = document.querySelector('table')
   const scope = table.parentElement.parentElement
   expect(spec.context[0].text).toBe(scope.querySelector('p').textContent.trim())
-  await expectExportParity({ container: document.body, spec, scope })
+  if (tab === 'Overview') await expectExportParity({ surface: 'efficiency-overview', container: document.body, spec, scope })
+  else await expectExportParity({ surface: 'efficiency-side', container: document.body, spec, scope })
   for (const [i, tr] of [...table.tBodies[0].rows].entries()) {
     for (const [j, td] of [...tr.cells].entries()) {
       const col = spec.cols[j]

@@ -3,7 +3,6 @@ import { SortTh, useSorter } from '../components/SortTh'
 import { probShade } from '../utils/playoffOdds'
 import WhatIfTab from '../components/playoffs/WhatIfTab'
 import ClinchBadge, { useClinch, teamMarker, markerOdds, markerValue, clinchIcons, ClinchKey } from '../components/playoffs/ClinchBadge'
-import { badgeStatusColumn } from '../utils/exportTable'
 import { clinchExportSpec } from '../utils/clinchMarks'
 import OddsTab from '../components/playoffs/OddsTab'
 import LeverageTab from '../components/playoffs/LeverageTab'
@@ -60,7 +59,6 @@ function Conference({ conference, data, clinch }) {
       { label: 'Record', desc: 'Completed regular-season wins, losses and ties.', text: recordText },
       { label: 'Position', desc: 'Division leader, wild card or in the hunt.', text: status, tone: () => 'muted' },
       { label: 'Tiebreak', desc: 'Reasons a tiebreak determined this position.', text: r => r.reasons.join(' '), image: { text: () => '' }, badges: tiebreakBadges },
-      badgeStatusColumn({ label: 'Tiebreak indicator', desc: 'A tiebreak determined this position.', badges: tiebreakBadges }),
       ...(hasOdds ? [{ label: 'Playoff probability', desc: 'Chance of making the playoffs, rounded to a whole percent.', text: oddsText, value: r => markerValue(r.odds?.playoffs, r.markers?.playoffs), z: '0%', color: r => probShade(markerValue(r.odds?.playoffs, r.markers?.playoffs)) }] : []),
     ],
     api: {

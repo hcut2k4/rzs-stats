@@ -1,17 +1,21 @@
-import { readFileSync, readdirSync, existsSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { exportSurfaces } from './exportSurfaces'
+import { exportSurfaces, coverageErrors } from './exportSurfaces'
 
-it('registers every production ExportMenu file and requires parity coverage for each', () => {
+it('registers every production menu and requires a literal parity surface id for each', () => {
   const root = resolve('src')
   const scan = dir => readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? scan(`${dir}/${entry.name}`) : [`${dir}/${entry.name}`])
-  const files = scan(root).filter(file => /\.[jt]sx?$/.test(file) && !file.includes('/test/') && /<ExportMenu\b|ExportMenu spec/.test(readFileSync(file, 'utf8'))).map(file => file.slice(root.length + 1))
+  const sources = Object.fromEntries(scan(root).filter(file => /\.[jt]sx?$/.test(file)).map(file => [file.slice(root.length + 1), readFileSync(file, 'utf8')]))
+  const files = Object.keys(sources).filter(file => !file.startsWith('test/') && /<ExportMenu\b/.test(sources[file]))
   expect(exportSurfaces.map(surface => surface.file).sort()).toEqual(files.sort())
-  for (const surface of exportSurfaces) {
-    expect(surface.pending).toBeUndefined()
-    for (const test of new Set([surface.test, ...Object.values(surface.specs ?? {})])) {
-      expect(existsSync(resolve(root, test))).toBe(true)
-      expect(readFileSync(resolve(root, test), 'utf8')).toContain('expectExportParity(')
-    }
-  }
+  expect(coverageErrors(exportSurfaces, sources)).toEqual([])
+})
+
+const registry = [{ file: 'page.jsx', specs: { first: 'parity.test.jsx' } }]
+it('rejects an uncovered second menu in a registered file', () => {
+  expect(coverageErrors(registry, { 'page.jsx': '<ExportMenu /><ExportMenu />', 'parity.test.jsx': "expectExportParity({ surface: 'first' })" })).toEqual(['page.jsx: 2 menus, 1 surface ids'])
+})
+
+it('rejects a test that asserts another surface instead of this menu', () => {
+  expect(coverageErrors(registry, { 'page.jsx': '<ExportMenu />', 'parity.test.jsx': "expectExportParity({ surface: 'second' })" })).toEqual(['first: missing surface assertion in parity.test.jsx'])
 })

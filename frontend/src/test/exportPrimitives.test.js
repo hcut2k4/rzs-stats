@@ -112,3 +112,16 @@ it('includes the same context layout in custom panels and shared chart frames', 
   expect(frame.top).toBe(54 + context.above.height)
   expect(frame.finish().height).toBe(canvas.height)
 })
+
+it.each([null, undefined, false, ''])('formats mixed-unit cells per row and keeps rows with format %s as text', format => {
+  const spec = { ...base, rows: [{ n: 2.12567, text: '2.13' }, { n: .7, text: '70.0%' }, { n: 12, text: 'Twelve' }], cols: [{ label: 'Value', desc: 'Mixed units.', value: r => r.n, text: r => r.text, z: (r, i) => ['0.00', '0.0%', format][i] }] }
+  expect(toRows(spec)).toEqual([['Value'], ['2.12567'], ['0.7'], ['Twelve']])
+  const sheet = buildWorkbook(spec).Sheets['Season 108']
+  expect(sheet.A2).toMatchObject({ t: 'n', v: 2.12567, z: '0.00' })
+  expect(sheet.A3).toMatchObject({ t: 'n', v: .7, z: '0.0%' })
+  expect(sheet.A4).toMatchObject({ t: 's', v: 'Twelve' })
+  expect(XLSX.utils.format_cell(sheet.A2)).toBe('2.13')
+  expect(XLSX.utils.format_cell(sheet.A3)).toBe('70.0%')
+  expect(aiText(spec)).toContain('values are fractions, 0.5 = 50%')
+  expect(csvText(spec)).toBe('Value\n2.12567\n0.7\nTwelve')
+})
