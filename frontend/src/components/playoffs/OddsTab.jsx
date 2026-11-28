@@ -5,6 +5,7 @@ import OddsHistory from './OddsHistory'
 import InfoTip from '../InfoTip'
 import { SortTh, useSorter } from '../SortTh'
 import ClinchBadge, { useClinch, teamMarker, markerOdds, markerValue, clinchIcons, ClinchKey } from './ClinchBadge'
+import { clinchExportSpec } from '../../utils/clinchMarks'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getPlayoffOdds, getPlayoffCalibration, getPlayoffChampionship } from '../../api/client'
@@ -63,7 +64,7 @@ function ConferenceProbability({ conference, data, clinch, championship, focused
   const recordTip = 'Regular-season record; sorts by winning percentage.'
   const seedsTip = 'Chances of seeds 1–7. Sorts by seed strength, weighted toward higher seeds; missing the field counts zero.'
   const displayedTitleCols = titleCols.slice(0, 2).map(c => ({ ...c, desc: `${c.desc}${c.key === 'champion' && championship?.preplayoff ? ` ${PREPLAYOFF}` : ''}` }))
-  const spec = {
+  const spec = clinchExportSpec({
     name: `${conference.name} playoff probability`, qualifier: seasonLabel(data.season), rows,
     description: 'Simulated playoff, division, No. 1 seed, conference title and championship chances.',
     notes: [`${data.simulations.toLocaleString()} simulations, computed ${formatComputed(data.computedAt)}. Elo and home field determine game probabilities; ratings stay fixed within each simulation, with no simulated ties.`, ...(championship?.preplayoff ? [PREPLAYOFF] : [])],
@@ -75,7 +76,7 @@ function ConferenceProbability({ conference, data, clinch, championship, focused
       ...Array.from({ length: 7 }, (_, i) => ({ label: `Seed ${i + 1}`, desc: `Chance of finishing as seed ${i + 1}.`, text: r => formatOdds(r.seedOdds[i]), value: r => r.seedOdds[i], z: '0%' })),
     ],
     api: { path: '/playoffs/odds', params: { season: data.season, rules: data.rules }, note: `${conference.name}; sorted by ${sorter.sort.key} ${sorter.sort.asc ? 'ascending' : 'descending'}. Title columns come from GET /api/playoffs/championship with the same season and rules.`, fields: { Team: 'team.displayName', Record: 'wins-losses[-ties]', ...Object.fromEntries(GOALS.map(g => [g.label, `odds.${g.value}`])), ...Object.fromEntries(titleCols.map(c => [c.label, `/playoffs/championship teams[].${c.key}, matched by team.teamId`])), Seeds: 'seedOdds[0..6]' } },
-  }
+  }, r => clinchIcons(r.markers))
   const header = (key, label, tip, note) => <SortTh key={key} sortKey={key} tip={tip} note={note} state={sorter.sort} onSort={sorter.click} className={key === 'team' ? '!px-1' : 'text-right !px-1'}>{label}</SortTh>
   return <section aria-label={`${conference.name} probability`} className="min-w-0">
     <div className="flex justify-between flex-wrap gap-2 mb-2"><h2 className="font-display font-bold uppercase text-xl leading-none">{conference.name}</h2><ExportMenu spec={spec} /></div>

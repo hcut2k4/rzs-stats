@@ -585,3 +585,43 @@ it.each(['live', 'finished', 'no history', 'one snapshot', 'no next game', 'no t
   const colors = calls.filter(c => c.type === 'fillStyle').map(c => c.value)
   expect(colors).toEqual(expect.arrayContaining([...SEED_COLORS, '#ff3c00', probShade(p), ...(state === 'no title data' ? [] : [chanceShade(0.2)])]))
 })
+
+it('reserves marker width and a wrapped legend band above the header', async () => {
+  const { layoutTable } = await import('../utils/tableImage')
+  const { CLINCH_LEGEND } = await import('../utils/clinchMarks')
+  const table = { name: 'X', rows: [{ team: 'A'.repeat(50) }], cols: [{ label: 'Team', text: r => r.team }] }
+  const plain = await layoutTable(table, ctx)
+  const marked = await layoutTable({ ...table, cols: [{ ...table.cols[0], marks: () => [{ goal: 'division', state: 'clinched' }, { goal: 'oneSeed', state: 'eliminated' }] }] }, ctx)
+  expect(marked.width - plain.width).toBe(38)
+  const legend = await layoutTable({ ...table, legend: CLINCH_LEGEND }, ctx)
+  expect(legend.height - plain.height).toBe(48)
+  vi.stubGlobal('Path2D', class { constructor(d) { this.d = d } })
+  legend.draw(ctx)
+  const header = calls.find(c => c.type === 'fillText' && c.args[0] === 'Team')
+  const labels = calls.filter(c => c.type === 'fillText' && CLINCH_LEGEND.some(item => item.label === c.args[0]))
+  expect(labels).toHaveLength(5)
+  expect(labels.every(c => c.args[2] < header.args[2] && c.args[1] + ctx.measureText(c.args[0]).width <= legend.width - 10)).toBe(true)
+})
+
+it('draws shared clinch paths with fills, strokes, colors and row spacing', async () => {
+  const { layoutTable } = await import('../utils/tableImage')
+  const { CLINCH_PATHS } = await import('../utils/clinchMarks')
+  const paths = []
+  vi.stubGlobal('Path2D', class { constructor(d) { this.d = d; paths.push(d) } })
+  const strokes = []
+  ctx.stroke.mockImplementation(path => strokes.push({ d: path.d, color: ctx.strokeStyle, width: ctx.lineWidth, cap: ctx.lineCap, join: ctx.lineJoin }))
+  const translate = vi.spyOn(ctx, 'translate')
+  const table = spec()
+  table.cols[0].image = { marks: () => [{ goal: 'oneSeed', state: 'clinched' }, { goal: 'division', state: 'eliminated' }] }
+  table.cols.push({ label: 'Clinch status', text: () => 'hidden', imageHidden: true })
+  const layout = await layoutTable(table, ctx)
+  layout.draw(ctx)
+  expect(paths).toEqual([...CLINCH_PATHS.oneSeed.clinched, ...CLINCH_PATHS.division.eliminated].map(p => p.d))
+  expect(ctx.fill).toHaveBeenCalledWith(expect.objectContaining({ d: CLINCH_PATHS.oneSeed.clinched[0].d }))
+  expect(strokes.map(s => [s.color, s.width])).toEqual([[IMAGE.good, 1.5], [IMAGE.bg, 1.5], [IMAGE.muted, 1.5], [IMAGE.muted, 2]])
+  expect(strokes.every(s => s.cap === 'round' && s.join === 'round')).toBe(true)
+  expect(ctx.scale).toHaveBeenCalledWith(14 / 16, 14 / 16)
+  expect(translate).toHaveBeenCalledWith(58, 31)
+  expect(translate).toHaveBeenCalledWith(76, 31)
+  expect(calls.some(c => c.type === 'fillText' && c.args[0] === 'hidden')).toBe(false)
+})

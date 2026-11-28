@@ -1,3 +1,4 @@
+import { CLINCH_PATHS } from './clinchMarks'
 import { fileStem, downloadBlob } from './exportTable'
 import { loadLogo } from './teamLogo'
 import { goodBadColor } from './heat'
@@ -60,6 +61,24 @@ export function imageFrame(spec, width, contentHeight, canvas = document.createE
   } }
 }
 
+function drawMark(ctx, mark, x, y) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(14 / 16, 14 / 16)
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  for (const path of CLINCH_PATHS[mark.goal][mark.state]) {
+    const shape = new Path2D(path.d)
+    ctx.fillStyle = ctx.strokeStyle = IMAGE[path.role]
+    ctx.lineWidth = path.strokeWidth ?? 1.5
+    if (path.fill) ctx.fill(shape)
+    if (path.stroke) ctx.stroke(shape)
+  }
+  ctx.restore()
+}
+
+const marksWidth = marks => marks.length ? 6 + marks.length * 14 + (marks.length - 1) * 4 : 0
+
 export async function layoutTable(spec, ctx) {
   spec = { ...spec, cols: spec.cols.filter(col => !col.imageHidden).map(col => ({ ...col, ...col.image })) }
   const text = (col, row, i) => {
@@ -69,13 +88,14 @@ export async function layoutTable(spec, ctx) {
     return result == null || result === '' || /^(NaN|null|undefined)$/.test(String(result)) ? '—' : String(result)
   }
   const logos = await Promise.all(spec.rows.map((row, i) => Promise.all(spec.cols.map(col => loadLogo(col.logo?.(row, i))))))
+  const marks = spec.rows.map((row, i) => spec.cols.map(col => col.marks?.(row, i) ?? []))
   const title = `RZS Stats — ${spec.name}`
   const footer = `${window.location.host} · ${new Date().toISOString().slice(0, 10)}`
   const widths = spec.cols.map((col, c) => {
     ctx.font = 'bold 12px sans-serif'
     let width = ctx.measureText(col.label).width
     ctx.font = '12px sans-serif'
-    spec.rows.forEach((row, i) => { width = Math.max(width, ctx.measureText(text(col, row, i)).width + (logos[i][c] ? 26 : 0)) })
+    spec.rows.forEach((row, i) => { width = Math.max(width, ctx.measureText(text(col, row, i)).width + (logos[i][c] ? 26 : 0) + marksWidth(marks[i][c])) })
     return Math.max(Math.ceil(width) + 20, col.winShare ? 100 : col.bar || col.meter || col.chance ? (col.barWidth ?? 140) + 20 : col.form ? 110 : col.pill ? width + 36 : 0)
   })
   ctx.font = 'bold 18px sans-serif'
@@ -94,7 +114,22 @@ export async function layoutTable(spec, ctx) {
   }
   width = Math.max(width, groupX)
   const grouped = spec.cols.some(col => col.group)
-  const groupY = spec.tiles?.length ? 82 : 0
+  ctx.font = '12px sans-serif'
+  const legend = (spec.legend ?? []).map(item => ({ ...item, width: 18 + ctx.measureText(item.label).width }))
+  width = Math.max(width, ...legend.map(item => item.width + 20))
+  const legendTop = spec.tiles?.length ? 82 : 0
+  let legendX = 10
+  let legendY = legendTop
+  for (const item of legend) {
+    if (legendX > 10 && legendX + item.width > width - 10) {
+      legendX = 10
+      legendY += 22
+    }
+    item.x = legendX
+    item.y = legendY
+    legendX += item.width + 12
+  }
+  const groupY = legend.length ? legendY + 26 : legendTop
   const headerY = groupY + (grouped ? 26 : 0)
   const bodyY = headerY + 26
   const height = bodyY + spec.rows.length * 24
@@ -116,6 +151,12 @@ export async function layoutTable(spec, ctx) {
       ctx.font = '12px sans-serif'
       ctx.fillStyle = IMAGE.muted
       ctx.fillText(tile.note ?? '', i * w + 10, 59)
+    })
+    legend.forEach(item => {
+      drawMark(ctx, item.mark, item.x, item.y + 4)
+      ctx.textAlign = 'left'
+      ctx.fillStyle = IMAGE.muted
+      ctx.fillText(item.label, item.x + 18, item.y + 11)
     })
     if (grouped) {
       let x = 0
@@ -156,7 +197,8 @@ export async function layoutTable(spec, ctx) {
         const content = rowIndex == null ? col.label : text(col, row, rowIndex)
         ctx.textAlign = col.align ?? (col.value ? 'right' : 'left')
         const textWidth = ctx.measureText(content).width
-        const totalWidth = textWidth + (logo ? 26 : 0)
+        const cellMarks = rowIndex == null ? [] : marks[rowIndex][i]
+        const totalWidth = textWidth + (logo ? 26 : 0) + marksWidth(cellMarks)
         let left = x + (ctx.textAlign === 'right' ? widths[i] - 10 - totalWidth : ctx.textAlign === 'center' ? (widths[i] - totalWidth) / 2 : 10)
         if (logo) {
           try { ctx.drawImage(logo, left, y + 2, 20, 20) } catch {
@@ -169,6 +211,7 @@ export async function layoutTable(spec, ctx) {
         const textX = left + (ctx.textAlign === 'right' ? textWidth : ctx.textAlign === 'center' ? textWidth / 2 : 0)
         const visual = rowIndex != null && drawCellVisual(ctx, col, row, rowIndex, x + 10, y, widths[i] - 20, content)
         if (!visual && (rowIndex == null || bar?.text !== false)) ctx.fillText(content, textX, y + (rowIndex == null ? 13 : 12))
+        cellMarks.forEach((mark, m) => drawMark(ctx, mark, left + textWidth + 6 + m * 18, y + 5))
         x += widths[i]
       })
       ctx.fillStyle = IMAGE.line

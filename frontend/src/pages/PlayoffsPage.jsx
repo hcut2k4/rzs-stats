@@ -3,6 +3,7 @@ import { SortTh, useSorter } from '../components/SortTh'
 import { probShade } from '../utils/playoffOdds'
 import WhatIfTab from '../components/playoffs/WhatIfTab'
 import ClinchBadge, { useClinch, teamMarker, markerOdds, markerValue, clinchIcons, ClinchKey } from '../components/playoffs/ClinchBadge'
+import { clinchExportSpec } from '../utils/clinchMarks'
 import OddsTab from '../components/playoffs/OddsTab'
 import LeverageTab from '../components/playoffs/LeverageTab'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -43,7 +44,7 @@ function Conference({ conference, data, clinch }) {
     ...(hasOdds ? [['playoffs', 'Playoff probability', 'Chance of making the playoffs. Green is high; red is low.']] : []),
     ['reasons', 'Tiebreak', 'Why a tiebreak determined this position.'],
   ]
-  const spec = {
+  const spec = clinchExportSpec({
     name: `Playoffs — ${conference.name}`,
     qualifier: pictureLabel(data),
     description: 'Playoff seeds and every team in the hunt, using completed regular-season games only and end-of-season tiebreakers.',
@@ -63,8 +64,7 @@ function Conference({ conference, data, clinch }) {
       note: `Only ${conference.name}; sorted by ${sorter.sort.key} ${sorter.sort.asc ? 'ascending' : 'descending'}.`,
       fields: { Seed: 'seeds[].seed; empty for hunt[]', Rank: 'seed or rank', Team: 'team.displayName', Record: 'wins-losses[-ties]', Position: 'seed and divisionWinner', Tiebreakers: 'reasons joined as sentences', ...(hasOdds ? { 'Playoff probability': 'odds.playoffs × 100, whole percent; absent means empty' } : {}) },
     },
-  }
-
+  }, r => clinchIcons(r.markers))
   return <section aria-label={conference.name} className="min-w-0">
     <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
       <h2 className="font-display font-bold uppercase text-xl leading-none">{conference.name}</h2><ExportMenu spec={spec} />
