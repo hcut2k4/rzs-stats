@@ -1,3 +1,5 @@
+import useTooltipTrigger from '../../utils/useTooltipTrigger'
+import InfoTip from '../InfoTip'
 import { trajectoryCopy } from '../../utils/teamProfileCopy'
 import { Link } from 'react-router-dom'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts'
@@ -32,15 +34,14 @@ function Tile({ g, teamHref }) {
           {g.result} <span className="text-ink">{g.teamScore}–{g.oppScore}</span>
         </p>
         <div className="flex flex-wrap items-center justify-between gap-x-1 mt-1.5 text-xs num">
-          <span className="text-muted" title="Pregame win probability from Elo">{pct0(g.winProb)} win probability</span>
-          <span className={`font-semibold ${g.eloChange >= 0 ? 'text-good' : 'text-bad'}`} title="Elo points gained or lost">{signed1(g.eloChange)} Elo</span>
+          <span className="text-muted"><InfoTip text="Pregame win probability from Elo">{pct0(g.winProb)} win probability</InfoTip></span>
+          <span className={`font-semibold ${g.eloChange >= 0 ? 'text-good' : 'text-bad'}`}><InfoTip text="Elo points gained or lost">{signed1(g.eloChange)} Elo</InfoTip></span>
         </div>
       </div>
       {upset && (
-        <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide" style={upsetStyle(upset)}
-          title={upset.won ? `Won as a ${pct0(upset.chance)} underdog` : `Lost as a ${pct0(upset.favChance)} favorite`}>
+        <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide" style={upsetStyle(upset)}><InfoTip text={upset.won ? `Won as a ${pct0(upset.chance)} underdog` : `Lost as a ${pct0(upset.favChance)} favorite`}>
           {upset.label} {upset.won ? 'win' : 'loss'}
-        </div>
+        </InfoTip></div>
       )}
     </li>
   )
@@ -58,6 +59,7 @@ function EloTip({ active, payload }) {
 }
 
 function EloTrajectory({ games }) {
+  const tooltipTrigger = useTooltipTrigger()
   const data = [
     { key: 'start', label: 'Start', title: 'Season start', elo: games[0].preElo, change: null },
     ...games.map(g => ({ key: String(g.week), label: shortWeekName(g.week), title: `${weekName(g.week)} · ${g.result} ${g.teamScore}–${g.oppScore} ${g.home ? 'vs' : '@'} ${g.opp.abbrName}`, elo: g.postElo, change: g.eloChange })),
@@ -82,7 +84,7 @@ function EloTrajectory({ games }) {
             <XAxis dataKey="key" tickFormatter={k => labels[k]} tick={{ fill: 'rgb(var(--muted))', fontSize: 11 }} stroke="rgb(var(--line))" />
             <YAxis domain={[lo, hi]} ticks={ticks} allowDecimals={false} tick={{ fill: 'rgb(var(--muted))', fontSize: 11 }} stroke="rgb(var(--line))" />
             <ReferenceLine y={1500} stroke="rgb(var(--rule))" strokeOpacity={0.5} />
-            <Tooltip content={<EloTip />} />
+            <Tooltip trigger={tooltipTrigger} content={<EloTip />} />
             <Line type="linear" dataKey="elo" stroke="var(--team-c)" strokeWidth={2.5} dot={{ r: 2.5, fill: 'var(--team-c)' }} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>

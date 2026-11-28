@@ -27,14 +27,17 @@ it('shows no icon without markers', () => {
 
 it('does not label No. 1 seed elimination as playoff elimination in compact mode', () => {
   const { container } = render(<ClinchBadge markers={{ oneSeed: 'eliminated' }} compact />)
-  const text = screen.getByText('Eliminated from the No. 1 seed')
-  expect(text).toHaveClass('sr-only')
-  expect(text.closest('[title]')).toHaveAttribute('title', `Eliminated from the No. 1 seed. ${CLINCH_TIP}`)
+  const text = screen.getByRole('button', { name: 'Eliminated from the No. 1 seed' })
+  expect(text).toHaveAccessibleDescription( `Eliminated from the No. 1 seed. ${CLINCH_TIP}`)
   expect(screen.queryByText('Out')).not.toBeInTheDocument()
   expect(screen.queryByText('Eliminated from the playoffs')).not.toBeInTheDocument()
   expect(container.querySelector('svg')).toHaveClass('text-muted')
-  expect(container.querySelector('[tabindex]')).not.toBeInTheDocument()
-  expect(container.querySelector('[class*="border"]')).not.toBeInTheDocument()
+  expect(text).toHaveAttribute('tabindex', '0')
+  expect(text).toHaveClass('info-tip', '!border-b-0')
+  const description = document.getElementById(text.getAttribute('aria-describedby'))
+  expect(container).toContainElement(description)
+  expect(description).toHaveAttribute('hidden')
+  expect(container).toHaveTextContent(`Eliminated from the No. 1 seed. ${CLINCH_TIP}`)
 })
 
 it('preserves full-text badges and suppresses No. 1 seed elimination in clinchTexts', () => {
@@ -42,5 +45,5 @@ it('preserves full-text badges and suppresses No. 1 seed elimination in clinchTe
   expect(clinchTexts(markers)).toEqual(['Clinched division'])
   render(<ClinchBadge markers={markers} />)
   expect(screen.getByText('Clinched division')).not.toHaveClass('sr-only')
-  expect(screen.getByText('Clinched division').closest('[title]')).toHaveAttribute('title', CLINCH_TIP)
+  expect(screen.getByRole('button', { name: 'Clinched division' })).toHaveAccessibleDescription(CLINCH_TIP)
 })

@@ -14,8 +14,7 @@ function Slider({ row }) {
     <li className="grid grid-cols-[minmax(0,7rem)_1fr_3.75rem] sm:grid-cols-[8.5rem_1fr_4rem] items-center gap-3 py-1.5 border-b border-line last:border-b-0">
       <span className="text-sm truncate"><InfoTip text={row.tip}>{row.label}</InfoTip></span>
       {p == null ? <span className="text-xs text-muted">No data</span> : (
-        <div className="relative h-7" role="meter" aria-label={`${row.label} percentile`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={p}
-          title={`${ordinal(p)} percentile · ${ordinal(row.rank.rank)} of ${row.rank.of}`}>
+        <div className="relative h-7"><div className="relative h-7" role="meter" aria-label={`${row.label} percentile`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={p}>
           <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1.5 rounded-full bg-line" />
           {[25, 50, 75].map(t => <div key={t} className="absolute top-1/2 -translate-y-1/2 h-3 w-px bg-rule/30" style={{ left: `${t}%` }} />)}
           <div className="absolute left-0 top-1/2 -translate-y-1/2 h-1.5 rounded-full" style={{ width: `${p}%`, background: fill }} />
@@ -23,7 +22,7 @@ function Slider({ row }) {
             style={{ left: `${p}%`, background: `linear-gradient(${fill}, ${fill}), rgb(var(--bg))` }}>
             {p}
           </div>
-        </div>
+        </div><InfoTip label={`${row.label} percentile details`} text={`${ordinal(p)} percentile · ${ordinal(row.rank.rank)} of ${row.rank.of}`} className="absolute inset-0 border-0" /></div>
       )}
       <span className="text-sm text-right num font-semibold">{row.text}</span>
     </li>

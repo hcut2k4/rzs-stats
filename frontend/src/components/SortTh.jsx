@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import InfoTip from './InfoTip'
+import { useTip } from './InfoTip'
 
 export function useSorter(initial) {
   const [sort, setSort] = useState(initial)
@@ -18,7 +18,8 @@ export function useSorter(initial) {
   return { sort, click, apply }
 }
 
-export function SortTh({ tip, sortKey, state, onSort, className = '', children }) {
+export function SortTh({ tip, sortKey, state, onSort, className = '', note, children }) {
+  const { setReference, getReferenceProps, tipNode } = useTip(tip, { hoverOnly: true })
   return (
     <th
       className={`th cursor-pointer hover:text-ink ${className}`}
@@ -26,10 +27,12 @@ export function SortTh({ tip, sortKey, state, onSort, className = '', children }
       aria-sort={state.key === sortKey ? (state.asc ? 'ascending' : 'descending') : 'none'}
     >
       {/* The button only makes the header focusable; its click bubbles to the th, so the whole cell stays clickable and fires once. */}
-      <button type="button" className="uppercase cursor-pointer">
-        <InfoTip text={tip}>{children}</InfoTip>
+      <button ref={setReference} {...getReferenceProps()} type="button" className="uppercase cursor-pointer">
+        {children}
         {state.key === sortKey && (state.asc ? ' ▲' : ' ▼')}
       </button>
+      {note}
+      {tipNode}
     </th>
   )
 }

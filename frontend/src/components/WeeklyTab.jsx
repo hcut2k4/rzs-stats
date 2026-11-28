@@ -1,17 +1,20 @@
+import useTooltipTrigger from '../utils/useTooltipTrigger'
+import { PYPAT_TIP } from '../utils/siteCopy'
 import { useState, useEffect } from 'react'
 import { getWeeklyTrends } from '../api/client'
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts'
 import ExportMenu from './ExportMenu'
+import SeriesTooltip from './SeriesTooltip'
 import { seasonLabel } from '../utils/seasons'
 import { weekLabel } from '../utils/playoffRounds'
-import { PYPAT_TIP } from '../utils/siteCopy'
 import { COLORS } from '../utils/chartColors'
 
 export const pyPatPercent = v => (v * 100).toFixed(1) + '%'
 
 export default function WeeklyTab({ season }) {
+  const tooltipTrigger = useTooltipTrigger()
   const [{ data, dataSeason }, setData] = useState({ data: [], dataSeason: null })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
@@ -66,7 +69,7 @@ export default function WeeklyTab({ season }) {
   return (
     <div>
       <div className="flex items-center gap-3 mb-2 text-xs text-muted">
-        <span title={PYPAT_TIP}>Each team's PyPAT so far, after every week. Click teams to highlight them. The rest fade back.</span>
+        <span>Each team's PyPAT so far, after every week. Tap or click teams to highlight them. The rest fade back.</span>
         <button onClick={() => setFocus(new Set())} className="text-ink font-medium hover:text-accent">Clear</button>
       </div>
       <div className="flex flex-wrap gap-1 mb-4">
@@ -92,11 +95,7 @@ export default function WeeklyTab({ season }) {
           <CartesianGrid strokeDasharray="2 4" stroke="rgb(var(--line))" />
           <XAxis dataKey="week" tick={{ fill: 'rgb(var(--muted))', fontSize: 12 }} stroke="rgb(var(--line))" />
           <YAxis domain={[0, 1]} tick={{ fill: 'rgb(var(--muted))', fontSize: 12 }} stroke="rgb(var(--line))" tickFormatter={v => v.toFixed(2)} />
-          <Tooltip
-            contentStyle={{ background: 'rgb(var(--bg))', border: '1px solid rgb(var(--rule))', borderRadius: 3 }}
-            itemSorter={item => -item.value}
-            formatter={pyPatPercent}
-          />
+          <Tooltip trigger={tooltipTrigger} content={<SeriesTooltip focus={focus} formatValue={pyPatPercent} />} />
           {allTeams.map((t, i) => (
             <Line
               key={t.id}

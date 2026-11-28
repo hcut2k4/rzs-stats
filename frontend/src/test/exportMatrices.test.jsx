@@ -39,7 +39,7 @@ describe('Season History export', () => {
     ])
     expect(spec.cols.slice(1, 4).map(c => c.group)).toEqual(['Season 109', 'Season 109', 'Season 109'])
     expect(spec.cols.every(c => c.desc?.trim())).toBe(true)
-    expect(spec.cols[1].desc).toBe(screen.getAllByRole('columnheader', { name: /^W-L/ })[0].title)
+    expect(spec.cols[1].desc).toBe(document.getElementById(screen.getAllByRole('button', { name: /^W-L/ })[0].getAttribute('aria-describedby')).textContent)
     expect(csvText(spec)).toContain('Aces,,,,10-4,65.0%,+0.9')
     expect(spec.api).toMatchObject({ path: '/trends/season', params: {} })
     expect(spec.api.note).toContain('one entry per season')

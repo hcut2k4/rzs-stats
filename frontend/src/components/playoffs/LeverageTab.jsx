@@ -17,7 +17,7 @@ function Range({ row, goal, logo = false }) {
     <div className="absolute inset-x-0 top-1/2 h-px bg-line" />
     <div className="absolute top-1/2 h-1 -translate-y-1/2" style={{ left: `${Math.min(loss, win)}%`, width: `${Math.abs(win - loss)}%`, background: `linear-gradient(to right, rgb(${LOSS}), rgb(${WIN}))` }} />
     {[[loss, LOSS], [win, WIN]].map(([p, color], i) => <span key={i} className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-2 w-2 rounded-full" style={{ left: `${p}%`, background: `rgb(${color})` }} />)}
-    {logo && <span className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2" style={{ left: `${row.current[goal] * 100}%` }} title={`Current: ${formatOdds(row.current[goal])}`}><TeamLogo abbr={row.team.abbrName} size={20} /></span>}
+    {logo && <span className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2" style={{ left: `${row.current[goal] * 100}%` }}><InfoTip label={row.team.displayName} text={`Current: ${formatOdds(row.current[goal])}`}><TeamLogo abbr={row.team.abbrName} size={20} /></InfoTip></span>}
   </div>
 }
 

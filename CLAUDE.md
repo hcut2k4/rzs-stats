@@ -60,6 +60,8 @@ Setup details, ports, database credentials, and overrides: [Operations](docs/ope
 
 ### Frontend consistency
 
+- No informational `title` attributes. Use `InfoTip` / `useTip` for supplemental notes and the ExportMenu Guide for table definitions; supply `spec.guide` when displayed columns differ from exports. Instructions belong in visible text. Never nest interactive tips inside links, buttons or labels.
+
 - Update `AboutPage` whenever adding a stat or page; it is the user-facing contract for every number.
 - Every table or data list renders an `ExportMenu` (Excel, CSV, image, AI); see [Frontend](docs/frontend.md#exports).
 - Tier thresholds, colors and `lean()` live only in `utils/eloLean.js`; Home and Elo share them.

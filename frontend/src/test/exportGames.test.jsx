@@ -193,11 +193,12 @@ describe('Home Best Games exports', () => {
     expect(wb.Sheets[wb.SheetNames[0]].E2).toMatchObject({ t: 'n', v: 0.51, z: '0%' })
   })
 
-  it('copies an export from inside the card without navigating', async () => {
+  it('copies an export beside the card link without navigating', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', { clipboard: { writeText } })
     await showHome()
-    const card = within(screen.getByRole('link', { name: /Best Games Ahead/ }))
+    const card = within(screen.getByRole('region', { name: 'Best Games Ahead' }))
+    expect(within(card.getByRole('link', { name: /Best Games Ahead/ })).queryByRole('button')).not.toBeInTheDocument()
     fireEvent.click(card.getByRole('button', { name: 'AI' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining('# RZS Stats — Best Games Ahead')))
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/)

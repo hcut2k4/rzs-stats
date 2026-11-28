@@ -44,7 +44,7 @@ export default function RoadAhead({ rows, projection, sosLeft, spec, teamHref, l
         <span className="th px-0 hidden sm:block text-right">Elo</span>
         <span className="th px-0">Win probability</span>
         <span />
-        <span className="th px-0 hidden sm:block text-center"><InfoTip text={outlookTip()}>Outlook</InfoTip></span>
+        <span className="th px-0 hidden sm:block text-center"><InfoTip hoverOnly text={outlookTip()}>Outlook</InfoTip></span>
       </div>
       <ul className="text-sm num">
         {rows.map(r => {
@@ -59,10 +59,9 @@ export default function RoadAhead({ rows, projection, sosLeft, spec, teamHref, l
               <span className="text-xs text-muted text-right hidden sm:block">{r.oppElo.toFixed(0)}</span>
               <ChanceBar p={r.winProb} />
               <span className="text-right font-semibold">{pct0(r.winProb)}</span>
-              <span className="hidden sm:block text-[11px] uppercase tracking-wide font-semibold text-center text-muted rounded border border-line bg-surface px-1 py-0.5 whitespace-nowrap"
-                title={outlookTip()}>
+              <span className="hidden sm:block text-[11px] uppercase tracking-wide font-semibold text-center text-muted rounded border border-line bg-surface px-1 py-0.5 whitespace-nowrap"><InfoTip text={outlookTip()}>
                 {l.tossUp ? l.tier.label : `${l.tier.label} ${r.winProb >= 0.5 ? 'win' : 'loss'}`}
-              </span>
+              </InfoTip></span>
             </li>
           )
         })}

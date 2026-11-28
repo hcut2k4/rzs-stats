@@ -93,9 +93,9 @@ describe('Standings exports', () => {
   it('describes the actual sort and SoS basis', async () => {
     await show()
     expect(specs.get('Standings').qualifier).toBe('Season 108 · 14 games played · sorted by PyPAT descending')
-    fireEvent.click(screen.getByRole('columnheader', { name: 'Pts/G' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pts/G' }))
     expect(specs.get('Standings').qualifier).toContain('sorted by Pts/G descending')
-    fireEvent.click(screen.getByRole('columnheader', { name: 'Pts/G ▼' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pts/G ▼' }))
     expect(specs.get('Standings').qualifier).toContain('sorted by Pts/G ascending')
     expect(specs.get('Standings').api.note).toContain("last season's results")
     fireEvent.click(screen.getByRole('button', { name: 'This season' }))
@@ -114,7 +114,7 @@ describe('Standings exports', () => {
         oppPyPatTotalCurr: 0.43, oppPyPatTotalPrev: 0.53,
       }])
       await show()
-      await waitFor(() => expect(screen.getByRole('columnheader', { name: 'Left' })).toHaveAttribute('title', expect.stringContaining(source)))
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Left' })).toHaveAccessibleDescription( expect.stringContaining(source)))
       const spec = specs.get('Standings')
       const label = `SoS Left (${source})`
       expect(spec.api.fields[label]).toContain(`oppPyPatRemaining${variant}`)
@@ -134,7 +134,7 @@ describe('Standings exports', () => {
       { ...sampleStandings[1], [`${field}Prev`]: 0.3, [`${field}Curr`]: 0.7 },
     ])
     await show()
-    fireEvent.click(screen.getByRole('columnheader', { name: label }))
+    fireEvent.click(screen.getByRole('button', { name: label }))
     expect(specs.get('Standings').rows.map(r => r.teamId)).toEqual([1, 2])
 
     await act(async () => resolveWeeks([9]))
@@ -144,7 +144,7 @@ describe('Standings exports', () => {
     const rows = screen.getAllByRole('row').slice(2)
     expect(rows.map(r => within(r).getAllByRole('cell')[1].textContent)).toEqual(['Buffalo Bills', 'New England Patriots'])
     expect(rows.map(r => within(r).getAllByRole('cell').at(label === 'Played' ? -3 : label === 'Left' ? -2 : -1).textContent)).toEqual(['70.0%', '30.0%'])
-    expect(screen.getByRole('columnheader', { name: `${label} ▼` })).toHaveAttribute('title', expect.stringContaining("this season's results"))
+    expect(screen.getByRole('button', { name: `${label} ▼` })).toHaveAccessibleDescription( expect.stringContaining("this season's results"))
     expect(spec.qualifier).toContain(`sorted by ${label} descending`)
     expect(spec.api.note).toContain(`sorted by ${field}Curr descending`)
   })
@@ -157,20 +157,20 @@ describe('Standings exports', () => {
       { ...sampleStandings[1], [`${field}Prev`]: 0.3, [`${field}Curr`]: 0.7 },
     ])
     await show()
-    fireEvent.click(screen.getByRole('columnheader', { name: label }))
+    fireEvent.click(screen.getByRole('button', { name: label }))
     expect(specs.get('Standings').rows.map(r => r.teamId)).toEqual([1, 2])
 
     fireEvent.click(screen.getByRole('button', { name: 'This season' }))
 
     const spec = specs.get('Standings')
     expect(spec.rows.map(r => r.teamId)).toEqual([2, 1])
-    expect(screen.getByRole('columnheader', { name: `${label} ▼` })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: `${label} ▼` })).toBeInTheDocument()
     expect(spec.qualifier).toContain(`sorted by ${label} descending`)
     expect(spec.api.note).toContain(`sorted by ${field}Curr descending`)
 
-    fireEvent.click(screen.getByRole('columnheader', { name: `${label} ▼` }))
+    fireEvent.click(screen.getByRole('button', { name: `${label} ▼` }))
     expect(specs.get('Standings').rows.map(r => r.teamId)).toEqual([1, 2])
-    expect(screen.getByRole('columnheader', { name: `${label} ▲` })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: `${label} ▲` })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Last season' }))
     expect(specs.get('Standings').rows.map(r => r.teamId)).toEqual([2, 1])
@@ -216,8 +216,8 @@ describe('Standings exports', () => {
 it('exports the same clinch status the table shows, in every format, without changing team sorting', async () => {
   client.getPlayoffClinch.mockResolvedValue({ ...clinchFixture, teams: clinchFixture.teams.filter(row => [1, 2].includes(row.team.teamId)).map(row => row.team.teamId === 1 ? { ...row, playoffs: 'clinched' } : row) })
   await show()
-  expect(await screen.findByText('Clinched playoffs')).toBeInTheDocument()
-  expect(screen.getByText('Eliminated from the playoffs')).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Clinched playoffs' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Eliminated from the playoffs' })).toBeInTheDocument()
   expect(client.getPlayoffClinch).toHaveBeenCalledWith(5, 'madden')
   const spec = specs.get('Standings')
   const rows = toRows(spec)
@@ -228,7 +228,7 @@ it('exports the same clinch status the table shows, in every format, without cha
   expect(spec.cols.find(col => col.label === 'Team').marks(spec.rows[0], 0)).toMatchObject([{ goal: 'playoffs', state: 'clinched' }])
   expect(spec.cols.find(col => col.label === 'Clinch status').imageHidden).toBe(true)
   expect(spec.notes.join(' ')).toMatch(/crown = division/)
-  fireEvent.click(screen.getByRole('columnheader', { name: 'Team' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Team' }))
   expect(specs.get('Standings').rows.map(r => r.teamId)).toEqual([1, 2])
   client.getPlayoffClinch.mockClear()
   fireEvent.change(screen.getByLabelText('Season'), { target: { value: '4' } })
@@ -236,7 +236,7 @@ it('exports the same clinch status the table shows, in every format, without cha
   expect(toRows(specs.get('Standings'))[0]).not.toContain('Clinch status')
   expect(specs.get('Standings').legend).toBeUndefined()
   expect(client.getPlayoffClinch).not.toHaveBeenCalled()
-  expect(screen.queryByText('Clinched playoffs')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Clinched playoffs' })).not.toBeInTheDocument()
 })
 
 it('silently keeps standings usable when current-season clinch fails', async () => {

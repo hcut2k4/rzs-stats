@@ -36,11 +36,20 @@ function Conference({ conference, data, clinch }) {
   })
   const showHunt = sorter.sort.key === 'seed' && sorter.sort.asc
   const hasOdds = rows.some(row => row.odds != null)
+  const headers = [
+    ['seed', 'Seed', 'Conference seed; teams outside the field show a dash.'],
+    ['team', 'Team', 'Team and proven clinch or elimination status.'],
+    ['record', 'Record', 'Completed regular-season record; sorts by winning percentage.'],
+    ['position', 'Position', 'Division leader, wild card or in the hunt.'],
+    ...(hasOdds ? [['playoffs', 'Playoff probability', 'Chance of making the playoffs. Green is high; red is low.']] : []),
+    ['reasons', 'Tiebreak', 'Why a tiebreak determined this position.'],
+  ]
   const spec = clinchExportSpec({
     name: `Playoffs — ${conference.name}`,
     qualifier: pictureLabel(data),
     description: 'Playoff seeds and every team in the hunt, using completed regular-season games only and end-of-season tiebreakers.',
     rows,
+    guide: headers.map(([, label, desc]) => ({ label, desc })),
     cols: [
       { label: 'Seed', desc: 'Playoff seed, 1–7; empty for teams outside the field.', text: r => String(r.seed ?? ''), value: r => r.seed, z: '0' },
       { label: 'Rank', desc: 'Conference position, including teams outside the playoff field.', text: r => String(r.seed ?? r.rank), value: r => r.seed ?? r.rank, z: '0', imageHidden: true },
@@ -56,14 +65,6 @@ function Conference({ conference, data, clinch }) {
       fields: { Seed: 'seeds[].seed; empty for hunt[]', Rank: 'seed or rank', Team: 'team.displayName', Record: 'wins-losses[-ties]', Position: 'seed and divisionWinner', Tiebreakers: 'reasons joined as sentences', ...(hasOdds ? { 'Playoff probability': 'odds.playoffs × 100, whole percent; absent means empty' } : {}) },
     },
   }, r => clinchIcons(r.markers))
-  const headers = [
-    ['seed', 'Seed', 'Conference seed; teams outside the field show a dash.'],
-    ['team', 'Team', 'Team and proven clinch or elimination status.'],
-    ['record', 'Record', 'Completed regular-season record; sorts by winning percentage.'],
-    ['position', 'Position', 'Division leader, wild card or in the hunt.'],
-    ...(hasOdds ? [['playoffs', 'Playoff probability', 'Chance of making the playoffs. Green is high; red is low.']] : []),
-    ['reasons', 'Tiebreak', 'Why a tiebreak determined this position.'],
-  ]
   return <section aria-label={conference.name} className="min-w-0">
     <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
       <h2 className="font-display font-bold uppercase text-xl leading-none">{conference.name}</h2><ExportMenu spec={spec} />
@@ -78,7 +79,7 @@ function Conference({ conference, data, clinch }) {
           <td className="px-2 num text-right">{recordText(row)}</td>
           <td className="px-2 text-xs text-muted">{status(row)}</td>
           {hasOdds && <td className="px-2 text-right num" style={{ background: probShade(markerValue(row.odds?.playoffs, row.markers?.playoffs)) }}>{oddsText(row) || '—'}</td>}
-          <td className="px-2 text-center">{row.reasons.length > 0 ? <InfoTip text={row.reasons.join(' ')}><span tabIndex={0} aria-label={`Tiebreak for ${row.team.displayName}`} className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-rule text-[10px] font-semibold leading-none cursor-help">i</span></InfoTip> : '—'}</td>
+          <td className="px-2 text-center">{row.reasons.length > 0 ? <InfoTip text={row.reasons.join(' ')} label={`Tiebreak for ${row.team.displayName}`}><span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-rule text-[10px] font-semibold leading-none cursor-help">i</span></InfoTip> : '—'}</td>
         </tr>
       </Fragment>)}</tbody>
     </table></div>
@@ -118,7 +119,7 @@ export default function PlayoffsPage() {
         <select aria-label="Season" className="field" value={season ?? ''} onChange={e => updateParam('season', e.target.value)}>
           {(seasons.data ?? []).map(s => <option key={s} value={s}>{seasonLabel(s)}</option>)}
         </select>
-        <InfoTip text="Seeds follow Madden 27's tiebreaker rules."><span className="text-xs text-muted" tabIndex={0}>How seeds are decided</span></InfoTip>
+        <InfoTip text="Seeds follow Madden 27's tiebreaker rules."><span className="text-xs text-muted">How seeds are decided</span></InfoTip>
       </PageHeader>
       <Tabs tabs={TABS} value={tab} onChange={value => updateParam('tab', value)} />
       {tab === 'whatif' && season != null && <WhatIfTab season={season} rules={rules} />}

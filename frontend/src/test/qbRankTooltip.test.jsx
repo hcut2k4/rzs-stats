@@ -10,6 +10,7 @@ describe('RankTooltip', () => {
     render(<RankTooltip active payload={payload} label="'28 W4" named={named} focus={new Set()} />)
     expect(screen.getAllByText(/^QB\d+$/)).toHaveLength(8)
     expect(screen.getByText(/\+32 more/)).toBeInTheDocument()
+    expect(screen.getByText(/\+32 more/).parentElement).toHaveClass('whitespace-normal', 'max-w-[min(20rem,calc(100vw-1rem))]')
   })
 
   it('lists the leaders at that week when nothing is highlighted', () => {
