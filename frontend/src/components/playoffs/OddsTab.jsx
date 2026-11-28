@@ -43,7 +43,7 @@ export function Calibration({ season }) {
     <summary className="cursor-pointer font-semibold">How accurate are these probabilities?</summary>
     <p className="text-sm text-muted my-3">{CALIBRATION_EXPLANATION}</p>
     {loading && <p>Loading…</p>}{error && <p className="text-muted">Accuracy check unavailable.</p>}
-    {data && <><p className="text-sm mb-3">{calibrationSummary(data)}</p><div className="flex justify-end mb-2"><ExportMenu spec={spec} /></div><div className="overflow-x-auto border-y border-rule whitespace-nowrap"><table aria-label="Calibration buckets" className="w-full text-sm num"><thead><tr className="border-b border-rule">{spec.cols.map(c => <SortTh key={c.label} tip={c.desc} sortKey={c.label} state={sorter.sort} onSort={sorter.click}>{c.label}</SortTh>)}</tr></thead><tbody>{spec.rows.map((r, i) => <tr key={r.low} className={`border-t border-line ${i % 2 ? 'bg-surface' : 'bg-bg'}`}>{spec.cols.map(c => <td className="px-2 py-1.5 num" key={c.label}>{c.text(r)}</td>)}</tr>)}</tbody></table></div></>}
+    {data && <><p className="text-sm mb-3">{data.games.toLocaleString()} games · Brier score: {data.brier?.toFixed(3) ?? '—'} vs a coin flip: {data.coinFlipBrier?.toFixed(3) ?? '—'}. Lower is better; zero is perfect.</p><div className="flex justify-end mb-2"><ExportMenu spec={spec} /></div><div className="overflow-x-auto border-y border-rule whitespace-nowrap"><table aria-label="Calibration buckets" className="w-full text-sm num"><thead><tr className="border-b border-rule">{spec.cols.map(c => <SortTh key={c.label} tip={c.desc} sortKey={c.label} state={sorter.sort} onSort={sorter.click}>{c.label}</SortTh>)}</tr></thead><tbody>{spec.rows.map((r, i) => <tr key={r.low} className={`border-t border-line ${i % 2 ? 'bg-surface' : 'bg-bg'}`}>{spec.cols.map(c => <td className="px-2 py-1.5 num" key={c.label}>{c.text(r)}</td>)}</tr>)}</tbody></table></div></>}
   </details>
 }
 
@@ -133,7 +133,7 @@ export default function OddsTab({ season, rules }) {
       {[[null, 'Both'], ['AFC', 'AFC'], ['NFC', 'NFC']].map(([key, label]) => <button type="button" key={label} aria-pressed={conf === key} onClick={() => setConference(key)} className={`px-2 py-1 text-xs font-medium ${conf === key ? 'bg-ink text-bg' : 'text-muted hover:text-ink'}`}>{label}</button>)}
     </div>}
     </div>
-    <p className="text-xs text-muted mb-2">{simulationSummary(data)}</p>
+    <p className="text-xs text-muted mb-2">{data.simulations.toLocaleString()} simulations · computed {formatComputed(data.computedAt)}</p>
     {view === 'history' ? <OddsHistory key={data.season} season={data.season} currentTeams={data.conferences.flatMap(c => c.teams)} /> : <>
       {championship.error && <p className="text-xs text-muted mb-2">Title probabilities unavailable. Playoff probabilities are shown below.</p>}
       {data.conferences.filter(c => !conf || data.conferences.length === 1 || c.name === conf).some(c => c.teams.some(r => clinchIcons(teamMarker(clinch, r.team.teamId)).length)) && <div className="mb-3"><ClinchKey /></div>}
