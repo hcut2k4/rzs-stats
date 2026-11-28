@@ -10,10 +10,14 @@ import { recordText } from '../../utils/teamProfile'
 import { seasonLabel } from '../../utils/seasons'
 import { SortTh, useSorter } from '../SortTh'
 import { TeamLink } from './OddsTab'
+import { badgeStatusColumn } from '../../utils/exportTable'
 import ExportMenu from '../ExportMenu'
 import InfoTip from '../InfoTip'
 import { TeamLogo } from '../TeamLogo'
 
+const scoreBadges = r => r.dependsOnScores ? [{ kind: 'chip', text: 'Depends on scores' }] : []
+const seedBadges = r => [...(r.reasons.length ? [{ kind: 'chip', text: 'i' }] : []), ...scoreBadges(r)]
+const scenarioSummary = data => `${data.picked} of ${data.remaining} games picked, the rest simulated (${data.simulations.toLocaleString()} seasons)`
 const SCORE_TIP = 'Winners alone do not decide this spot; point differential or a coin toss does.'
 const change = (r, goal) => r.baseline?.[goal] == null ? null : (r.odds[goal] - r.baseline[goal]) * 100
 const delta = points => Number.isFinite(points) && Math.abs(points) >= 1 - 1e-9 ? `${points > 0 ? '↑' : '↓'} ${Math.round(Math.abs(points))} pp` : '—'
@@ -22,12 +26,12 @@ function FinalSeeds({ conference, data, api }) {
   const sorter = useSorter({ key: 'Seed', asc: true })
   const cols = [
     { label: 'Seed', desc: 'Final playoff seed.', text: r => String(r.seed), value: r => r.seed, z: '0' },
-    { label: 'Team', desc: 'Team name.', text: r => r.team.displayName, logo: r => r.team.abbrName },
+    { label: 'Team', desc: 'Team name.', text: r => r.team.displayName, logo: r => r.team.abbrName, weight: () => 'bold' },
     { label: 'Record', desc: 'Final regular-season record.', text: recordText, value: r => r.wins + r.ties / 2 },
     { label: 'Details', desc: 'Tiebreak reasons and whether the seed depends on scores.', text: r => [...r.reasons, r.dependsOnScores ? SCORE_TIP : ''].filter(Boolean).join(' ') },
   ]
   const rows = sorter.apply(conference.seeds ?? [], Object.fromEntries(cols.map(c => [c.label, c.value ?? c.text])))
-  const spec = { name: `${conference.name} final seeds`, qualifier: seasonLabel(data.season), rows, cols, api: { ...api, fields: { Seed: 'seeds[].seed', Team: 'seeds[].team.displayName', Record: 'seeds[].wins, losses, ties', Details: 'seeds[].reasons, dependsOnScores' }, note: `${api.note} ${conference.name}; ${sorter.sort.key} ${sorter.sort.asc ? 'ascending' : 'descending'}.` } }
+  const spec = { name: `${conference.name} final seeds`, qualifier: seasonLabel(data.season), rows, guide: cols, context: [{ kind: 'summary', text: scenarioSummary(data) }], cols: [...cols.map(c => c.label === 'Details' ? { ...c, image: { text: () => '' }, badges: seedBadges } : c.label === 'Record' ? { ...c, value: undefined } : c), badgeStatusColumn({ label: 'Status', desc: 'Tiebreak indicator and score-dependent seed.', badges: seedBadges })], api: { ...api, fields: { Seed: 'seeds[].seed', Team: 'seeds[].team.displayName', Record: 'seeds[].wins, losses, ties', Details: 'seeds[].reasons, dependsOnScores' }, note: `${api.note} ${conference.name}; ${sorter.sort.key} ${sorter.sort.asc ? 'ascending' : 'descending'}.` } }
   return <section aria-label={`${conference.name} final seeds`}><div className="flex items-center justify-between gap-2 mb-2"><h3 className="font-display font-bold uppercase text-xl leading-none">{conference.name}</h3><ExportMenu spec={spec} /></div>
     <div className="overflow-x-auto border-y border-rule whitespace-nowrap"><table className="w-full text-sm num" aria-label={`${conference.name} final seeds`}><thead><tr className="border-b border-rule">{cols.map(c => <SortTh key={c.label} sortKey={c.label} state={sorter.sort} onSort={sorter.click} tip={c.desc} className="text-left">{c.label}</SortTh>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={r.team.teamId} className={`border-t border-line ${i % 2 ? 'bg-surface' : 'bg-bg'}`}>
       <td className="px-2 py-1 num">{r.seed}</td><td className="px-2 py-1 [&_img]:!w-5 [&_img]:!h-5"><TeamLink team={r.team} season={data.season} rules={data.rules} /></td><td className="px-2 py-1 num">{recordText(r)}</td><td className="px-2 py-1"><div className="flex items-center gap-2">{r.reasons.length > 0 && <InfoTip text={r.reasons.join(' ')} label="Tiebreak reasons"><span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-rule text-[10px] font-semibold leading-none cursor-help">i</span></InfoTip>}{r.dependsOnScores && <InfoTip text={SCORE_TIP}><span className="text-xs border border-line rounded px-1">Depends on scores</span></InfoTip>}</div></td>
@@ -40,14 +44,15 @@ function Results({ data, picks }) {
   const sorter = useSorter({ key: 'change', asc: false })
   const teams = data.conferences.flatMap(c => c.teams.map(r => ({ ...r, conference: c.name, dependsOnScores: r.dependsOnScores ?? c.seeds?.some(s => s.team.teamId === r.team.teamId && s.dependsOnScores) ?? false })))
   const cols = [
-    { label: 'Team', desc: 'Team name.', text: r => r.team.displayName, logo: r => r.team.abbrName },
+    { label: 'Team', desc: 'Team name.', text: r => r.team.displayName, logo: r => r.team.abbrName, weight: () => 'bold' },
     { label: 'Conf', desc: 'Conference.', text: r => r.conference },
     ...GOALS.map(g => ({ label: g.label, desc: `${g.label} probability; change versus baseline in percentage points. Changes under one point appear as a dash.`, text: r => formatOdds(r.odds[g.value], data.exact && !r.dependsOnScores && (r.odds[g.value] === 0 || r.odds[g.value] === 1)), value: r => r.odds[g.value], z: '0%', goal: g.value, color: r => (g.value === 'playoffs' ? probShade : chanceShade)(r.odds[g.value]) })),
   ]
   const rows = sorter.apply(teams, { ...Object.fromEntries(cols.map(c => [c.label, c.value ?? c.text])), change: r => Math.abs(change(r, 'playoffs') ?? 0) })
   const api = { path: '/playoffs/simulate', params: { season: data.season, rules: data.rules }, note: `POST with picks=${encodePicks(picks)}; simulations=${data.simulations}; ${sorter.sort.key} ${sorter.sort.asc ? 'ascending' : 'descending'}.`, fields: { Team: 'team.displayName', Conf: 'conferences[].name', Probability: 'odds; changes=(odds-baseline)×100' } }
-  const spec = { name: 'What-If probabilities', qualifier: seasonLabel(data.season), description: 'Picked outcomes are forced; all other games simulated.', rows, cols: cols.flatMap(c => c.goal ? [c, { label: `${c.label} change`, desc: 'Change versus baseline in percentage points; changes under one point hidden.', text: r => delta(change(r, c.goal)), value: r => change(r, c.goal), z: '+0.0" pp";-0.0" pp";0" pp"' }] : [c]), api }
-  return <div className="space-y-3"><p className="text-sm text-muted">{data.picked} of {data.remaining} games picked, the rest simulated ({data.simulations.toLocaleString()} seasons)</p>
+  const spec = { name: 'What-If probabilities', qualifier: seasonLabel(data.season), description: 'Picked outcomes are forced; all other games simulated.', rows, context: [{ kind: 'summary', text: scenarioSummary(data) }], cols: [...cols.flatMap(c => c.goal ? [c, { label: `${c.label} change`, desc: 'Change versus baseline in percentage points; changes under one point hidden.', text: r => delta(change(r, c.goal)), value: r => change(r, c.goal), z: '+0.0" pp";-0.0" pp";0" pp"' }] : [{ ...c, ...(c.label === 'Team' ? { badges: scoreBadges } : {}) }]), badgeStatusColumn({ label: 'Status', desc: SCORE_TIP, badges: scoreBadges })], api }
+  spec.guide = spec.cols.filter(c => c.label !== 'Status')
+  return <div className="space-y-3"><p className="text-sm text-muted">{scenarioSummary(data)}</p>
     {data.exact && <div className="inline-flex border border-line rounded overflow-hidden" role="group" aria-label="Results view">{[['teams', 'Teams'], ['seeds', 'Final seeds']].map(([key, label]) => <button key={key} aria-pressed={view === key} className={`px-3 py-1 text-sm ${view === key ? 'bg-ink text-bg' : ''}`} onClick={() => setView(key)}>{label}</button>)}</div>}
     {data.exact && view === 'seeds' ? data.conferences.map(c => <FinalSeeds key={c.name} conference={c} data={data} api={api} />) : <section aria-label="What-If teams"><div className="flex flex-wrap items-center justify-between gap-2 mb-2"><h2 className="font-display font-bold uppercase text-xl leading-none">Team probabilities</h2><ExportMenu spec={spec} /></div>
       <div className="overflow-x-auto border-y border-rule whitespace-nowrap"><table className="w-full text-sm num" aria-label="Scenario probabilities"><thead><tr className="border-b border-rule">{cols.map(c => <SortTh key={c.label} sortKey={c.label} state={sorter.sort} onSort={sorter.click} tip={c.desc} className={c.goal ? 'text-right' : 'text-left'}>{c.label}</SortTh>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={r.team.teamId} className={`border-t border-line ${i % 2 ? 'bg-surface' : 'bg-bg'}`}>

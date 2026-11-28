@@ -24,12 +24,12 @@ export function recordingCanvas() {
 }
 
 const normalize = text => text.replace(/\s+/g, ' ').trim()
-const numeric = text => /^[<>]?[+−-]?(?:\d+(?:\.\d+)?|\.\d+)%?$/.test(text)
+const numeric = text => /^(?:[↑↓]\s*)?[<>]?[+−-]?(?:\d+(?:\.\d+)?|\.\d+)(?:%| pp)?$/.test(text)
 function matches(screen, value) {
   if (normalize(String(value)) === screen) return true
   if (!numeric(screen)) return normalize(String(value)).includes(screen)
   const percent = screen.endsWith('%')
-  const raw = screen.replace(/[<>%]/g, '').replace('−', '-')
+  const raw = screen.replace(/ pp$/, '').replace('↑ ', '+').replace('↓ ', '-').replace(/[<>%]/g, '').replace('−', '-')
   const number = Number(raw) / (percent ? 100 : 1)
   if (String(value).trim() === '') return false
   const candidate = Number(value)

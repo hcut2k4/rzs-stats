@@ -3,6 +3,7 @@ import { SortTh, useSorter } from '../components/SortTh'
 import { probShade } from '../utils/playoffOdds'
 import WhatIfTab from '../components/playoffs/WhatIfTab'
 import ClinchBadge, { useClinch, teamMarker, markerOdds, markerValue, clinchIcons, ClinchKey } from '../components/playoffs/ClinchBadge'
+import { badgeStatusColumn } from '../utils/exportTable'
 import { clinchExportSpec } from '../utils/clinchMarks'
 import OddsTab from '../components/playoffs/OddsTab'
 import LeverageTab from '../components/playoffs/LeverageTab'
@@ -20,6 +21,7 @@ import { recordText } from '../utils/teamProfile'
 
 const TABS = [{ value: 'picture', label: 'Picture' }, { value: 'probability', label: 'Probability' }, { value: 'leverage', label: 'Leverage' }, { value: 'whatif', label: 'What-If' }]
 const status = row => row.seed == null ? 'In the hunt' : row.divisionWinner ? 'Division leader' : 'Wild card'
+const tiebreakBadges = r => r.reasons.length ? [{ kind: 'chip', text: 'i' }] : []
 const oddsText = row => row.odds?.playoffs == null ? '' : markerOdds(row.odds.playoffs, row.markers?.playoffs)
 
 function pictureLabel(data) {
@@ -49,20 +51,22 @@ function Conference({ conference, data, clinch }) {
     qualifier: pictureLabel(data),
     description: 'Playoff seeds and every team in the hunt, using completed regular-season games only and end-of-season tiebreakers.',
     rows,
+    context: [{ kind: 'summary', text: pictureLabel(data) }],
     guide: headers.map(([, label, desc]) => ({ label, desc })),
     cols: [
-      { label: 'Seed', desc: 'Playoff seed, 1–7; empty for teams outside the field.', text: r => String(r.seed ?? ''), value: r => r.seed, z: '0' },
+      { label: 'Seed', desc: 'Playoff seed, 1–7; empty for teams outside the field.', text: r => String(r.seed ?? ''), value: r => r.seed ?? null, z: '0', tone: () => 'muted' },
       { label: 'Rank', desc: 'Conference position, including teams outside the playoff field.', text: r => String(r.seed ?? r.rank), value: r => r.seed ?? r.rank, z: '0', imageHidden: true },
-      { label: 'Team', desc: 'Team name.', text: r => r.team.displayName, logo: r => r.team.abbrName },
+      { label: 'Team', desc: 'Team name.', text: r => r.team.displayName, logo: r => r.team.abbrName, weight: () => 'bold' },
       { label: 'Record', desc: 'Completed regular-season wins, losses and ties.', text: recordText },
-      { label: 'Position', desc: 'Division leader, wild card or in the hunt.', text: status },
-      { label: 'Tiebreakers', desc: 'Reasons a tiebreak determined this position.', text: r => r.reasons.join(' ') },
+      { label: 'Position', desc: 'Division leader, wild card or in the hunt.', text: status, tone: () => 'muted' },
+      { label: 'Tiebreak', desc: 'Reasons a tiebreak determined this position.', text: r => r.reasons.join(' '), image: { text: () => '' }, badges: tiebreakBadges },
+      badgeStatusColumn({ label: 'Tiebreak indicator', desc: 'A tiebreak determined this position.', badges: tiebreakBadges }),
       ...(hasOdds ? [{ label: 'Playoff probability', desc: 'Chance of making the playoffs, rounded to a whole percent.', text: oddsText, value: r => markerValue(r.odds?.playoffs, r.markers?.playoffs), z: '0%', color: r => probShade(markerValue(r.odds?.playoffs, r.markers?.playoffs)) }] : []),
     ],
     api: {
       path: '/playoffs/picture', params: { season: data.season, rules: data.rules },
       note: `Only ${conference.name}; sorted by ${sorter.sort.key} ${sorter.sort.asc ? 'ascending' : 'descending'}.`,
-      fields: { Seed: 'seeds[].seed; empty for hunt[]', Rank: 'seed or rank', Team: 'team.displayName', Record: 'wins-losses[-ties]', Position: 'seed and divisionWinner', Tiebreakers: 'reasons joined as sentences', ...(hasOdds ? { 'Playoff probability': 'odds.playoffs × 100, whole percent; absent means empty' } : {}) },
+      fields: { Seed: 'seeds[].seed; empty for hunt[]', Rank: 'seed or rank', Team: 'team.displayName', Record: 'wins-losses[-ties]', Position: 'seed and divisionWinner', Tiebreak: 'reasons joined as sentences', ...(hasOdds ? { 'Playoff probability': 'odds.playoffs × 100, whole percent; absent means empty' } : {}) },
     },
   }, r => clinchIcons(r.markers))
   return <section aria-label={conference.name} className="min-w-0">
