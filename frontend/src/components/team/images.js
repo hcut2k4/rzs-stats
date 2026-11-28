@@ -1,6 +1,6 @@
 import { probShade, chanceShade, formatOdds, SEED_COLORS } from '../../utils/playoffOdds'
 import { snapshotLabel } from './PlayoffMomentum'
-import { IMAGE, drawCellVisual, layoutTable, wrapText } from '../../utils/tableImage'
+import { IMAGE, roundedRect, drawCellVisual, layoutTable, wrapText } from '../../utils/tableImage'
 import { loadLogo } from '../../utils/teamLogo'
 import { drawChartPlot } from '../../utils/chartImage'
 import { ordinal, signed1, teamColor, eloPeaks, rankTone } from '../../utils/teamProfile'
@@ -273,7 +273,7 @@ export const playoffOutlookImage = ({ team, probability, probabilityText, badges
     }
     const box = (x, y, bw, bh, fill, stroke = false) => {
       ctx.beginPath()
-      ctx.roundRect(x, y, bw, bh, 4)
+      roundedRect(ctx, x, y, bw, bh, 4)
       ctx.fillStyle = fill
       ctx.fill()
       if (stroke) { ctx.strokeStyle = IMAGE.line; ctx.lineWidth = 1; ctx.stroke() }

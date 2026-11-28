@@ -34,7 +34,7 @@ export default function ExportMenu({ spec, className = '' }) {
     try {
       const result = label === 'PNG' ? copyImage(spec.image ? spec : spec.imageSpec ?? spec) : label === 'AI' ? copyAi(spec) : label === 'XLSX' ? exportExcel(spec) : exportCsv(spec)
       const outcome = await result
-      message = outcome === 'toobig' ? 'Too big — use CSV/AI' : outcome === 'copied' ? 'Copied' : 'Saved'
+      message = outcome === 'failed' ? 'Failed' : outcome === 'toobig' ? 'Too big — use CSV/AI' : outcome === 'copied' ? 'Copied' : 'Saved'
     } catch {
       message = 'Failed'
     }

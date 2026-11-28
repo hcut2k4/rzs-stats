@@ -35,7 +35,7 @@ function Card({ to, title, blurb, cta, actions, children }) {
   )
   if (actions === undefined) return card
   return (
-    <section aria-label={title} className="grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_auto_1fr_auto]">
+    <section aria-label={title} className="home-action-card grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_auto_1fr_auto]">
       {card}
       <div className="relative col-start-1 row-start-3 justify-self-end">{actions}</div>
     </section>

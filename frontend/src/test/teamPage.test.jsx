@@ -270,3 +270,18 @@ it('links a team name to its profile wherever TeamCell is used', () => {
   render(<MemoryRouter><TeamCell abbr="AAA" name="Aces" /></MemoryRouter>)
   expect(screen.getByRole('link', { name: 'Aces' })).toHaveAttribute('href', '/teams/AAA')
 })
+
+it('builds team export summaries without Array.at', async () => {
+  const { truthSpec, arcSpec } = await import('../components/team/specs')
+  const descriptor = Object.getOwnPropertyDescriptor(Array.prototype, 'at')
+  let truth, arc
+  try {
+    delete Array.prototype.at
+    truth = truthSpec(A, 1, [{ value: 2 }, { value: 1 }], [{ week: 0, cumWins: 1, cumExpected: 0.5 }, { week: 1, cumWins: 2, cumExpected: 1 }])
+    arc = arcSpec(A, 1, [{ week: 0, preElo: 1500, postElo: 1510 }])
+  } finally {
+    Object.defineProperty(Array.prototype, 'at', descriptor)
+  }
+  expect(truth.context.map(c => c.text).join(' ')).toContain('Ahead of Elo by 1.0')
+  expect(arc.context.map(c => c.text).join(' ')).toContain('risen 10.0')
+})

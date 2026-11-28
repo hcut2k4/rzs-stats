@@ -122,7 +122,7 @@ function TiersChart({ rows, name, qualifier }) {
     let message
     try {
       const result = await copyChartImage({ name: `${name} chart`, qualifier, points, league, xScale, yScale })
-      message = result === 'toobig' ? 'Too big for an image' : result === 'copied' ? 'Copied' : 'Saved'
+      message = result === 'failed' ? 'Failed' : result === 'toobig' ? 'Too big for an image' : result === 'copied' ? 'Copied' : 'Saved'
     } catch {
       message = 'Failed'
     }

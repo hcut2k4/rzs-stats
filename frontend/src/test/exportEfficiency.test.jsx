@@ -26,7 +26,7 @@ async function show(tab = 'Overview') {
 }
 
 describe('Efficiency exports', () => {
-  it.each(['Copied', 'Saved', 'Too big for an image'])('exports the Overview chart and announces %s before restoring PNG', async message => {
+  it.each(['Copied', 'Saved', 'Failed'])('exports the Overview chart and announces %s before restoring PNG', async message => {
     const spec = await show()
     const ctx = Object.fromEntries(['scale', 'fillRect', 'fillText', 'beginPath', 'moveTo', 'lineTo', 'stroke', 'setLineDash', 'save', 'translate', 'rotate', 'restore', 'drawImage'].map(method => [method, vi.fn()]))
     ctx.measureText = text => ({ width: text.length * 7 })
@@ -54,7 +54,7 @@ describe('Efficiency exports', () => {
     await act(async () => {})
     expect(ctx.fillText).toHaveBeenCalledWith('RZS Stats — Efficiency Overview chart', 10, 19)
     expect(ctx.fillText).toHaveBeenCalledWith(spec.qualifier, 10, 40)
-    await act(async () => { encode(message === 'Too big for an image' ? null : new Blob(['png'], { type: 'image/png' })) })
+    await act(async () => { encode(message === 'Failed' ? null : new Blob(['png'], { type: 'image/png' })) })
     expect(button).toBeEnabled()
     expect(button).toHaveTextContent(message)
     expect(button).toHaveAccessibleName(`${message}: copy an image of this chart`)

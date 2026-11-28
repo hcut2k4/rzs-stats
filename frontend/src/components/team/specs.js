@@ -44,7 +44,7 @@ export const truthSpec = (team, season, lanes, arc = []) => ({
   notes: [TRUTH_EXPLANATION],
   guide: [{ label: 'Measure', desc: 'Actual wins, PyPAT expected wins, or Elo expected wins.' }, { label: 'Wins', desc: 'Wins, one decimal for expectations.' }, { label: 'Definition', desc: 'How the figure is computed.' }],
   image: truthImage(lanes, team.gamesPlayed, arc),
-  context: [{ kind: 'summary', text: truthSummary(team.displayName, lanes) }, { kind: 'footnote', text: TRUTH_EXPLANATION }, ...(arc.length > 1 ? [{ kind: 'legend', imageHidden: true, text: 'Week by week', items: [{ label: 'Actual wins', line: 'solid' }, { label: 'Elo expected wins', line: 'dashed' }] }, { kind: 'summary', imageHidden: true, text: `${arc.at(-1).cumWins - arc.at(-1).cumExpected >= 0 ? 'Ahead of' : 'Behind'} Elo by ${Math.abs(arc.at(-1).cumWins - arc.at(-1).cumExpected).toFixed(1)}` }] : [])],
+  context: [{ kind: 'summary', text: truthSummary(team.displayName, lanes) }, { kind: 'footnote', text: TRUTH_EXPLANATION }, ...(arc.length > 1 ? [{ kind: 'legend', imageHidden: true, text: 'Week by week', items: [{ label: 'Actual wins', line: 'solid' }, { label: 'Elo expected wins', line: 'dashed' }] }, { kind: 'summary', imageHidden: true, text: `${arc[arc.length - 1].cumWins - arc[arc.length - 1].cumExpected >= 0 ? 'Ahead of' : 'Behind'} Elo by ${Math.abs(arc[arc.length - 1].cumWins - arc[arc.length - 1].cumExpected).toFixed(1)}` }] : [])],
   rows: [...lanes, ...(arc.length > 1 ? arc.map(g => ({ ...g, label: weekName(g.week) })) : [])],
   cols: [
     { label: 'Measure', desc: 'Actual wins, PyPAT expected wins, or Elo expected wins.', text: r => r.label },
@@ -61,7 +61,7 @@ export const arcSpec = (team, season, games, inProgress = false) => {
     name: `${team.displayName} Game Log`,
     qualifier: `${seasonLabel(season)}. ${arcSummary(team.displayName, games, inProgress)}`,
     description: arcSummary(team.displayName, games, inProgress),
-    context: [{ kind: 'summary', text: arcSummary(team.displayName, games, inProgress) }, { kind: 'legend', imageHidden: true, text: 'Elo through the season' }, ...(games.length ? [{ kind: 'footnote', text: trajectoryCopy(games.at(-1).postElo == null || games[0].preElo == null ? null : games.at(-1).postElo - games[0].preElo) }] : [])],
+    context: [{ kind: 'summary', text: arcSummary(team.displayName, games, inProgress) }, { kind: 'legend', imageHidden: true, text: 'Elo through the season' }, ...(games.length ? [{ kind: 'footnote', text: trajectoryCopy(games[games.length - 1].postElo == null || games[0].preElo == null ? null : games[games.length - 1].postElo - games[0].preElo) }] : [])],
     image: arcImage(team, games),
     rows: games,
     cols: [

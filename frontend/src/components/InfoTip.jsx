@@ -83,7 +83,8 @@ export function useTip(text, { hoverOnly = false, descriptionInPlace = false } =
       onPointerUp() { tip.pointerFocus = false },
       onPointerCancel() { tip.pointerFocus = false },
       onFocus(event) {
-        tip.focused = !tip.pointerFocus && event.currentTarget.matches(':focus-visible')
+        tip.focused = !tip.pointerFocus
+        try { tip.focused &&= event.currentTarget.matches(':focus-visible') } catch {}
         if (tip.focused) tip.change(true)
       },
       onBlur() { tip.pointerFocus = false; tip.focused = false; tip.space = false; tip.keyboardClick = false; tip.change(false) },

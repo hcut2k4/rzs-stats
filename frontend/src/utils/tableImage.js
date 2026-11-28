@@ -3,6 +3,17 @@ import { fileStem, downloadBlob, badgeText } from './exportTable'
 import { loadLogo } from './teamLogo'
 import { goodBadColor } from './heat'
 
+export function roundedRect(ctx, x, y, width, height, radius) {
+  if (ctx.roundRect) return ctx.roundRect(x, y, width, height, radius)
+  const r = Math.min(radius, width / 2, height / 2)
+  ctx.moveTo(x + r, y)
+  ctx.arcTo(x + width, y, x + width, y + height, r)
+  ctx.arcTo(x + width, y + height, x, y + height, r)
+  ctx.arcTo(x, y + height, x, y, r)
+  ctx.arcTo(x, y, x + width, y, r)
+  ctx.closePath()
+}
+
 export const IMAGE = { bg: '#ffffff', surface: 'rgb(245 247 250)', ink: '#0f172a', muted: '#646e7d', line: '#dfe3e9', accent: '#1d4ed8', good: '#16a34a', bad: '#dc2626' }
 
 const MAX_AREA = 16_000_000
@@ -30,7 +41,7 @@ export function wrapText(ctx, text, width) {
 
 export function imageFrame(spec, width, contentHeight, canvas = document.createElement('canvas')) {
   const ctx = canvas.getContext('2d')
-  if (!ctx) return null
+  if (!ctx) throw new Error('Canvas context unavailable')
   ctx.font = '12px sans-serif'
   const lines = wrapText(ctx, spec.qualifier, width - 20)
   const context = layoutContext(ctx, spec.context, width)
@@ -92,7 +103,7 @@ function drawBadge(ctx, badge, x, y) {
   ctx.fillStyle = ctx.strokeStyle = IMAGE[badge.tone ?? (badge.kind === 'arrow' ? badge.dir === 'up' ? 'good' : 'bad' : 'muted')]
   if (badge.kind === 'chip') {
     ctx.beginPath()
-    ctx.roundRect(x, y + 3, badgeWidth(ctx, badge), 18, 9)
+    roundedRect(ctx, x, y + 3, badgeWidth(ctx, badge), 18, 9)
     ctx.stroke()
   }
   ctx.fillText(badgeText(badge), x + (badge.kind === 'chip' ? 6 : 0), y + 12)
@@ -126,7 +137,7 @@ export function layoutContext(ctx, blocks = [], width) {
             ctx.strokeStyle = item.bold ? IMAGE.ink : IMAGE.line
             ctx.lineWidth = 1
             ctx.setLineDash([])
-            ctx.beginPath(); ctx.roundRect(left - 3, rowY + 1, w, 20, 3)
+            ctx.beginPath(); roundedRect(ctx, left - 3, rowY + 1, w, 20, 3)
             if (item.bold) { ctx.fillStyle = IMAGE.surface; ctx.fill() }
             ctx.stroke()
           }
@@ -319,7 +330,7 @@ export function drawCellVisual(ctx, col, row, i, x, y, width, content) {
   if (share) {
     ctx.save()
     ctx.beginPath()
-    ctx.roundRect(x, y + 8, 80, 8, 4)
+    roundedRect(ctx, x, y + 8, 80, 8, 4)
     ctx.clip()
     ctx.fillStyle = IMAGE.bad
     ctx.globalAlpha = 0.5
@@ -386,7 +397,7 @@ export function drawCellVisual(ctx, col, row, i, x, y, width, content) {
 export async function drawTable(spec) {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
-  if (!ctx) return null
+  if (!ctx) throw new Error('Canvas context unavailable')
   const table = await layoutTable(spec, ctx)
   const frame = imageFrame({ ...spec, context: undefined }, table.width, table.height, canvas)
   if (!frame) return null
@@ -397,7 +408,7 @@ export async function drawTable(spec) {
 export async function drawPanel(spec) {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
-  if (!ctx) return null
+  if (!ctx) throw new Error('Canvas context unavailable')
   const panel = await spec.image.draw(ctx, spec.image.width ?? 900)
   const width = Math.max(spec.image.width ?? 900, Math.ceil(panel.width ?? 0))
   const context = layoutContext(ctx, imageContext(spec), width)
@@ -413,27 +424,28 @@ export async function drawPanel(spec) {
 }
 
 export function copyImage(spec) {
-  const blob = (spec.image ? drawPanel(spec) : drawTable(spec)).then(canvas => canvas ? new Promise(resolve => canvas.toBlob(resolve, 'image/png')) : null)
+  const blob = (spec.image ? drawPanel(spec) : drawTable(spec)).then(canvas => canvas ? new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG encoding failed')), 'image/png')) : null)
   return copyPng(spec, blob)
 }
 
 export async function copyPng(spec, blob) {
-  const blobPromise = Promise.resolve(blob).catch(() => null)
+  let failed = false
+  const blobPromise = Promise.resolve(blob).catch(() => { failed = true; return null })
   try {
     if (window.ClipboardItem && navigator.clipboard?.write) {
       try {
         // Safari drops the click's clipboard permission across an await, so write() is the first async step.
         await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blobPromise })])
-        return await blobPromise ? 'copied' : 'toobig'
+        return await blobPromise ? 'copied' : failed ? 'failed' : 'toobig'
       } catch {
         // fall through to the download
       }
     }
     const result = await blobPromise
-    if (!result) return 'toobig'
+    if (!result) return failed ? 'failed' : 'toobig'
     downloadBlob(result, `${fileStem(spec)}.png`)
     return 'downloaded'
   } catch {
-    return 'toobig'
+    return 'failed'
   }
 }
