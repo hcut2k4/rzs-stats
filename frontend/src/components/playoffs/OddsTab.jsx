@@ -5,6 +5,7 @@ import OddsHistory from './OddsHistory'
 import InfoTip from '../InfoTip'
 import { SortTh, useSorter } from '../SortTh'
 import ClinchBadge, { useClinch, teamMarker, markerOdds, markerValue, clinchIcons, ClinchKey } from './ClinchBadge'
+import { clinchExportSpec } from '../../utils/clinchMarks'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getPlayoffOdds, getPlayoffCalibration, getPlayoffChampionship } from '../../api/client'
@@ -59,7 +60,7 @@ function ConferenceProbability({ conference, data, clinch, championship, focused
   const rows = sorter.apply(conference.teams.map(r => ({ ...r, markers: teamMarker(clinch, r.team.teamId), title: championship?.teams.find(t => t.team.teamId === r.team.teamId) })), getters)
   const goalCols = GOALS.map(g => ({ key: g.value, label: g.label, desc: `Chance of ${g.value === 'playoffs' ? 'making the playoffs. Green is high; red is low' : g.value === 'division' ? 'winning the division' : 'earning the No. 1 seed'}.`, text: r => markerOdds(r.odds[g.value], r.markers?.[g.value]), value: getters[g.value], z: '0%', color: r => (g.value === 'playoffs' ? probShade : chanceShade)(getters[g.value](r)) }))
   const titleCols = [...TITLE_COLS, ['round2', 'Reach round 2', 'Chance of reaching round 2, including a first-round bye.'], ['conferenceFinal', 'Conference final', 'Chance of reaching the conference final.']].map(([key, label, desc]) => ({ key, label, desc, text: r => formatOdds(r.title?.[key]), value: r => r.title?.[key], z: '0%', color: r => chanceShade(r.title?.[key]) }))
-  const spec = {
+  const spec = clinchExportSpec({
     name: `${conference.name} playoff probability`, qualifier: seasonLabel(data.season), rows,
     description: 'Simulated playoff, division, No. 1 seed, conference title and championship chances.',
     notes: [`${data.simulations.toLocaleString()} simulations, computed ${formatComputed(data.computedAt)}. Elo and home field determine game probabilities; ratings stay fixed within each simulation, with no simulated ties.`, ...(championship?.preplayoff ? [PREPLAYOFF] : [])],
@@ -70,7 +71,7 @@ function ConferenceProbability({ conference, data, clinch, championship, focused
       ...Array.from({ length: 7 }, (_, i) => ({ label: `Seed ${i + 1}`, desc: `Chance of finishing as seed ${i + 1}.`, text: r => formatOdds(r.seedOdds[i]), value: r => r.seedOdds[i], z: '0%' })),
     ],
     api: { path: '/playoffs/odds', params: { season: data.season, rules: data.rules }, note: `${conference.name}; sorted by ${sorter.sort.key} ${sorter.sort.asc ? 'ascending' : 'descending'}. Title columns come from GET /api/playoffs/championship with the same season and rules.`, fields: { Team: 'team.displayName', Record: 'wins-losses[-ties]', ...Object.fromEntries(GOALS.map(g => [g.label, `odds.${g.value}`])), ...Object.fromEntries(titleCols.map(c => [c.label, `/playoffs/championship teams[].${c.key}, matched by team.teamId`])), Seeds: 'seedOdds[0..6]' } },
-  }
+  }, r => clinchIcons(r.markers))
   const header = (key, label, tip) => <SortTh key={key} sortKey={key} tip={tip} state={sorter.sort} onSort={sorter.click} className={key === 'team' ? '!px-1' : 'text-right !px-1'}>{label}</SortTh>
   return <section aria-label={`${conference.name} probability`} className="min-w-0">
     <div className="flex justify-between flex-wrap gap-2 mb-2"><h2 className="font-display font-bold uppercase text-xl leading-none">{conference.name}</h2><ExportMenu spec={spec} /></div>

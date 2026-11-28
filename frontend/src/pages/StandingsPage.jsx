@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { getSeasons, getStandings, getSeasonTrends, getAvailableWeeks } from '../api/client'
 import ClinchBadge, { useClinch, teamMarker, clinchIcons, ClinchKey } from '../components/playoffs/ClinchBadge'
+import { clinchExportSpec } from '../utils/clinchMarks'
 import ExportMenu from '../components/ExportMenu'
 import { specCols } from '../utils/exportTable'
 import { TeamCell } from '../components/TeamLogo'
@@ -172,7 +173,7 @@ export default function StandingsPage() {
   const exportSpec = group => {
     const sortLabel = COLS.find(col => (col.sortKey ?? col.key) === sortKey)?.label
     const direction = sortAsc ? 'ascending' : 'descending'
-    return {
+    return clinchExportSpec({
       name: group.label ? `Standings — ${group.label}` : 'Standings',
       qualifier: `${seasonLabel(standingsSeason)} · ${gamesLabel} · sorted by ${sortLabel} ${direction}`,
       description: "Season standings, one row per team. The site's premise is that one-score games are near-random, so points scored and allowed (PyPAT) describe a team better than its W-L record.",
@@ -190,7 +191,7 @@ export default function StandingsPage() {
           ...Object.fromEntries(sosCols.map(col => [col.exportLabel ?? col.label, `${col.key} × 100, 1 dp; nullable`])),
         },
       },
-    }
+    }, r => clinchIcons(teamMarker(clinch, r.teamId)))
   }
 
   const qualifier = {
