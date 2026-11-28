@@ -7,6 +7,18 @@ import ExportMenu from '../components/ExportMenu'
 
 const panel = () => document.querySelector('[data-tip-panel]')
 
+function pointer(target, type, pointerType, relatedTarget = null) {
+  const event = new MouseEvent(type, { bubbles: true, relatedTarget })
+  Object.defineProperty(event, 'pointerType', { value: pointerType })
+  act(() => { target.dispatchEvent(event) })
+}
+
+function tap(target, pointerType = 'touch') {
+  pointer(target, 'pointerdown', pointerType)
+  pointer(target, 'pointerup', pointerType)
+  pointer(target, 'click', pointerType)
+}
+
 beforeEach(() => {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
     return this === document.documentElement ? new DOMRect(0, 0, 1024, 768) : new DOMRect(100, 100, 120, 24)
@@ -14,29 +26,45 @@ beforeEach(() => {
   vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1024)
   vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(768)
 })
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers() })
 
 it('toggles on touch taps without opening on touch hover', async () => {
-  const user = userEvent.setup()
   render(<InfoTip text="Definition">Metric</InfoTip>)
   const trigger = screen.getByRole('button', { name: 'Metric' })
   expect(trigger).toHaveAccessibleDescription('Definition')
-  fireEvent.pointerEnter(trigger, { pointerType: 'touch' })
+  pointer(trigger, 'pointerover', 'touch')
   await new Promise(resolve => setTimeout(resolve, 180))
   expect(panel()).not.toBeInTheDocument()
   for (const open of [true, false]) {
-    await user.pointer([{ target: trigger, keys: '[TouchA>]' }, { keys: '[/TouchA]' }])
+    tap(trigger)
     await waitFor(() => expect(!!panel()).toBe(open))
+    expect(screen.getByRole('button', { name: 'Metric' })).toBe(trigger)
   }
 })
 
-it('opens on mouse hover and permits the pointer over the floating text', async () => {
-  const user = userEvent.setup()
-  render(<InfoTip text="Definition">Metric</InfoTip>)
-  await user.hover(screen.getByRole('button'))
-  await waitFor(() => expect(panel()).toBeInTheDocument())
-  fireEvent.mouseEnter(panel())
-  expect(panel()).toHaveAttribute('aria-hidden', 'true')
+it('delays mouse opening and bridges the pointer from the trigger onto the panel', async () => {
+  vi.useFakeTimers()
+  const { unmount } = render(<InfoTip text="Definition">Metric</InfoTip>)
+  const trigger = screen.getByRole('button')
+  pointer(trigger, 'pointerover', 'mouse')
+  await act(async () => { vi.advanceTimersByTime(149) })
+  expect(panel()).not.toBeInTheDocument()
+  await act(async () => { vi.advanceTimersByTime(1) })
+  const floating = panel()
+  expect(floating).toHaveAttribute('aria-hidden', 'true')
+  expect(screen.getByRole('button')).toBe(trigger)
+  pointer(trigger, 'pointerout', 'mouse', document.body)
+  await act(async () => { vi.advanceTimersByTime(50) })
+  expect(panel()).toBe(floating)
+  pointer(floating, 'pointerover', 'mouse', document.body)
+  await act(async () => { vi.advanceTimersByTime(200) })
+  expect(panel()).toBe(floating)
+  pointer(floating, 'pointerout', 'mouse', document.body)
+  await act(async () => { vi.advanceTimersByTime(99) })
+  expect(panel()).toBe(floating)
+  await act(async () => { vi.advanceTimersByTime(1) })
+  expect(panel()).not.toBeInTheDocument()
+  unmount()
 })
 
 it('supports focus, Escape, Enter, Space and outside dismissal', async () => {
@@ -140,12 +168,116 @@ it('keeps the Guide open when the window scrolls after opening', async () => {
 })
 
 it('keeps a touch tip open after a scroll event while its anchor remains visible', async () => {
-  const user = userEvent.setup()
   render(<InfoTip text="Definition">Metric</InfoTip>)
   const trigger = screen.getByRole('button', { name: 'Metric' })
-  await user.pointer([{ target: trigger, keys: '[TouchA>]' }, { keys: '[/TouchA]' }])
+  tap(trigger)
   await waitFor(() => expect(panel()).toBeInTheDocument())
   fireEvent.scroll(window)
   await act(async () => {})
   expect(panel()).toBeInTheDocument()
+})
+
+it.each(['touch', 'pen'])('does not open from %s pointer hover', async pointerType => {
+  vi.useFakeTimers()
+  const { unmount } = render(<InfoTip text="Definition">Metric</InfoTip>)
+  const trigger = screen.getByRole('button')
+  pointer(trigger, 'pointerover', pointerType)
+  await act(async () => { vi.advanceTimersByTime(200) })
+  expect(panel()).not.toBeInTheDocument()
+  pointer(trigger, 'pointerout', pointerType, document.body)
+  pointer(trigger, 'pointerover', 'mouse', document.body)
+  await act(async () => { vi.advanceTimersByTime(150) })
+  expect(panel()).toBeInTheDocument()
+  unmount()
+})
+
+it('keeps a hovered tip open when the mouse clicks its trigger', async () => {
+  const user = userEvent.setup()
+  render(<InfoTip text="Definition">Metric</InfoTip>)
+  const trigger = screen.getByRole('button')
+  await user.hover(trigger)
+  await waitFor(() => expect(panel()).toBeInTheDocument())
+  await user.click(trigger)
+  expect(panel()).toBeInTheDocument()
+  await user.click(trigger)
+  expect(panel()).toBeInTheDocument()
+})
+
+it('toggles on Enter down and Space up without replacing the focused trigger', async () => {
+  const user = userEvent.setup()
+  render(<InfoTip text="Definition">Metric</InfoTip>)
+  const trigger = screen.getByRole('button')
+  await user.tab()
+  await user.keyboard('{Escape}')
+  await user.keyboard('{Enter>}')
+  expect(panel()).toBeInTheDocument()
+  await user.keyboard('{/Enter}')
+  expect(panel()).toBeInTheDocument()
+  await user.keyboard('[Space>]')
+  expect(panel()).toBeInTheDocument()
+  await user.keyboard('[/Space]')
+  expect(panel()).not.toBeInTheDocument()
+  await user.keyboard('[Space>]')
+  expect(panel()).not.toBeInTheDocument()
+  await user.keyboard('[/Space]')
+  expect(panel()).toBeInTheDocument()
+  expect(screen.getByRole('button')).toBe(trigger)
+  expect(trigger).toHaveFocus()
+})
+
+it('opens only on focus-visible focus and closes on blur', async () => {
+  const user = userEvent.setup()
+  render(<><InfoTip text="Definition">Metric</InfoTip><button>Outside</button></>)
+  const trigger = screen.getByRole('button', { name: 'Metric' })
+  const matches = trigger.matches.bind(trigger)
+  let visible = false
+  vi.spyOn(trigger, 'matches').mockImplementation(selector => selector === ':focus-visible' ? visible : matches(selector))
+  await act(async () => trigger.focus())
+  expect(panel()).not.toBeInTheDocument()
+  await user.tab()
+  visible = true
+  await user.tab({ shift: true })
+  expect(panel()).toBeInTheDocument()
+  await user.tab()
+  expect(panel()).not.toBeInTheDocument()
+})
+
+it('dismisses on outside pointerdown before a click is released', async () => {
+  render(<><InfoTip text="Definition">Metric</InfoTip><button>Outside</button></>)
+  const trigger = screen.getByRole('button', { name: 'Metric' })
+  tap(trigger)
+  await waitFor(() => expect(panel()).toBeInTheDocument())
+  pointer(document.body, 'pointerdown', 'touch')
+  expect(panel()).not.toBeInTheDocument()
+})
+
+it('cancels a pending hover when unmounted and leaves no dismissal listeners while closed', async () => {
+  vi.useFakeTimers()
+  const add = vi.spyOn(document, 'addEventListener')
+  const { unmount } = render(<InfoTip text="Definition">Metric</InfoTip>)
+  expect(add.mock.calls.filter(([type]) => ['pointerdown', 'keydown'].includes(type))).toHaveLength(0)
+  pointer(screen.getByRole('button'), 'pointerover', 'mouse')
+  expect(vi.getTimerCount()).toBeGreaterThan(0)
+  unmount()
+  expect(vi.getTimerCount()).toBe(0)
+  await act(async () => { vi.advanceTimersByTime(1000) })
+  expect(panel()).not.toBeInTheDocument()
+})
+
+it('clears the hover close timer and document dismissal listeners on unmount', async () => {
+  vi.useFakeTimers()
+  const add = vi.spyOn(document, 'addEventListener')
+  const remove = vi.spyOn(document, 'removeEventListener')
+  const { unmount } = render(<InfoTip text="Definition">Metric</InfoTip>)
+  const trigger = screen.getByRole('button')
+  pointer(trigger, 'pointerover', 'mouse')
+  await act(async () => { vi.advanceTimersByTime(150) })
+  expect(panel()).toBeInTheDocument()
+  pointer(trigger, 'pointerout', 'mouse', document.body)
+  unmount()
+  for (const [type, listener, options] of add.mock.calls.filter(([type]) => ['pointerdown', 'keydown'].includes(type))) {
+    expect(remove).toHaveBeenCalledWith(type, listener, options)
+  }
+  expect(vi.getTimerCount()).toBe(0)
+  expect(panel()).not.toBeInTheDocument()
 })
