@@ -497,7 +497,7 @@ it('draws rivalry wins and ties as separate shares on a red track and colors poi
     expect(calls).toContainEqual(expect.objectContaining({ type: 'fillText', style: tone, args: expect.arrayContaining([value]) }))
   }
   const { toRows } = await import('../utils/exportTable')
-  expect(toRows(table)[0]).toEqual(['Opponent', 'GP', 'W', 'L', 'T', 'Point Diff', 'Pts/G For–Against', 'Last meeting'])
+  expect(toRows(table)[0]).toEqual(['Opponent', 'Record', 'GP', 'W', 'L', 'T', 'Point Diff', 'Pts/G For–Against', 'Last meeting', 'Pts/G For', 'Pts/G Against'])
 })
 
 it('draws each row accent after the cell backgrounds', async () => {
@@ -528,7 +528,7 @@ it.each([6, 7, 8])('fills the last header row with %i values and wraps playoff c
   expect(noteRows.length).toBeGreaterThan(1)
   expect(noteRows.every(c => c.args[1] + ctx.measureText(c.args[0]).width <= 390 - 12)).toBe(true)
   const { toRows, aiText } = await import('../utils/exportTable')
-  expect(toRows(spec).at(-1)).toEqual(['Playoffs', '100%', '1st of 32', kpis.at(-1).note, ''])
+  expect(toRows(spec).at(-1)).toEqual(['Playoffs', '1', '1st of 32', kpis.at(-1).note, '', '1', '32'])
   expect(aiText(spec)).toContain('Clinched playoffs')
 })
 

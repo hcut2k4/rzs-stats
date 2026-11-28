@@ -19,6 +19,7 @@ export function recordingCanvas() {
     save() { states.push({ font: this.font, fillStyle: this.fillStyle, strokeStyle: this.strokeStyle, textAlign: this.textAlign, globalAlpha: this.globalAlpha, lineWidth: this.lineWidth, dash: [...dash], offset: [...offset] }) },
     restore() { const state = states.pop(); if (state) { offset = state.offset; dash = state.dash; const { offset: savedOffset, dash: savedDash, ...styles } = state; Object.assign(this, styles) } },
     translate(x, y) { offset = [offset[0] + x, offset[1] + y] },
+    createLinearGradient() { return { addColorStop() {} } },
     scale() {}, rotate() {}, beginPath() { path = [] }, closePath() {},
     roundRect() {}, clip() {}, arc() {},
     moveTo(x, y) { path.push({ op: 'move', x: x + offset[0], y: y + offset[1] }) },

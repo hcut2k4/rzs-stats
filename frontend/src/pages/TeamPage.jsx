@@ -111,26 +111,26 @@ export default function TeamPage() {
   const kpis = [
     { label: 'Record', value: recordText(team), note: played ? `${ordinal(divRank.rank)} in ${team.division}` : 'No games yet', tip: 'Regular-season record. Division place is by win percentage; ties share a place.' },
     {
-      label: 'PyPAT', value: played ? pct(team.pythagoreanPat) : '—', tip: PYPAT_TIP,
+      label: 'PyPAT', rawValue: played ? team.pythagoreanPat : null, value: played ? pct(team.pythagoreanPat) : '—', tip: PYPAT_TIP,
       rank: played ? rankIn(team.pythagoreanPat, playedRows.map(r => r.pythagoreanPat)) : null,
       delta: played && prevStanding?.gamesPlayed ? (d => delta(d, 0.01, `${Math.abs(d * 100).toFixed(1)} vs ${prevLabel}`, `${d > 0 ? '+' : ''}${Number((d * 100).toFixed(4))} percentage points from ${seasonLabel(season - 1)} PyPAT`))(team.pythagoreanPat - prevStanding.pythagoreanPat) : null,
     },
     {
-      label: 'Luck', value: played ? signed1(team.winDiff) : '—', tip: LUCK_TIP,
+      label: 'Luck', rawValue: played ? team.winDiff : null, value: played ? signed1(team.winDiff) : '—', tip: LUCK_TIP,
       rank: played ? rankIn(team.winDiff, playedRows.map(r => r.winDiff)) : null, rankWord: ' luckiest', neutral: true,
       note: played ? LUCK_WORD[luckLean(team.winDiff)] : null,
     },
     {
-      label: 'Elo', value: myElo ? myElo.endElo.toFixed(0) : '—', tip: 'Long-term strength rating, carried across seasons. 1500 is the league average.',
+      label: 'Elo', rawValue: myElo?.endElo ?? null, value: myElo ? myElo.endElo.toFixed(0) : '—', tip: 'Long-term strength rating, carried across seasons. 1500 is the league average.',
       rank: myElo ? { rank: myElo.rank, of: eloNow.length } : null,
       delta: myElo && prevElo ? (d => delta(d, 15, `${Math.abs(d).toFixed(0)} vs ${prevLabel}`, `${d > 0 ? '+' : ''}${d} Elo points from the end of ${seasonLabel(season - 1)}`))(myElo.endElo - prevElo.endElo) : null,
     },
     {
-      label: 'Net Pts/Drive', value: signed(eff?.netPointsPerDrive ?? null), tip: 'Offense points per drive minus defense points per drive. Regular season only.',
+      label: 'Net Pts/Drive', rawValue: eff?.netPointsPerDrive ?? null, value: signed(eff?.netPointsPerDrive ?? null), tip: 'Offense points per drive minus defense points per drive. Regular season only.',
       rank: rankIn(eff?.netPointsPerDrive, effRows.map(r => r.netPointsPerDrive)),
     },
     {
-      label: 'Strength of Schedule', value: sosText(playedField), tip: `${SOS_TIP} Covers games played so far. Uses ${sosSource}.`, neutral: true,
+      label: 'Strength of Schedule', rawValue: team[playedField] ?? null, value: sosText(playedField), tip: `${SOS_TIP} Covers games played so far. Uses ${sosSource}.`, neutral: true,
       rank: rankIn(team[playedField], all.map(r => r[playedField])), rankWord: ' hardest',
     },
   ]
