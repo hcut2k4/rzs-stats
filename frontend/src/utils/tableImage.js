@@ -115,20 +115,34 @@ export function layoutContext(ctx, blocks = [], width) {
       const top = height
       let y = top
       for (const item of block.items ?? []) {
-        const symbol = item.mark || item.swatch || item.line ? 18 : 0
+        const symbol = item.line ? (item.sampleWidth ?? 18) + (item.sampleWidth ? 8 : 0) : item.mark || item.swatch ? 18 : 0
         const lines = wrapText(ctx, item.label, width - 20 - symbol)
-        const w = Math.min(width - 20, symbol + Math.max(...lines.map(line => ctx.measureText(line).width)))
+        const w = Math.min(width - 20, symbol + Math.max(...lines.map(line => ctx.measureText(line).width)) + (item.chip ? 12 : 0))
         if (x > 10 && x + w > width - 10) { x = 10; y += 22 }
         const left = x, rowY = y
         draws.push(ctx => {
           if (item.mark) drawMark(ctx, item.mark, left, rowY + 4)
-          if (item.swatch) { ctx.fillStyle = item.swatch; ctx.fillRect(left, rowY + 5, 12, 12) }
+          if (item.chip) {
+            ctx.strokeStyle = item.bold ? IMAGE.ink : IMAGE.line
+            ctx.lineWidth = 1
+            ctx.setLineDash([])
+            ctx.beginPath(); ctx.roundRect(left - 3, rowY + 1, w, 20, 3)
+            if (item.bold) { ctx.fillStyle = IMAGE.surface; ctx.fill() }
+            ctx.stroke()
+          }
+          if (item.swatch) {
+            ctx.fillStyle = item.swatch
+            if (item.chip) { ctx.beginPath(); ctx.arc(left + 6, rowY + 11, 4, 0, Math.PI * 2); ctx.fill() }
+            else ctx.fillRect(left, rowY + 5, 12, 12)
+          }
           if (item.line) {
             ctx.strokeStyle = item.color ?? IMAGE.muted
-            ctx.setLineDash(item.line === 'dashed' ? [4, 3] : [])
-            ctx.beginPath(); ctx.moveTo(left, rowY + 11); ctx.lineTo(left + 18, rowY + 11); ctx.stroke(); ctx.setLineDash([])
+            if (item.width) ctx.lineWidth = item.width
+            ctx.setLineDash(item.dash ? (Array.isArray(item.dash) ? item.dash : item.dash.split(' ').map(Number)) : item.line === 'dashed' ? [4, 3] : [])
+            ctx.beginPath(); ctx.moveTo(left, rowY + 11); ctx.lineTo(left + (item.sampleWidth ?? 18), rowY + 11); ctx.stroke(); ctx.setLineDash([])
           }
-          ctx.fillStyle = IMAGE.muted
+          ctx.fillStyle = item.bold ? IMAGE.ink : IMAGE.muted
+          ctx.font = item.bold ? 'bold 12px sans-serif' : '12px sans-serif'
           lines.forEach((line, i) => ctx.fillText(line, left + symbol, rowY + 11 + i * 16, width - 20 - symbol))
         })
         x += w + 12

@@ -10,6 +10,7 @@ import PageHeader from '../components/PageHeader'
 import InfoTip from '../components/InfoTip'
 import Tabs from '../components/Tabs'
 import { goodBadColor, divergeColor } from '../utils/heat'
+import { lineChartPanel } from '../utils/chartImage'
 import { COLORS } from '../utils/chartColors'
 import { seasonLabel, seasonNumber } from '../utils/seasons'
 import { shortWeekName } from '../utils/playoffRounds'
@@ -287,6 +288,10 @@ function MoverList({ title, rows, direction }) {
   )
 }
 
+export const QB_CAREER_HISTORY_NOTE = 'Career TANY/A rank, re-ranked after every week across all seasons. Early weeks are sparse until quarterbacks reach 250 career attempts.'
+export const QB_SEASON_HISTORY_NOTE = 'Cumulative TANY/A rank through each week of the season.'
+export const QB_HISTORY_FOCUS_NOTE = 'Tap or click quarterbacks to highlight them and pin them to the detail card. The rest fade back.'
+
 const TOOLTIP_ROWS = 8
 
 // With every qualified QB plotted, an all-series tooltip overflows the viewport. Show the
@@ -370,26 +375,21 @@ function Movement({ data, loading, params }) {
     ],
     api: { path: '/qb/movement', params, note: 'Data is the series array in the response, flattened from series[].ranks; QB and Team come from playerName and teamAbbr on each series.' },
   }
-  if (historySpec.rows.length > 0) {
-    // A shared rank scale keeps the same rank the same color across weeks.
-    const allRanks = historySpec.rows.map(r => r.rank)
-    historySpec.imageSpec = {
-      name: historySpec.name, qualifier: `${qualifier} · rank by week`, rows: series,
-      cols: [
-        ...playerCols.map(col => ({ ...col, align: 'left' })),
-        ...points.map((p, i) => ({
-          label: pointLabel(p.season, p.week, basis === 'alltime'),
-          text: s => String(chartData[i][s.rosterId] ?? ''), value: s => chartData[i][s.rosterId],
-          color: s => goodBadColor(chartData[i][s.rosterId], allRanks, 'lower'),
-        })),
-      ],
-    }
-  }
-
   const toggle = id =>
     setFocus(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n })
   const emphasised = id => focus.has(id) || hover === id
   const anyEmphasis = focus.size > 0 || hover != null
+
+  historySpec.context = [
+    { kind: 'footnote', text: basis === 'alltime' ? QB_CAREER_HISTORY_NOTE : QB_SEASON_HISTORY_NOTE },
+    { kind: 'summary', text: QB_HISTORY_FOCUS_NOTE },
+    { kind: 'legend', items: named.map((s, i) => ({ label: s.label, swatch: COLORS[i % COLORS.length], chip: true, bold: focus.has(s.rosterId) })) },
+  ]
+  historySpec.image = { draw: (ctx, width) => lineChartPanel(ctx, width, {
+    series: named.map((s, i) => ({ name: s.label, color: COLORS[i % COLORS.length], points: chartData.map(p => p[s.rosterId]), curve: 'monotone', connectNulls: true, width: emphasised(s.rosterId) ? 3 : 1.5, alpha: anyEmphasis && !emphasised(s.rosterId) ? .12 : 1 })),
+    xLabels: chartData.map(p => p.label), yDomain: [1, maxRank], reversed: true,
+    allowDecimals: false,
+  }) }
 
   return (
     <div className="space-y-8">
@@ -406,11 +406,11 @@ function Movement({ data, loading, params }) {
           <h3 className="font-display font-bold uppercase text-lg mb-1">Rank by week</h3>
           <p className="text-xs text-muted mb-2">
             {basis === 'alltime'
-              ? 'Career TANY/A rank, re-ranked after every week across all seasons. Early weeks are sparse until quarterbacks reach 250 career attempts.'
-              : 'Cumulative TANY/A rank through each week of the season.'}
+              ? QB_CAREER_HISTORY_NOTE
+              : QB_SEASON_HISTORY_NOTE}
           </p>
           <div className="flex items-center gap-3 mb-2 text-xs text-muted">
-            <span>Tap or click quarterbacks to highlight them and pin them to the detail card. The rest fade back.</span>
+            <span>{QB_HISTORY_FOCUS_NOTE}</span>
             <button onClick={() => setFocus(new Set())} className="text-ink font-medium hover:text-accent">Clear</button>
           </div>
           <div className="flex flex-wrap gap-1 mb-4">

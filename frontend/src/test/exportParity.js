@@ -6,19 +6,25 @@ export function recordingCanvas() {
   const log = []
   const states = []
   let offset = [0, 0]
+  let path = []
+  let dash = []
   const ctx = {
-    log, font: '', fillStyle: '', textAlign: 'left',
+    log, font: '', fillStyle: '', textAlign: 'left', globalAlpha: 1, lineWidth: 1,
     measureText: text => ({ width: String(text).length * 7 }),
     fillText(text, x, y) { log.push({ type: 'text', text: String(text), x: x + offset[0], y: y + offset[1], color: this.fillStyle, font: this.font }) },
     fillRect(x, y, width, height) { log.push({ type: 'rect', color: this.fillStyle, x: x + offset[0], y: y + offset[1], width, height }) },
     fill(path) { if (path) log.push({ type: 'mark', path: path.d }) },
-    stroke(path) { if (path) log.push({ type: 'mark', path: path.d }) },
+    stroke(shape) { if (shape) log.push({ type: 'mark', path: shape.d }); else log.push({ type: 'stroke', path: [...path], color: this.strokeStyle, dash: [...dash], alpha: this.globalAlpha, width: this.lineWidth }) },
     drawImage(...args) { log.push({ type: 'logo', args }) },
-    save() { states.push({ font: this.font, fillStyle: this.fillStyle, strokeStyle: this.strokeStyle, textAlign: this.textAlign, offset: [...offset] }) },
-    restore() { const state = states.pop(); if (state) { offset = state.offset; const { offset: savedOffset, ...styles } = state; Object.assign(this, styles) } },
+    save() { states.push({ font: this.font, fillStyle: this.fillStyle, strokeStyle: this.strokeStyle, textAlign: this.textAlign, globalAlpha: this.globalAlpha, lineWidth: this.lineWidth, dash: [...dash], offset: [...offset] }) },
+    restore() { const state = states.pop(); if (state) { offset = state.offset; dash = state.dash; const { offset: savedOffset, dash: savedDash, ...styles } = state; Object.assign(this, styles) } },
     translate(x, y) { offset = [offset[0] + x, offset[1] + y] },
-    scale() {}, rotate() {}, beginPath() {}, closePath() {},
-    roundRect() {}, clip() {}, arc() {}, moveTo() {}, lineTo() {}, setLineDash() {}, strokeRect() {},
+    scale() {}, rotate() {}, beginPath() { path = [] }, closePath() {},
+    roundRect() {}, clip() {}, arc() {},
+    moveTo(x, y) { path.push({ op: 'move', x: x + offset[0], y: y + offset[1] }) },
+    lineTo(x, y) { path.push({ op: 'line', x: x + offset[0], y: y + offset[1] }) },
+    bezierCurveTo(x1, y1, x2, y2, x, y) { path.push({ op: 'curve', x1: x1 + offset[0], y1: y1 + offset[1], x2: x2 + offset[0], y2: y2 + offset[1], x: x + offset[0], y: y + offset[1] }) },
+    setLineDash(value) { dash = [...value] }, strokeRect() {},
   }
   return ctx
 }

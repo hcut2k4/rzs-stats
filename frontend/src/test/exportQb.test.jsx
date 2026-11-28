@@ -4,7 +4,8 @@ import { MemoryRouter } from 'react-router-dom'
 import QbPage from '../pages/QbPage'
 import * as client from '../api/client'
 import { aiText, buildWorkbook, csvText, toRows } from '../utils/exportTable'
-import { chooseScale } from '../utils/tableImage'
+import { recordingCanvas } from './exportParity'
+import { layoutContext, chooseScale } from '../utils/tableImage'
 
 globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
 
@@ -235,7 +236,7 @@ describe('QB exports', () => {
     }
   })
 
-  it('exports a PNG rank grid in chart order across seasons while keeping the tidy data exports', async () => {
+  it('exports a PNG rank chart across seasons while keeping the tidy data exports', async () => {
     const series = [
       { ...other, ranks: [{ season: 5, week: 18, rank: 4, tanya: 6 }, { season: 4, week: 0, rank: 1, tanya: 7 }] },
       { ...qb, ranks: [{ season: 5, week: 0, rank: 4, tanya: 7 }, { season: 5, week: 18, rank: 1, tanya: 8 }] },
@@ -245,25 +246,16 @@ describe('QB exports', () => {
     fireEvent.click(screen.getByRole('button', { name: 'All-time', exact: true }))
     await waitFor(() => expect(specs.get('QB rank history').api.params.basis).toBe('alltime'))
     const spec = specs.get('QB rank history')
-    const image = spec.imageSpec
-    expect(image.name).toBe(spec.name)
-    expect(image.qualifier).toBe(`${spec.qualifier} · rank by week`)
-    expect(image.rows).toEqual(series)
-    expect(image.rows).toHaveLength(2)
-    expect(image.cols).toHaveLength(2 + 3)
-    expect(image.cols.slice(0, 2).map(c => c.align)).toEqual(['left', 'left'])
-    expect(toRows(image)).toEqual([
-      ['QB', 'Team', 'S107 W1', 'S108 W1', 'S108 WC'],
-      ['Caleb Williams', 'CHI', '1', '', '4'],
-      ['Max White', 'MIA', '', '4', '1'],
-    ])
-    for (const row of image.rows) {
-      for (const col of image.cols.slice(2)) {
-        if (col.text(row)) expect(col.color(row)).toBeDefined()
-        else expect(col.color(row)).toBeUndefined()
-      }
-    }
-    expect(image.cols[2].color(series[0])).toBe(image.cols[4].color(series[1]))
+    expect(spec.imageSpec).toBeUndefined()
+    const ctx = recordingCanvas()
+    const panel = await spec.image.draw(ctx, 900)
+    panel.draw(ctx)
+    expect(ctx.log.filter(c => c.type === 'text').map(c => c.text)).toEqual(expect.arrayContaining(['S107 W1', 'S108 W1', 'S108 WC']))
+    const paths = ctx.log.filter(c => c.type === 'stroke' && ['#2563eb', '#dc2626'].includes(c.color))
+    expect(paths).toHaveLength(2)
+    expect(paths.map(p => p.path.length)).toEqual([2, 2])
+    expect(paths[0].path[0].y).toBeGreaterThan(paths[0].path[1].y)
+    expect(paths[1].path[0].y).toBeLessThan(paths[1].path[1].y)
     expect(toRows(spec)).toEqual([
       ['QB', 'Team', 'Season', 'Week', 'Week index', 'Rank', 'TANY/A'],
       ['Caleb Williams', 'CHI', '5', 'S108 WC', '18', '4', '6'],
@@ -276,13 +268,13 @@ describe('QB exports', () => {
       path: '/qb/movement', params: { season: 5, stage: 'regular', window: 1, basis: 'alltime' },
       note: 'Data is the series array in the response, flattened from series[].ranks; QB and Team come from playerName and teamAbbr on each series.',
     })
-    const { imageSpec, ...tidySpec } = spec
+    const { image, ...tidySpec } = spec
     expect(csvText(spec)).toBe(csvText(tidySpec))
     expect(buildWorkbook(spec)).toEqual(buildWorkbook(tidySpec))
     expect(aiText(spec)).toBe(aiText(tidySpec))
   })
 
-  it('fits a 40-player, 66-point PNG grid within canvas limits at a readable scale', async () => {
+  it('fits a 40-player, 66-point PNG chart and its legend within canvas limits', async () => {
     const series = Array.from({ length: 40 }, (_, i) => ({
       rosterId: String(i), playerName: `Quarterback ${i}`, teamAbbr: 'MIA',
       ranks: Array.from({ length: 66 }, (_, j) => ({ season: Math.floor(j / 18), week: j % 18, rank: i + 1, tanya: 8 })),
@@ -291,10 +283,13 @@ describe('QB exports', () => {
     await showMovement()
     fireEvent.click(screen.getByRole('button', { name: 'All-time', exact: true }))
     await waitFor(() => expect(specs.get('QB rank history').api.params.basis).toBe('alltime'))
-    const { imageSpec } = specs.get('QB rank history')
-    expect(imageSpec.rows).toHaveLength(40)
-    expect(imageSpec.cols).toHaveLength(68)
-    expect(chooseScale(imageSpec.cols.length * 60, imageSpec.rows.length * 24 + 130)).toBe(1)
+    const spec = specs.get('QB rank history')
+    expect(spec.rows).toHaveLength(40 * 66)
+    expect(spec.context.find(c => c.kind === 'legend').items).toHaveLength(40)
+    const ctx = recordingCanvas()
+    const panel = await spec.image.draw(ctx, 900)
+    const context = layoutContext(ctx, spec.context, 900)
+    expect(chooseScale(900, panel.height + context.above.height + context.below.height + 130)).toBe(2)
     expect(chooseScale(7 * 60, 1084 * 24 + 130)).toBeNull()
   })
 

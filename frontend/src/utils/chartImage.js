@@ -1,5 +1,6 @@
+import { getTicksOfScale } from 'recharts/es6/util/ChartUtils'
 import { formatOdds, LOSS, WIN, probShade, swingShade, swingPoints } from './playoffOdds'
-import { IMAGE, imageFrame, copyPng } from './tableImage'
+import { IMAGE, imageFrame, copyPng, layoutContext } from './tableImage'
 import { loadLogo } from './teamLogo'
 
 export async function drawChart(spec) {
@@ -165,50 +166,96 @@ export async function leveragePanel(ctx, width, rows, goal) {
   }
 }
 
-export function oddsHistoryPanel(ctx, width, rows, teams, weekText) {
-  const plotHeight = 300
-  const legendRows = Math.ceil(teams.length / 4)
+export function lineChartPanel(ctx, width, { series, xLabels, xTicks = xLabels.map((_, i) => i), yDomain, yTicks, yFormat = String, allowDecimals = true, reversed = false, height = 360, references = [], legend = [], rightInset = 30, gridDash = [2, 4], verticalGrid = true, axes = true }) {
+  const legendLayout = layoutContext(ctx, [{ kind: 'legend', items: legend }], width).above
+  const left = 55, right = width - rightInset, top = legendLayout.height + 15, bottom = top + height
+  const x = i => xLabels.length <= 1 ? (left + right) / 2 : left + i / (xLabels.length - 1) * (right - left)
+  const ticks = yTicks ?? getTicksOfScale({ domain: () => yDomain }, { scale: 'linear', type: 'number', tickCount: 5, allowDecimals }).niceTicks
+  const span = yDomain[1] - yDomain[0]
+  const y = value => {
+    const fraction = span ? (value - yDomain[0]) / span : .5
+    return reversed ? top + fraction * height : bottom - fraction * height
+  }
+  const line = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke() }
   return {
-    height: plotHeight + 60 + legendRows * 22,
+    height: bottom + 40,
     draw(ctx) {
-      const left = 55, right = width - 20, top = 15, bottom = plotHeight
-      const x = i => rows.length <= 1 ? (left + right) / 2 : left + i / (rows.length - 1) * (right - left)
-      const y = p => bottom - p * (bottom - top)
+      ctx.save()
+      legendLayout.draw(ctx)
       ctx.font = '12px sans-serif'
+      ctx.fillStyle = IMAGE.muted
       ctx.lineWidth = 1
-      for (const p of [0, .25, .5, .75, 1]) {
-        ctx.strokeStyle = IMAGE.line
-        ctx.beginPath(); ctx.moveTo(left, y(p)); ctx.lineTo(right, y(p)); ctx.stroke()
-        ctx.fillStyle = IMAGE.muted
-        ctx.textAlign = 'right'
-        ctx.fillText(`${p * 100}%`, left - 8, y(p) + 4)
+      ctx.strokeStyle = IMAGE.line
+      ctx.setLineDash(gridDash)
+      ctx.textAlign = 'right'
+      for (const tick of ticks) {
+        line(left, y(tick), right, y(tick))
+        ctx.fillText(yFormat(tick), left - 8, y(tick) + 4)
       }
       ctx.textAlign = 'center'
-      rows.forEach((r, i) => ctx.fillText(weekText(r.week), x(i), bottom + 22))
-      teams.forEach((t, index) => {
-        ctx.strokeStyle = t.color
-        ctx.setLineDash(t.dash ? t.dash.split(' ').map(Number) : [])
-        ctx.lineWidth = 2
+      let lastRight = -Infinity
+      for (const tick of xTicks) {
+        if (verticalGrid) line(x(tick), top, x(tick), bottom)
+        const label = xLabels[tick]
+        const half = ctx.measureText(label).width / 2
+        const labelX = Math.max(half + 4, Math.min(width - half - 4, x(tick)))
+        if (labelX - half > lastRight + 16) {
+          ctx.fillText(label, labelX, bottom + 22)
+          lastRight = labelX + half
+        }
+      }
+      ctx.setLineDash([])
+      if (axes) { line(left, top, left, bottom); line(left, bottom, right, bottom) }
+      for (const ref of references) {
+        ctx.strokeStyle = ref.color ?? IMAGE.muted
+        ctx.setLineDash(ref.dash ?? [])
+        if (ref.x != null) line(x(ref.x), top, x(ref.x), bottom)
+        else if (ref.y >= yDomain[0] && ref.y <= yDomain[1]) line(left, y(ref.y), right, y(ref.y))
+      }
+      for (const s of series) {
+        ctx.strokeStyle = ctx.fillStyle = s.color
+        ctx.lineWidth = s.width ?? 1.5
+        ctx.globalAlpha = s.alpha ?? 1
+        ctx.setLineDash(s.dash ? (Array.isArray(s.dash) ? s.dash : s.dash.split(' ').map(Number)) : [])
+        const segments = [[]]
+        s.points.forEach((value, i) => {
+          if (value == null || !Number.isFinite(value)) {
+            if (!s.connectNulls && segments.at(-1).length) segments.push([])
+          } else segments.at(-1).push([x(i), y(value)])
+        })
         ctx.beginPath()
-        let connected = false
-        rows.forEach((r, i) => {
-          const p = r[t.teamId]
-          if (p == null) { connected = false; return }
-          if (connected) ctx.lineTo(x(i), y(p))
-          else ctx.moveTo(x(i), y(p))
-          connected = true
-        })
+        for (const points of segments.filter(points => points.length)) {
+          ctx.moveTo(...points[0])
+          if (s.curve === 'monotone' && points.length > 2) {
+            // Match Recharts' monotoneX interpolation (Steffen tangents).
+            const slopes = points.slice(1).map((p, i) => (p[1] - points[i][1]) / (p[0] - points[i][0]))
+            const tangents = points.map((p, i) => {
+              if (!i || i === points.length - 1) return 0
+              const h0 = p[0] - points[i - 1][0], h1 = points[i + 1][0] - p[0]
+              const a = slopes[i - 1], b = slopes[i], average = (a * h1 + b * h0) / (h0 + h1)
+              return (Math.sign(a) + Math.sign(b)) * Math.min(Math.abs(a), Math.abs(b), Math.abs(average) / 2)
+            })
+            tangents[0] = (3 * slopes[0] - tangents[1]) / 2
+            tangents[points.length - 1] = (3 * slopes.at(-1) - tangents.at(-2)) / 2
+            points.slice(1).forEach((p, i) => {
+              const previous = points[i], dx = (p[0] - previous[0]) / 3
+              ctx.bezierCurveTo(previous[0] + dx, previous[1] + dx * tangents[i], p[0] - dx, p[1] - dx * tangents[i + 1], ...p)
+            })
+          } else points.slice(1).forEach(p => ctx.lineTo(...p))
+        }
         ctx.stroke()
-        ctx.setLineDash([])
-        rows.forEach((r, i) => {
-          if (r[t.teamId] == null) return
-          ctx.fillStyle = t.color
-          ctx.beginPath(); ctx.arc(x(i), y(r[t.teamId]), 3, 0, Math.PI * 2); ctx.fill()
-        })
-        ctx.fillStyle = t.color
-        ctx.textAlign = 'left'
-        ctx.fillText(t.abbrName, left + index % 4 * (right - left) / 4, bottom + 50 + Math.floor(index / 4) * 22)
-      })
+        if (s.dot) for (const points of segments) for (const p of points) {
+          ctx.beginPath(); ctx.arc(...p, s.dot, 0, Math.PI * 2); ctx.fill()
+        }
+      }
+      ctx.restore()
     },
   }
+}
+
+export function oddsHistoryPanel(ctx, width, rows, teams, weekText) {
+  return lineChartPanel(ctx, width, {
+    xLabels: rows.map(r => weekText(r.week)), yDomain: [0, 1], yTicks: [0, .25, .5, .75, 1], yFormat: p => `${p * 100}%`, height: 285, rightInset: 20, gridDash: [], verticalGrid: false, axes: false,
+    series: teams.map(t => ({ name: t.displayName, color: t.color, dash: t.dash, width: 2, dot: 3, points: rows.map(r => r[t.teamId]) })),
+  })
 }

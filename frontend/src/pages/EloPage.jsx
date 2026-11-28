@@ -18,8 +18,12 @@ import { lean, pct0, upsetInfo, outlookText, upsetText, LEAN_HOME, LEAN_AWAY } f
 import { weekName as label } from '../utils/playoffRounds'
 import { eloMarginTip } from '../utils/siteCopy'
 import { useLoad } from '../utils/useLoad'
+import { IMAGE } from '../utils/tableImage'
+import { lineChartPanel } from '../utils/chartImage'
 import { COLORS } from '../utils/chartColors'
 import { seasonLabel, seasonNumber } from '../utils/seasons'
+
+export const ELO_HISTORY_NOTE = "Each line is one team's Elo after every week. Tap or click teams to highlight them. The rest fade back. Dotted lines mark season starts, when ratings are pulled toward the league average of 1500."
 
 const BASE = 1500
 const ELO_NOTES = ['Every team starts at 1500, the league average, and is pulled part of the way back toward it between seasons and when it changes owners mid-season. Includes playoffs. Change is since the previous week.']
@@ -207,12 +211,19 @@ function HistoryTab({ history, teams, params }) {
     description: 'One row per chart team, with end-of-week Elo at every season and week point. Highlighting teams only changes chart emphasis.',
     notes: [...ELO_NOTES, 'Dotted lines mark season starts, when ratings are pulled toward the league average of 1500.'],
     rows: teams,
+    context: [{ kind: 'summary', text: ELO_HISTORY_NOTE }, { kind: 'legend', items: teams.map((t, i) => ({ label: t.abbrName, swatch: COLORS[i % COLORS.length], chip: true, bold: focus.has(t.teamId) })) }],
+    image: { draw: (ctx, width) => lineChartPanel(ctx, width, {
+      series: teams.map((t, i) => ({ name: t.displayName, color: COLORS[i % COLORS.length], points: data.map(p => p[t.teamId]), curve: 'monotone', width: emphasised(t.teamId) ? 3 : 1.5, alpha: anyEmphasis && !emphasised(t.teamId) ? .12 : 1 })),
+      xLabels: data.map(p => seasonOf(p.key)), xTicks: ticks.map(key => data.findIndex(p => p.key === key)), yDomain,
+      yTicks: Array.from({ length: (yDomain[1] - yDomain[0]) / 100 + 1 }, (_, i) => yDomain[0] + i * 100), yFormat: v => v.toFixed(0), height: 400,
+      references: [{ y: BASE, color: IMAGE.ink }, ...boundaries.map(key => ({ x: data.findIndex(p => p.key === key), dash: [3, 3] }))],
+    }) },
     cols: [
       { label: 'Team', desc: TIPS.team, text: r => r.displayName },
       ...data.map(point => ({
         label: `S${seasonNumber(point.season)} ${point.week < 18 ? `W${point.week + 1}` : label(point.week)}`,
         desc: 'End-of-week Elo. Ratings are pulled toward the league average of 1500 at each season start.',
-        text: r => point[r.teamId]?.toFixed(0) ?? '–', value: r => point[r.teamId], z: '0',
+        text: r => point[r.teamId]?.toFixed(0) ?? '–', value: r => point[r.teamId] ?? null, z: '0',
       })),
     ],
     api: { path: '/elo/history', params, fields: { Team: 'teamId joined to /elo/ratings for displayName', 'Week points': 'Pivot by teamId and season/week; each value is endElo.' }, note: 'All chart teams are included; highlighting does not filter rows.' },
@@ -222,7 +233,7 @@ function HistoryTab({ history, teams, params }) {
     <div>
       {teams.length > 0 && <div className="flex justify-end mb-2"><ExportMenu spec={spec} /></div>}
       <div className="flex items-center gap-3 mb-2 text-xs text-muted">
-        <span>Each line is one team's Elo after every week. Tap or click teams to highlight them. The rest fade back. Dotted lines mark season starts, when ratings are pulled toward the league average of 1500.</span>
+        <span>{ELO_HISTORY_NOTE}</span>
         <button onClick={() => setFocus(new Set())} className="text-ink font-medium hover:text-accent">Clear</button>
       </div>
       <div className="flex flex-wrap gap-1 mb-4">
