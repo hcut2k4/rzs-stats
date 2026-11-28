@@ -1,4 +1,3 @@
-import useTooltipTrigger from '../utils/useTooltipTrigger'
 import { PYPAT_TIP } from '../utils/siteCopy'
 import { useState, useEffect } from 'react'
 import { getWeeklyTrends } from '../api/client'
@@ -17,7 +16,6 @@ export const WEEKLY_NOTE = "Each team's PyPAT so far, after every week. Tap or c
 export const pyPatPercent = v => (v * 100).toFixed(1) + '%'
 
 export default function WeeklyTab({ season }) {
-  const tooltipTrigger = useTooltipTrigger()
   const [{ data, dataSeason }, setData] = useState({ data: [], dataSeason: null })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
@@ -55,7 +53,7 @@ export default function WeeklyTab({ season }) {
     qualifier: `${seasonLabel(dataSeason)} · cumulative PyPAT by week`,
     description: 'One row per team in chart legend order, with cumulative PyPAT at each week.',
     rows: allTeams,
-    context: [{ kind: 'summary', text: WEEKLY_NOTE }, { kind: 'legend', items: allTeams.map((t, i) => ({ label: t.abbr ?? t.name, swatch: chartSeries[i].color, chip: true, bold: focus.has(t.name) })) }],
+    context: [{ kind: 'legend', items: allTeams.map((t, i) => ({ label: t.abbr ?? t.name, swatch: chartSeries[i].color, chip: true, bold: focus.has(t.name) })) }],
     image: { draw: (ctx, width) => lineChartPanel(ctx, width, { series: chartSeries, xLabels: chartData.map(p => p.week), yDomain: [0, 1], yTicks: [0, .25, .5, .75, 1], yFormat: v => v.toFixed(2) }) },
     cols: [
       { label: 'Team', desc: 'Team name.', text: team => team.name, align: 'left' },
@@ -100,7 +98,7 @@ export default function WeeklyTab({ season }) {
           <CartesianGrid strokeDasharray="2 4" stroke="rgb(var(--line))" />
           <XAxis dataKey="week" tick={{ fill: 'rgb(var(--muted))', fontSize: 12 }} stroke="rgb(var(--line))" />
           <YAxis domain={[0, 1]} tick={{ fill: 'rgb(var(--muted))', fontSize: 12 }} stroke="rgb(var(--line))" tickFormatter={v => v.toFixed(2)} />
-          <Tooltip trigger={tooltipTrigger} content={<SeriesTooltip focus={focus} formatValue={pyPatPercent} />} />
+          <Tooltip content={<SeriesTooltip focus={focus} formatValue={pyPatPercent} />} />
           {allTeams.map((t, i) => (
             <Line
               key={t.id}

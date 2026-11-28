@@ -113,6 +113,23 @@ it('includes the same context layout in custom panels and shared chart frames', 
   expect(frame.finish().height).toBe(canvas.height)
 })
 
+it('draws each text once in panels and tables: no summary already in the qualifier, no blocks the panel draws itself', async () => {
+  const ctx = recordingCanvas()
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx)
+  const context = [{ kind: 'summary', text: 'Repeated sentence.' }, { kind: 'summary', text: 'Different sentence.' }, { kind: 'legend', imageHidden: true, text: 'Drawn by panel' }, { kind: 'footnote', text: 'Footnote text' }]
+  const drawnText = () => ctx.log.filter(call => call.type === 'text').map(call => call.text).join(' ')
+  await drawPanel({ ...base, qualifier: 'Season 108. Repeated sentence.', context, image: { width: 180, draw: async () => ({ height: 40, draw: ctx => ctx.fillText('Panel content', 10, 10) }) } })
+  expect(drawnText().match(/Repeated/g)).toHaveLength(1)
+  expect(drawnText()).toContain('Different sentence.')
+  expect(drawnText()).toContain('Footnote text')
+  expect(drawnText()).not.toContain('Drawn by panel')
+  ctx.log.length = 0
+  await layoutTable({ ...base, qualifier: 'Season 108. Repeated sentence.', context }, ctx).then(table => table.draw(ctx))
+  expect(drawnText()).not.toContain('Repeated')
+  expect(drawnText()).not.toContain('Drawn by panel')
+  expect(aiText({ ...base, context })).toContain('Drawn by panel')
+})
+
 it.each([null, undefined, false, ''])('formats mixed-unit cells per row and keeps rows with format %s as text', format => {
   const spec = { ...base, rows: [{ n: 2.12567, text: '2.13' }, { n: .7, text: '70.0%' }, { n: 12, text: 'Twelve' }], cols: [{ label: 'Value', desc: 'Mixed units.', value: r => r.n, text: r => r.text, z: (r, i) => ['0.00', '0.0%', format][i] }] }
   expect(toRows(spec)).toEqual([['Value'], ['2.12567'], ['0.7'], ['Twelve']])

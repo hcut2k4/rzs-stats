@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
-import WeeklyTab, { WEEKLY_NOTE } from '../components/WeeklyTab'
+import WeeklyTab from '../components/WeeklyTab'
 import OddsHistory, { NOTE } from '../components/playoffs/OddsHistory'
-import EloPage, { ELO_HISTORY_NOTE } from '../pages/EloPage'
+import EloPage, { ELO_HISTORY_EXPORT_NOTE } from '../pages/EloPage'
 import QbPage, { QB_CAREER_HISTORY_NOTE, QB_SEASON_HISTORY_NOTE } from '../pages/QbPage'
 import * as client from '../api/client'
 import { clearLoadCache } from '../utils/useLoad'
@@ -49,11 +49,12 @@ function chartScope(source) {
   const scope = source.cloneNode(true)
   return scope
 }
-async function check(container, name, source = container, { surface }) {
+const INTERACTION = { pattern: /Tap or click/, reason: 'On-page instructions about tapping or clicking teams are not information in an exported picture, so the exports omit them.' }
+async function check(container, name, source = container, { surface, ignore }) {
   const spec = specs.get(name)
   expect(spec.image).toBeDefined()
   expect(spec.imageSpec).toBeUndefined()
-  await expectExportParity({ surface, container, spec, scope: chartScope(source), rowless: 'Series values are drawn as chart lines and compared point by point with the on-screen chart data below.' })
+  await expectExportParity({ surface, container, spec, ignore, scope: chartScope(source), rowless: 'Series values are drawn as chart lines and compared point by point with the on-screen chart data below.' })
   for (const col of spec.cols.filter(col => col.value)) expect(col.z).toBeTruthy()
   const ctx = recordingCanvas()
   const panel = await spec.image.draw(ctx, 900)
@@ -94,8 +95,9 @@ it('exports weekly PyPAT chart colors, team order, instructions and focus fading
   client.getWeeklyTrends.mockResolvedValue([0, 1, 18].map(weekIndex => ({ weekIndex, standings: teams.slice().reverse().map(t => ({ ...t, pythagoreanPat: .34567 + t.teamId / 10 + weekIndex / 100 })) })))
   const { container } = render(<WeeklyTab season={1} />)
   await screen.findByRole('button', { name: 'BUF' })
-  const { spec } = await check(container, 'Week by Week', container, { surface: 'weekly-trends' })
-  expect(spec.context[0].text).toBe(WEEKLY_NOTE)
+  const { spec } = await check(container, 'Week by Week', container, { surface: 'weekly-trends', ignore: [INTERACTION] })
+  expect(spec.context.some(c => c.text)).toBe(false)
+  expect(spec.qualifier).toContain('cumulative PyPAT by week')
   expect(toRows(spec)[1]).toEqual(['Buffalo Bills', '0.44567', '0.45567', '0.62567'])
   fireEvent.click(screen.getByRole('button', { name: 'BUF' }))
   expect((await check(container, 'Week by Week', container, { surface: 'weekly-trends' })).paths.map(p => p.alpha)).toEqual([1, .12])
@@ -111,8 +113,10 @@ it('exports Elo season boundaries, baseline, legend and highlighted teams across
   const { container } = render(<MemoryRouter initialEntries={['/elo?tab=history']}><EloPage /></MemoryRouter>)
   await screen.findByRole('button', { name: 'BUF' })
   const source = () => container.querySelector('[data-chart]').parentElement.parentElement
-  const { spec } = await check(container, 'Elo History', source(), { surface: 'elo-history' })
-  expect(spec.context[0].text).toBe(ELO_HISTORY_NOTE)
+  const { spec } = await check(container, 'Elo History', source(), { surface: 'elo-history', ignore: [INTERACTION] })
+  expect(spec.context[0].text).toBe(ELO_HISTORY_EXPORT_NOTE)
+  expect(spec.context[0].text).toContain('Dotted lines mark season starts')
+  expect(JSON.stringify(spec)).not.toMatch(/tap or click/i)
   expect(toRows(spec)[1][1]).toBe('1520')
   fireEvent.click(screen.getByRole('button', { name: 'MIA' }))
   expect((await check(container, 'Elo History', source(), { surface: 'elo-history' })).paths.map(p => p.alpha)).toEqual([.12, 1])
@@ -135,6 +139,7 @@ it.each(['Season', 'All-time'])('exports QB rank lines, sparse points, legend an
   const note = basis === 'All-time' ? QB_CAREER_HISTORY_NOTE : QB_SEASON_HISTORY_NOTE
   expect(spec.context.find(c => c.kind === 'footnote').text).toBe(note)
   expect(aiText(spec)).toContain(note)
+  expect(JSON.stringify(spec.context)).not.toMatch(/tap or click/i)
   expect(JSON.stringify(buildWorkbook(spec).Sheets.Notes)).toContain(note)
   expect(csvText(spec)).not.toContain(note)
   expect(paths[0].path[0].y).toBeLessThan(paths[0].path[1].y)

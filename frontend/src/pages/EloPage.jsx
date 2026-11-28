@@ -1,4 +1,3 @@
-import useTooltipTrigger from '../utils/useTooltipTrigger'
 import { useState, useEffect, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts'
@@ -23,7 +22,10 @@ import { lineChartPanel } from '../utils/chartImage'
 import { COLORS } from '../utils/chartColors'
 import { seasonLabel, seasonNumber } from '../utils/seasons'
 
-export const ELO_HISTORY_NOTE = "Each line is one team's Elo after every week. Tap or click teams to highlight them. The rest fade back. Dotted lines mark season starts, when ratings are pulled toward the league average of 1500."
+const ELO_LINES = "Each line is one team's Elo after every week."
+const ELO_SEASON_STARTS = 'Dotted lines mark season starts, when ratings are pulled toward the league average of 1500.'
+export const ELO_HISTORY_NOTE = `${ELO_LINES} Tap or click teams to highlight them. The rest fade back. ${ELO_SEASON_STARTS}`
+export const ELO_HISTORY_EXPORT_NOTE = `${ELO_LINES} ${ELO_SEASON_STARTS}`
 
 const BASE = 1500
 const ELO_NOTES = ['Every team starts at 1500, the league average, and is pulled part of the way back toward it between seasons and when it changes owners mid-season. Includes playoffs. Change is since the previous week.']
@@ -181,7 +183,6 @@ function RatingsTab({ ratings, loading, params }) {
 }
 
 function HistoryTab({ history, teams, params }) {
-  const tooltipTrigger = useTooltipTrigger()
   const [focus, setFocus] = useState(new Set())
   const [hover, setHover] = useState(null)
 
@@ -211,7 +212,7 @@ function HistoryTab({ history, teams, params }) {
     description: 'One row per chart team, with end-of-week Elo at every season and week point. Highlighting teams only changes chart emphasis.',
     notes: [...ELO_NOTES, 'Dotted lines mark season starts, when ratings are pulled toward the league average of 1500.'],
     rows: teams,
-    context: [{ kind: 'summary', text: ELO_HISTORY_NOTE }, { kind: 'legend', items: teams.map((t, i) => ({ label: t.abbrName, swatch: COLORS[i % COLORS.length], chip: true, bold: focus.has(t.teamId) })) }],
+    context: [{ kind: 'summary', text: ELO_HISTORY_EXPORT_NOTE }, { kind: 'legend', items: teams.map((t, i) => ({ label: t.abbrName, swatch: COLORS[i % COLORS.length], chip: true, bold: focus.has(t.teamId) })) }],
     image: { draw: (ctx, width) => lineChartPanel(ctx, width, {
       series: teams.map((t, i) => ({ name: t.displayName, color: COLORS[i % COLORS.length], points: data.map(p => p[t.teamId]), curve: 'monotone', width: emphasised(t.teamId) ? 3 : 1.5, alpha: anyEmphasis && !emphasised(t.teamId) ? .12 : 1 })),
       xLabels: data.map(p => seasonOf(p.key)), xTicks: ticks.map(key => data.findIndex(p => p.key === key)), yDomain,
@@ -260,7 +261,7 @@ function HistoryTab({ history, teams, params }) {
           <YAxis domain={yDomain} tickCount={(yDomain[1] - yDomain[0]) / 100 + 1} allowDecimals={false} tickFormatter={v => v.toFixed(0)} tick={{ fill: 'rgb(var(--muted))', fontSize: 12 }} stroke="rgb(var(--line))" />
           <ReferenceLine y={BASE} stroke="rgb(var(--rule))" />
           {boundaries.map(k => <ReferenceLine key={k} x={k} stroke="rgb(var(--muted))" strokeDasharray="3 3" />)}
-          <Tooltip trigger={tooltipTrigger}
+          <Tooltip
             labelFormatter={k => { const [s, w] = k.split('-').map(Number); return `${seasonLabel(s)} · ${label(w)}` }}
             content={<SeriesTooltip focus={focus} formatValue={v => v.toFixed(1)} nameFor={entry => teams.find(t => String(t.teamId) === String(entry.dataKey))?.abbrName ?? entry.dataKey} />}
           />
@@ -340,7 +341,7 @@ export function MatchupTab({ ratedTeams, config }) {
           <div className="relative"><div className="flex h-8 w-full text-sm font-bold num" role="img" aria-label="Win probability">
             <div className="flex items-center pl-2" style={{ width: pct(result.teamAWinProbability), background: 'rgb(37 99 235 / 0.55)' }}>{pct(result.teamAWinProbability)}</div>
             <div className="flex items-center justify-end pr-2 flex-1" style={{ background: 'rgb(234 88 12 / 0.55)' }}>{pct(result.teamBWinProbability)}</div>
-          </div><InfoTip label="Win probability details" text="Each team's win probability if they played today, from current Elo ratings. The two add up to 100%." className="absolute inset-0 border-0" /></div>
+          </div><InfoTip label="Win probability details" text="Each team's win probability if they played today, from current Elo ratings. The two add up to 100%." className="absolute inset-0 !border-0" /></div>
           <p className="text-xs text-muted mt-2">Each team's win probability if they played today, from current Elo ratings. The two add up to 100%.</p>
         </div>
       )}

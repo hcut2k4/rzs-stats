@@ -22,7 +22,7 @@ function Slider({ row }) {
             style={{ left: `${p}%`, background: `linear-gradient(${fill}, ${fill}), rgb(var(--bg))` }}>
             {p}
           </div>
-        </div><InfoTip label={`${row.label} percentile details`} text={`${ordinal(p)} percentile · ${ordinal(row.rank.rank)} of ${row.rank.of}`} className="absolute inset-0 border-0" /></div>
+        </div><InfoTip label={`${row.label} percentile details`} text={`${ordinal(p)} percentile · ${ordinal(row.rank.rank)} of ${row.rank.of}`} className="absolute inset-0 !border-0" /></div>
       )}
       <span className="text-sm text-right num font-semibold">{row.text}</span>
     </li>

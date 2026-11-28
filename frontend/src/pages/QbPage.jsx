@@ -1,4 +1,3 @@
-import useTooltipTrigger from '../utils/useTooltipTrigger'
 import { SortTh } from '../components/SortTh'
 import { useState, useEffect } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip, ResponsiveContainer } from 'recharts'
@@ -320,7 +319,6 @@ export function RankTooltip({ active, payload, label, named, focus }) {
 }
 
 function Movement({ data, loading, params }) {
-  const tooltipTrigger = useTooltipTrigger()
   const [focus, setFocus] = useState(new Set())
   const [hover, setHover] = useState(null)
   if (loading) return <div className="text-muted">Loading…</div>
@@ -382,7 +380,6 @@ function Movement({ data, loading, params }) {
 
   historySpec.context = [
     { kind: 'footnote', text: basis === 'alltime' ? QB_CAREER_HISTORY_NOTE : QB_SEASON_HISTORY_NOTE },
-    { kind: 'summary', text: QB_HISTORY_FOCUS_NOTE },
     { kind: 'legend', items: named.map((s, i) => ({ label: s.label, swatch: COLORS[i % COLORS.length], chip: true, bold: focus.has(s.rosterId) })) },
   ]
   historySpec.image = { draw: (ctx, width) => lineChartPanel(ctx, width, {
@@ -437,7 +434,7 @@ function Movement({ data, loading, params }) {
                      interval="preserveStartEnd" minTickGap={16} />
               <YAxis reversed domain={[1, maxRank]} allowDecimals={false} width={32}
                      tick={{ fill: 'rgb(var(--muted))', fontSize: 12 }} stroke="rgb(var(--line))" />
-              <RTooltip trigger={tooltipTrigger} content={<RankTooltip named={named} focus={focus} />} />
+              <RTooltip content={<RankTooltip named={named} focus={focus} />} />
               {named.map((s, i) => (
                 <Line
                   key={s.rosterId}

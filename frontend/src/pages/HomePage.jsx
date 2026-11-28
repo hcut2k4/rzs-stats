@@ -18,19 +18,27 @@ const pct = v => (v == null ? '–' : (v * 100).toFixed(1) + '%')
 const signed1 = v => (v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(1))
 const n2 = v => (v == null ? '–' : v.toFixed(2))
 
-function Card({ to, title, blurb, cta, children }) {
-  return (
+function Card({ to, title, blurb, cta, actions, children }) {
+  const card = (
     <Link
       to={to}
-      className="group flex flex-col border-t-2 border-rule pt-3 hover:bg-surface transition-colors -mx-2 px-2 pb-2"
+      className={`group border-t-2 border-rule pt-3 hover:bg-surface transition-colors -mx-2 px-2 pb-2 ${actions !== undefined ? 'col-start-1 row-start-1 row-span-5 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid' : 'flex flex-col'}`}
     >
       <h2 className="font-display font-bold uppercase text-xl leading-none group-hover:text-accent transition-colors">{title}</h2>
       <p className="text-sm text-muted mt-1 mb-3">{blurb}</p>
+      {actions !== undefined && <div aria-hidden="true" />}
       <div className="flex-1">{children}</div>
       <span className="text-xs font-semibold uppercase tracking-wide text-muted group-hover:text-accent transition-colors mt-3">
         {cta} →
       </span>
     </Link>
+  )
+  if (actions === undefined) return card
+  return (
+    <section aria-label={title} className="grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_auto_1fr_auto]">
+      {card}
+      <div className="relative col-start-1 row-start-3 justify-self-end">{actions}</div>
+    </section>
   )
 }
 
@@ -305,9 +313,7 @@ function BestGames({ upcoming, loading }) {
   }
 
   return (
-    <section aria-label="Best Games Ahead">
-      {!loading && best.length > 0 && <div className="flex justify-end"><ExportMenu spec={exportSpec} /></div>}
-    <Card to="/elo?tab=games" title="Best Games Ahead" blurb={BEST_GAMES_BLURB} cta="All projected games">
+    <Card to="/elo?tab=games" title="Best Games Ahead" blurb={BEST_GAMES_BLURB} cta="All projected games" actions={!loading && best.length > 0 && <ExportMenu spec={exportSpec} />}>
       <Rows loading={loading} empty={!best.length}>
         <div className={`${bestGrid} py-1 text-xs font-semibold uppercase tracking-wide text-muted`}>
           <span>Week</span>
@@ -339,7 +345,6 @@ function BestGames({ upcoming, loading }) {
       </Rows>
       <p className="text-xs text-muted mt-2">{outlookText()}</p>
     </Card>
-    </section>
   )
 }
 
