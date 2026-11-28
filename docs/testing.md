@@ -20,7 +20,7 @@ Persistence tests (`*PersistenceTest`) use a real DB rather than mocks — that'
 
 Every bug fix should have a regression test that verifies the exact invariant that was broken (e.g., `sosTotalBetweenPlayedAndLeft` for the SoS Total < min(Played, Left) bug).
 
-Frontend tests in `frontend/src/test/` — Vitest + Testing Library. Run with `npm test -- --run`. Tests that render a page must wrap it in a `MemoryRouter`; pages are mocked at the `api/client` boundary with `vi.mock('../api/client')`.
+Frontend tests in `frontend/src/test/` — Vitest + Testing Library. Run with `npm test -- --run`. Tests that render a page must wrap it in a `MemoryRouter`; page tests mock `api/client` with `vi.mock('../api/client')` and resolve every endpoint used by the rendered routes.
 
 Export specs are tested by mocking `../components/ExportMenu` with a stub that records its `spec` prop (see `exportStandings.test.js`), then asserting through `toRows`, `csvText`, `buildWorkbook` and `aiText`. That keeps the test on the data a user would export rather than on button clicks, and lets it check that `api.params` still matches the rows after out-of-order responses.
 
@@ -31,3 +31,11 @@ Fixtures use fixed seeds, stable ordering, and normalized timestamps; `PlayoffCo
 Playoff computation regressions compare the shared baseline against the preserved separate simulation paths at 2,000 simulations for completed and in-season schedules, including championship advancement and final-win buckets. Service tests cover odds, championship and Path wins-needed parity, canonical leverage defaults, undersampled risk fallback, and provenance retained after input changes. Sync flow tests use H2 and a real local HTTP upstream: failures after team updates roll back writes, evict playoff caches and preserve successful status; unchanged syncs retain caches and perform no simulation.
 
 Sync pipeline regressions use real Spring transaction/cache proxies, H2 and a local HTTP server. They cover idle polls, score/team edits, QB retry and warm ordering, startup FULL, stage/week escalation, playoff week gaps, settings validation and overlapping admin requests. Settings and unchanged QB-row persistence also have database-only coverage. Local HTTP tests require permission to bind loopback sockets.
+
+## Browser verification
+
+From `frontend/`, run `npx playwright install chromium webkit`, then `npm run test:e2e`. Start a local backend first (`./dev.sh`, or the embedded-db command in Operations) and sync league and QB data from Admin. The preflight exits with a clear message if the backend is unreachable or has no seasons. `BACKEND_URL` overrides `http://localhost:8080`; both Vite dev and production preview proxy `/api` there. The suite builds production assets and starts its own preview server.
+
+Projects cover desktop Chromium at 1280px and iPhone-sized touch Chromium and WebKit. Playwright WebKit is not identical to Safari on an actual iPhone; these checks do not constitute real-device QA. Chromium checks native touch swipes; WebKit uses wheel scrolling because Playwright exposes no WebKit swipe API. Screenshots go to the task scratchpad (override `SHOTS_DIR`); traces and failure artifacts stay uncommitted in `frontend/test-results/`.
+
+`npm run test:perf` compares production master and branch Probability-tab renders, discards one warmup, and reports the median of at least ten runs, absolute milliseconds and percentage difference. It builds a fresh `git archive master` in `/tmp`, captures master comparison screenshots at both sizes, and never switches the active branch. Override `PERF_RUNS` if needed. If both 20% and 10ms regression thresholds are exceeded, lazy-mount floating hooks and rerun.

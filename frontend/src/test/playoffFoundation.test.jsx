@@ -72,12 +72,11 @@ it('labels all seven seed colours and separates division winners from wild cards
   expect(container).toHaveTextContent('Division winners1234·Wild cards567')
   const bar = screen.getByRole('img', { name: /Seed 1: 10%.*Seed 7: 10%/ })
   expect(bar.style.width).toBe('140px')
-  expect(bar).toHaveAttribute('title', bar.getAttribute('aria-label'))
+  expect(screen.getByRole('button', { name: 'Seed distribution details' })).toHaveAccessibleDescription(bar.getAttribute('aria-label'))
   expect(bar.children).toHaveLength(7)
   Array.from(bar.children).forEach((segment, i) => {
     expect(segment.style.width).toBe('10%')
     expect(segment).toHaveStyle({ background: SEED_COLORS[i] })
-    expect(segment).toHaveAttribute('title', `Seed ${i + 1}: 10%`)
   })
   expect(bar.children[4].style.borderLeftWidth).toBe('2px')
   expect(bar.children[3].style.borderLeftWidth).toBe('')

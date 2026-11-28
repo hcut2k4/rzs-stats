@@ -214,7 +214,7 @@ function HistoryTab({ history, teams, params }) {
     <div>
       {teams.length > 0 && <div className="flex justify-end mb-2"><ExportMenu spec={spec} /></div>}
       <div className="flex items-center gap-3 mb-2 text-xs text-muted">
-        <span title="Each line is one team's Elo after every week. Click a team below to highlight it. Dotted vertical lines mark the start of a season, where ratings are pulled part of the way back toward 1500.">Click teams to highlight them. The rest fade back. Dotted lines mark season starts, when ratings are pulled toward the league average of 1500.</span>
+        <span>Each line is one team's Elo after every week. Tap or click teams to highlight them. The rest fade back. Dotted lines mark season starts, when ratings are pulled toward the league average of 1500.</span>
         <button onClick={() => setFocus(new Set())} className="text-ink font-medium hover:text-accent">Clear</button>
       </div>
       <div className="flex flex-wrap gap-1 mb-4">
@@ -297,7 +297,7 @@ export function MatchupTab({ ratedTeams, config }) {
         {select(a, setA, 'Team A')}
         <span className="text-muted text-sm">vs</span>
         {select(b, setB, 'Team B')}
-        <label className="flex items-center gap-2 text-sm text-muted" title={config ? (config.homeFieldAdvantage ? `Home field adds ${config.homeFieldAdvantage} Elo points to the home team. Neutral means no home-field effect.` : 'Home field is currently worth 0 Elo points, so picking a home team doesn\'t change the probability.') : 'Choose which team has home field, or Neutral for no home-field effect.'}>
+        <label className="flex items-center gap-2 text-sm text-muted">
           Home team
           <select className="field" aria-label="Home team" value={home} onChange={e => setHome(e.target.value)}>
             <option value="">Neutral</option>
@@ -305,6 +305,7 @@ export function MatchupTab({ ratedTeams, config }) {
             <option value="b">{teams.find(t => t.teamId === b)?.displayName ?? 'Team B'}</option>
           </select>
         </label>
+        <p className="text-xs text-muted">{config ? (config.homeFieldAdvantage ? `Home field adds ${config.homeFieldAdvantage} Elo points to the home team. Neutral means no home-field effect.` : 'Home field is currently worth 0 Elo points, so picking a home team doesn\'t change the probability.') : 'Choose which team has home field, or Neutral for no home-field effect.'}</p>
       </div>
       {a === b && <p className="text-muted text-sm">Pick two different teams.</p>}
       {result && a !== b && (
@@ -319,10 +320,10 @@ export function MatchupTab({ ratedTeams, config }) {
               <p className="text-xs text-muted num mt-1">Elo {result.eloB.toFixed(0)}</p>
             </div>
           </div>
-          <div className="flex h-8 w-full text-sm font-bold num" role="img" aria-label="Win probability" title="Each team's win probability if they played today, from current Elo ratings. The two add up to 100%.">
+          <div className="relative"><div className="flex h-8 w-full text-sm font-bold num" role="img" aria-label="Win probability">
             <div className="flex items-center pl-2" style={{ width: pct(result.teamAWinProbability), background: 'rgb(37 99 235 / 0.55)' }}>{pct(result.teamAWinProbability)}</div>
             <div className="flex items-center justify-end pr-2 flex-1" style={{ background: 'rgb(234 88 12 / 0.55)' }}>{pct(result.teamBWinProbability)}</div>
-          </div>
+          </div><InfoTip label="Win probability details" text="Each team's win probability if they played today, from current Elo ratings. The two add up to 100%." className="absolute inset-0 border-0" /></div>
           <p className="text-xs text-muted mt-2">Each team's win probability if they played today, from current Elo ratings. The two add up to 100%.</p>
         </div>
       )}
@@ -374,6 +375,7 @@ function GamesTab({ season, week, upcoming, config }) {
     name: 'Elo Played Games', qualifier: `${sliceLabel(gamesParams)} · ${sortLabel(played.sort, { away: 'Away', home: 'Home', margin: 'Score (margin)', homeProb: 'Home Win Prob', mov: 'Margin mult.', upset: 'Result' }, 'API game order')}`,
     description: 'Completed games with pregame Elo, rating changes and upset results.', notes: ELO_NOTES,
     rows: sortedGames,
+    guide: [['Away', TIPS.away], ['Home', TIPS.home], ['Score', TIPS.score], ['Home win prob.', TIPS.homeProb], ['Margin mult.', TIPS.mov(config)], ['Result', TIPS.result]].map(([label, desc]) => ({ label, desc })),
     cols: [
       { label: 'Away', desc: TIPS.away, text: g => g.awayTeam.abbrName, logo: g => g.awayTeam.abbrName, image: { text: g => `${g.awayTeam.abbrName} ${g.awayPregameElo.toFixed(0)} ${signed(g.awayPostgameElo - g.awayPregameElo)}` } },
       { label: 'Away Elo', imageHidden: true, desc: 'Away team Elo before the game.', text: g => g.awayPregameElo.toFixed(0), value: g => g.awayPregameElo, z: '0' },
@@ -394,6 +396,7 @@ function GamesTab({ season, week, upcoming, config }) {
     description: 'Unplayed games in the selected week or remaining season, projected from current Elo.',
     notes: [...ELO_NOTES, 'Win probabilities use today\'s ratings and don\'t account for how ratings change before each game.'],
     rows: sortedProjected,
+    guide: [...(scope === 'season' ? [['Week', TIPS.projWeek]] : []), ['Away', TIPS.projElo], ['Home', TIPS.projElo], ['Away ◀ Edge ▶ Home', TIPS.projLean], ['Favored', TIPS.projFav], ['Outlook', TIPS.projOutlook]].map(([label, desc]) => ({ label, desc })),
     cols: [
       ...(scope === 'season' ? [{ label: 'Week', desc: TIPS.projWeek, text: r => label(r.game.week) }] : []),
       { label: 'Away', desc: TIPS.projElo, text: r => r.game.awayTeam.abbrName, logo: r => r.game.awayTeam.abbrName, image: { text: r => `${r.game.awayTeam.abbrName} ${r.game.awayElo.toFixed(0)}` } },
@@ -447,9 +450,8 @@ function GamesTab({ season, week, upcoming, config }) {
                     {(() => {
                       const upset = upsetInfo(g)
                       return upset
-                        ? <td className="px-2 py-1.5 whitespace-nowrap font-semibold" style={{ backgroundColor: upset.shade }}
-                            title={`${upset.winner.displayName} had a ${pct(upset.chance)} win probability before the game`}>
-                            {upset.label} · {Math.round(upset.chance * 100)}%
+                        ? <td className="px-2 py-1.5 whitespace-nowrap font-semibold" style={{ backgroundColor: upset.shade }}>
+                            <InfoTip text={`${upset.winner.displayName} had a ${pct(upset.chance)} win probability before the game`}>{upset.label} · {Math.round(upset.chance * 100)}%</InfoTip>
                           </td>
                         : <td className="px-2 py-1.5" />
                     })()}

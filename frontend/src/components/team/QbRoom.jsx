@@ -37,14 +37,14 @@ export default function QbRoom({ rows, league, spec, loading }) {
             <thead>
               <tr className="border-b border-rule">
                 <th className="th sticky left-0 bg-bg z-10">QB</th>
-                {QB_COLS.map(c => <th key={c.key} className="th text-right"><InfoTip text={c.desc}>{c.label}</InfoTip></th>)}
+                {QB_COLS.map(c => <th key={c.key} className="th text-right"><InfoTip hoverOnly text={c.desc}>{c.label}</InfoTip></th>)}
               </tr>
             </thead>
             <tbody>
               {rows.map((r, i) => (
                 <tr key={r.rosterId} className={`border-t border-line ${i % 2 ? 'bg-surface' : 'bg-bg'} ${r.qualified ? '' : 'text-muted'}`}>
                   <td className="px-2 py-1.5 whitespace-nowrap sticky left-0 bg-inherit">
-                    <a href={neonPlayerUrl(r.rosterId)} target="_blank" rel="noreferrer" className="font-semibold hover:text-accent" title={`${r.playerName} on NeonSportz`}>{r.playerName}</a>
+                    <a href={neonPlayerUrl(r.rosterId)} target="_blank" rel="noreferrer" className="font-semibold hover:text-accent" aria-label={`${r.playerName} on NeonSportz`} title={`${r.playerName} on NeonSportz`}>{r.playerName}</a>
                     {!r.qualified && <span className="ml-1.5 text-[10px] uppercase tracking-wide"><InfoTip text={UNQUALIFIED_TIP}>Unqualified</InfoTip></span>}
                   </td>
                   {QB_COLS.map(c => (

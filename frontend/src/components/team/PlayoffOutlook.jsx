@@ -76,7 +76,7 @@ export default function PlayoffOutlook({ teamId, team, season, nextWeek }) {
           return <div key={key}><div className="flex justify-between gap-2 text-xs mb-1"><span>{label}</span><strong className="num">{formatOdds(p, key === 'playoffs' && !!markers?.playoffs)}</strong></div><div className="h-4 rounded bg-bg border border-line overflow-hidden"><div className="h-full rounded-r" style={{ width: `${(p ?? 0) * 100}%`, background: (key === 'playoffs' ? probShade : chanceShade)(p) }} /></div></div>
         })}</div>
         <SeedLegend />
-        <div className="relative"><SeedBar seedOdds={row.seedOdds} size="100%" /><span role="img" aria-label={`Out: ${formatOdds(1 - probability, finished)}`} title={`Out: ${formatOdds(1 - probability, finished)}`} className="absolute right-0 top-0 h-3 rounded-r bg-muted/30" style={{ width: `${(1 - probability) * 100}%` }} /></div>
+        <div className="relative"><SeedBar seedOdds={row.seedOdds} size="100%" /><span role="img" aria-label={`Out: ${formatOdds(1 - probability, finished)}`} className="absolute right-0 top-0 h-3 rounded-r bg-muted/30" style={{ width: `${(1 - probability) * 100}%` }} /></div>
         <p className="text-xs text-muted mt-1">Out: {formatOdds(1 - probability, finished)}</p>
       </div>
       <div className="min-w-0 space-y-4">

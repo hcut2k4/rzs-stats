@@ -12,7 +12,7 @@ import { seasonLabel } from '../utils/seasons'
 import { weekLabel } from '../utils/playoffRounds'
 import { SOS_TIP } from '../utils/siteCopy'
 import { COLORS } from '../utils/chartColors'
-import { lean, pct0, outlookText, tierText } from '../utils/eloLean'
+import { lean, pct0, outlookText } from '../utils/eloLean'
 
 const pct = v => (v == null ? '–' : (v * 100).toFixed(1) + '%')
 const signed1 = v => (v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(1))
@@ -303,15 +303,16 @@ function BestGames({ upcoming, loading }) {
   }
 
   return (
-    <Card to="/elo?tab=games" title="Best Games Ahead" blurb="The closest unplayed games over the next two weeks." cta="All projected games">
+    <section aria-label="Best Games Ahead">
       {!loading && best.length > 0 && <div className="flex justify-end"><ExportMenu spec={exportSpec} /></div>}
+    <Card to="/elo?tab=games" title="Best Games Ahead" blurb="The closest unplayed games over the next two weeks." cta="All projected games">
       <Rows loading={loading} empty={!best.length}>
         <div className={`${bestGrid} py-1 text-xs font-semibold uppercase tracking-wide text-muted`}>
           <span>Week</span>
           <span>Matchup</span>
           <span className="text-right">Favorite</span>
           <span className="text-right">Win prob.</span>
-          <span className="text-center" title={outlookText()}>Outlook</span>
+          <span className="text-center">Outlook</span>
         </div>
         {best.map(({ game: g, l }) => (
           <div key={g.gameId} className={`${bestGrid} py-1.5 text-sm`}>
@@ -334,8 +335,9 @@ function BestGames({ upcoming, loading }) {
           </div>
         ))}
       </Rows>
-      <p className="text-xs text-muted mt-2">{tierText()}</p>
+      <p className="text-xs text-muted mt-2">{outlookText()}</p>
     </Card>
+    </section>
   )
 }
 

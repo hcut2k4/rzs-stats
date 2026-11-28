@@ -1,3 +1,4 @@
+import { PYPAT_TIP } from '../utils/siteCopy'
 import { useState, useEffect } from 'react'
 import { getWeeklyTrends } from '../api/client'
 import {
@@ -6,7 +7,6 @@ import {
 import ExportMenu from './ExportMenu'
 import { seasonLabel } from '../utils/seasons'
 import { weekLabel } from '../utils/playoffRounds'
-import { PYPAT_TIP } from '../utils/siteCopy'
 import { COLORS } from '../utils/chartColors'
 
 export const pyPatPercent = v => (v * 100).toFixed(1) + '%'
@@ -66,7 +66,7 @@ export default function WeeklyTab({ season }) {
   return (
     <div>
       <div className="flex items-center gap-3 mb-2 text-xs text-muted">
-        <span title={PYPAT_TIP}>Each team's PyPAT so far, after every week. Click teams to highlight them. The rest fade back.</span>
+        <span>Each team's PyPAT so far, after every week. Tap or click teams to highlight them. The rest fade back.</span>
         <button onClick={() => setFocus(new Set())} className="text-ink font-medium hover:text-accent">Clear</button>
       </div>
       <div className="flex flex-wrap gap-1 mb-4">

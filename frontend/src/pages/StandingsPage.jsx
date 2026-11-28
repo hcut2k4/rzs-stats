@@ -1,3 +1,4 @@
+import { SortTh } from '../components/SortTh'
 import { useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { getSeasons, getStandings, getSeasonTrends, getAvailableWeeks } from '../api/client'
@@ -301,17 +302,9 @@ export default function StandingsPage() {
                     </tr>
                     <tr className="border-b border-rule">
                       {COLS.map(col => (
-                        <th
-                          key={col.key}
-                          className={`th ${col.stickyLeft ? 'px-1 sm:px-2' : ''}${col.key !== 'rank' ? ' cursor-pointer hover:text-ink' : ''}${
+                        col.key === 'rank' ? <th key={col.key} className={`th px-1 sm:px-2${col.stickyLeft ? ` sticky ${col.stickyLeft} z-20 bg-bg ${col.w ?? ''}` : ''}`}>{col.label}</th> : (<SortTh key={col.key} className={`${col.stickyLeft ? 'px-1 sm:px-2' : ''}${
                             col.stickyLeft ? ` sticky ${col.stickyLeft} z-20 bg-bg ${col.w ?? ''}` : ''
-                          }${col.groupStart ? ' border-l border-rule' : ''}`}
-                          title={col.title ?? col.desc}
-                          onClick={col.key === 'rank' ? undefined : () => handleSort(col.sortKey ?? col.key)}
-                        >
-                          {col.label}
-                          {col.key !== 'rank' && sortKey === (col.sortKey ?? col.key) && (sortAsc ? ' ▲' : ' ▼')}
-                        </th>
+                          }${col.groupStart ? ' border-l border-rule' : ''}`} tip={col.title ?? col.desc} sortKey={col.sortKey ?? col.key} state={{ key: sortKey, asc: sortAsc }} onSort={handleSort}>{col.label}</SortTh>)
                       ))}
                     </tr>
                   </thead>

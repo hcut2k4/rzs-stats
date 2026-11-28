@@ -82,12 +82,12 @@ export default function FranchiseHistory({ points, seasons, allTime, spec, loadi
           <table className="w-full text-sm num">
             <thead>
               <tr className="border-b border-rule">
-                <th className="th"><InfoTip text={HISTORY_TIPS.season}>Season</InfoTip></th>
-                <th className="th text-right"><InfoTip text={HISTORY_TIPS.record}>W-L</InfoTip></th>
-                <th className="th text-right"><InfoTip text={HISTORY_TIPS.pypat}>PyPAT</InfoTip></th>
-                <th className="th text-right"><InfoTip text={HISTORY_TIPS.luck}>Luck</InfoTip></th>
-                <th className="th text-right"><InfoTip text={HISTORY_TIPS.finalElo}>Elo</InfoTip></th>
-                <th className="th text-right hidden sm:table-cell"><InfoTip text={HISTORY_TIPS.playoffs}>Playoffs</InfoTip></th>
+                <th className="th"><InfoTip hoverOnly text={HISTORY_TIPS.season}>Season</InfoTip></th>
+                <th className="th text-right"><InfoTip hoverOnly text={HISTORY_TIPS.record}>W-L</InfoTip></th>
+                <th className="th text-right"><InfoTip hoverOnly text={HISTORY_TIPS.pypat}>PyPAT</InfoTip></th>
+                <th className="th text-right"><InfoTip hoverOnly text={HISTORY_TIPS.luck}>Luck</InfoTip></th>
+                <th className="th text-right"><InfoTip hoverOnly text={HISTORY_TIPS.finalElo}>Elo</InfoTip></th>
+                <th className="th text-right hidden sm:table-cell"><InfoTip hoverOnly text={HISTORY_TIPS.playoffs}>Playoffs</InfoTip></th>
               </tr>
             </thead>
             <tbody>

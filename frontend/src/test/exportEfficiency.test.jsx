@@ -45,7 +45,7 @@ describe('Efficiency exports', () => {
       static revokeObjectURL = vi.fn()
     })
     vi.useFakeTimers()
-    const button = screen.getByTitle('Copy an image of this chart')
+    const button = screen.getByRole('button', { name: 'Copy an image of this chart' })
     expect(button).toHaveTextContent('PNG')
     fireEvent.click(button)
     expect(button).toBeDisabled()

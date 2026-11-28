@@ -1,3 +1,4 @@
+import { SortTh } from '../components/SortTh'
 import { useState, useEffect } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip, ResponsiveContainer } from 'recharts'
 import ExportMenu from '../components/ExportMenu'
@@ -90,7 +91,7 @@ const ALL_COLS = [
         href={neonPlayerUrl(row.rosterId)}
         target="_blank"
         rel="noreferrer"
-        title={`${v} on NeonSportz`}
+        aria-label={`${v} on NeonSportz`} title={`${v} on NeonSportz`}
         className="flex items-center gap-2 hover:text-accent"
       >
         <TeamLogo abbr={row.teamAbbr} size={20} />
@@ -200,17 +201,9 @@ function Leaderboard({ rows, preset, sortKey, sortAsc, onSort, scope, params }) 
             </tr>
             <tr className="border-b border-rule">
               {cols.map(col => (
-                <th
-                  key={col.key}
-                  className={`th${col.sortable === false ? '' : ' cursor-pointer hover:text-ink'}${
+                col.sortable === false ? <th key={col.key} className={`th${col.stickyLeft ? ` sticky ${col.stickyLeft} z-20 bg-bg ${col.w ?? ''}` : ''}`}>{col.label}</th> : (<SortTh key={col.key} className={`${
                     col.stickyLeft ? ` sticky ${col.stickyLeft} z-20 bg-bg ${col.w ?? ''}` : ''
-                  }${col.groupStart ? ' border-l border-rule' : ''}`}
-                  title={col.title ?? col.desc}
-                  onClick={() => col.sortable !== false && onSort(col.key)}
-                >
-                  {col.label}
-                  {sortKey === col.key && (sortAsc ? ' ▲' : ' ▼')}
-                </th>
+                  }${col.groupStart ? ' border-l border-rule' : ''}`} tip={col.title ?? col.desc} sortKey={col.key} state={{ key: sortKey, asc: sortAsc }} onSort={onSort}>{col.label}</SortTh>)
               ))}
             </tr>
           </thead>
@@ -295,7 +288,7 @@ export function RankTooltip({ active, payload, label, named, focus }) {
   const more = picked.length - shown.length
   if (!shown.length) return null
   return (
-    <div className="bg-bg border border-rule rounded-[3px] px-2 py-1.5 text-xs shadow-sm">
+    <div className="bg-bg border border-rule rounded-[3px] px-2 py-1.5 text-xs shadow-sm whitespace-normal max-w-[min(20rem,calc(100vw-1rem))]">
       <div className="font-semibold mb-1">{label}</div>
       {shown.map(p => (
         <div key={p.dataKey} className="flex items-center gap-2 whitespace-nowrap leading-5">
@@ -304,7 +297,7 @@ export function RankTooltip({ active, payload, label, named, focus }) {
           <span className="num text-muted">#{p.value}</span>
         </div>
       ))}
-      {more > 0 && <div className="text-muted mt-1">+{more} more · click names to keep them in the hover card</div>}
+      {more > 0 && <div className="text-muted mt-1">+{more} more · tap or click names to keep them in the detail card</div>}
     </div>
   )
 }
@@ -401,7 +394,7 @@ function Movement({ data, loading, params }) {
               : 'Cumulative TANY/A rank through each week of the season.'}
           </p>
           <div className="flex items-center gap-3 mb-2 text-xs text-muted">
-            <span>Click quarterbacks to highlight them and pin them to the hover card. The rest fade back.</span>
+            <span>Tap or click quarterbacks to highlight them and pin them to the detail card. The rest fade back.</span>
             <button onClick={() => setFocus(new Set())} className="text-ink font-medium hover:text-accent">Clear</button>
           </div>
           <div className="flex flex-wrap gap-1 mb-4">
@@ -412,7 +405,6 @@ function Movement({ data, loading, params }) {
                 onMouseEnter={() => setHover(s.rosterId)}
                 onMouseLeave={() => setHover(null)}
                 aria-pressed={focus.has(s.rosterId)}
-                title={s.playerName}
                 className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs border transition-colors ${
                   focus.has(s.rosterId) ? 'border-rule bg-surface font-semibold' : 'border-line text-muted hover:text-ink'
                 }`}
@@ -607,14 +599,12 @@ export default function QbPage() {
               </select>
             )}
 
-            <label className="flex items-center gap-2 text-sm">
-              <InfoTip text="How far back the risers and fallers compare. It does not change the chart, which always plots every week available.">
-                <span className="text-muted">Compare with</span>
-              </InfoTip>
-              <select className="field" value={moverWindow} onChange={e => setMoverWindow(Number(e.target.value))}>
+            <div className="flex items-center gap-2 text-sm"><label className="text-muted" htmlFor="qb-window">Compare with</label><InfoTip label="Compare with details" text="How far back the risers and fallers compare. It does not change the chart, which always plots every week available.">
+                ⓘ
+              </InfoTip><select id="qb-window" className="field" value={moverWindow} onChange={e => setMoverWindow(Number(e.target.value))}>
                 {WINDOWS.map(w => <option key={w.value} value={w.value}>{w.label}</option>)}
               </select>
-            </label>
+            </div>
           </>
         )}
 
@@ -643,7 +633,6 @@ export default function QbPage() {
             {PRESETS.map(p => (
               <button
                 key={p.value}
-                title={ALL_COLS.filter(c => c.presets.includes(p.value)).map(c => c.label).join(', ')}
                 onClick={() => setPreset(p.value)}
                 className={`px-2 py-1 text-xs font-medium ${preset === p.value ? 'bg-ink text-bg' : 'text-muted hover:text-ink'}`}
               >
@@ -652,11 +641,9 @@ export default function QbPage() {
             ))}
           </div>
 
-          <label className="flex items-center gap-2 text-sm">
-            <InfoTip text="Minimum pass attempts to qualify. Leave blank for the default for this scope.">
-              <span className="text-muted">Min att</span>
-            </InfoTip>
-            <input
+          <div className="flex items-center gap-2 text-sm"><label className="text-muted" htmlFor="qb-min-att">Min att</label><InfoTip label="Min att details" text="Minimum pass attempts to qualify. Leave blank for the default for this scope.">
+              ⓘ
+            </InfoTip><input id="qb-min-att"
               type="number"
               min="0"
               value={minAtt}
@@ -664,7 +651,7 @@ export default function QbPage() {
               placeholder="default"
               className="field w-24"
             />
-          </label>
+          </div>
 
           <label className="flex items-center gap-2 text-sm cursor-pointer">
             <input
@@ -673,7 +660,7 @@ export default function QbPage() {
               onChange={e => setIncludeUnqualified(e.target.checked)}
               className="accent-accent"
             />
-            <span title="Below the attempt minimum for rankings">Show unqualified</span>
+            <span>Show unqualified (below the attempt minimum)</span>
           </label>
         </div>
       )}

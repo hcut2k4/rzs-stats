@@ -131,7 +131,7 @@ function TiersChart({ rows, name, qualifier }) {
     <>
       <div className="flex justify-end mb-2">
         <button type="button" disabled={busy} onClick={exportChart}
-          className="px-2 py-1 text-xs text-muted hover:text-ink" title="Copy an image of this chart">
+          className="px-2 py-1 text-xs text-muted hover:text-ink" aria-label="Copy an image of this chart" title="Copy an image of this chart">
           {status ?? 'PNG'}
         </button>
         <span className="sr-only" aria-live="polite">{status}</span>

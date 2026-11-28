@@ -1,3 +1,4 @@
+import InfoTip from '../InfoTip'
 import { trajectoryCopy } from '../../utils/teamProfileCopy'
 import { Link } from 'react-router-dom'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts'
@@ -32,15 +33,14 @@ function Tile({ g, teamHref }) {
           {g.result} <span className="text-ink">{g.teamScore}–{g.oppScore}</span>
         </p>
         <div className="flex flex-wrap items-center justify-between gap-x-1 mt-1.5 text-xs num">
-          <span className="text-muted" title="Pregame win probability from Elo">{pct0(g.winProb)} win probability</span>
-          <span className={`font-semibold ${g.eloChange >= 0 ? 'text-good' : 'text-bad'}`} title="Elo points gained or lost">{signed1(g.eloChange)} Elo</span>
+          <span className="text-muted"><InfoTip text="Pregame win probability from Elo">{pct0(g.winProb)} win probability</InfoTip></span>
+          <span className={`font-semibold ${g.eloChange >= 0 ? 'text-good' : 'text-bad'}`}><InfoTip text="Elo points gained or lost">{signed1(g.eloChange)} Elo</InfoTip></span>
         </div>
       </div>
       {upset && (
-        <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide" style={upsetStyle(upset)}
-          title={upset.won ? `Won as a ${pct0(upset.chance)} underdog` : `Lost as a ${pct0(upset.favChance)} favorite`}>
+        <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide" style={upsetStyle(upset)}><InfoTip text={upset.won ? `Won as a ${pct0(upset.chance)} underdog` : `Lost as a ${pct0(upset.favChance)} favorite`}>
           {upset.label} {upset.won ? 'win' : 'loss'}
-        </div>
+        </InfoTip></div>
       )}
     </li>
   )

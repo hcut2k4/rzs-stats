@@ -122,8 +122,8 @@ describe('HomePage', () => {
     await waitFor(() => expect(screen.getByText('Best Games Ahead')).toBeInTheDocument())
     const card = screen.getByRole('link', { name: /Best Games Ahead/i })
     expect(card).toHaveAttribute('href', '/elo?tab=games')
-    expect(card.parentElement.firstElementChild).toBe(card)
-    expect(card.parentElement).toHaveClass('grid', 'lg:grid-cols-3')
+    expect(card.parentElement).toContainElement(card)
+    expect(card.parentElement.parentElement).toHaveClass('grid', 'lg:grid-cols-3')
   })
 
   it('links each preview card to its page', async () => {

@@ -1,3 +1,4 @@
+import InfoTip from '../components/InfoTip'
 import { PYPAT_TIP } from '../utils/teamProfileCopy'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -62,6 +63,7 @@ export default function TeamsPage() {
       <PageHeader title="Teams" qualifier={season == null ? null : `${seasonLabel(season)} · pick a team for its full profile. ${SCOPE}`}>
         {spec && <ExportMenu spec={spec} />}
       </PageHeader>
+      <p className="text-xs text-muted mb-4"><InfoTip text={PYPAT_TIP}>PyPAT</InfoTip></p>
       {error && <p className="text-bad">Could not load teams.</p>}
       {!error && !data && <p className="text-muted">Loading…</p>}
       {data && !rows.length && <p className="text-muted">No teams yet. Run a sync from Admin.</p>}
@@ -82,14 +84,14 @@ export default function TeamsPage() {
                         <span className="block text-[11px] uppercase tracking-wide text-muted leading-none">{r.cityName}</span>
                         <span className="block font-display font-bold uppercase text-xl leading-tight group-hover:text-accent truncate">{r.displayName}</span>
                         {recent.length > 0 && (
-                          <span className="flex gap-0.5 mt-0.5" title={`Last ${recent.length}: ${recent.map(g => g.result).join(' ')}`} aria-label={`Last ${recent.length} results ${recent.map(g => g.result).join(' ')}`}>
+                          <span className="flex gap-0.5 mt-0.5" aria-label={`Last ${recent.length} results ${recent.map(g => g.result).join(' ')}`}>
                             {recent.map(g => <span key={g.gameId ?? g.week} className={`w-1.5 h-2.5 rounded-sm ${FORM[g.result]}`} />)}
                           </span>
                         )}
                       </span>
                       <span className="text-right num pr-1">
                         <span className="block text-sm font-semibold">{recordText(r)}</span>
-                        {r.gamesPlayed > 0 && <span className="block text-[11px] text-muted" title={PYPAT_TIP}>{pct(r.pythagoreanPat)} PyPAT</span>}
+                        {r.gamesPlayed > 0 && <span className="block text-[11px] text-muted">{pct(r.pythagoreanPat)} PyPAT</span>}
                         {rank != null && <span className="block text-[11px] text-muted">Elo #{rank}</span>}
                       </span>
                     </Link>

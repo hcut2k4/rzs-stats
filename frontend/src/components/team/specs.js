@@ -23,7 +23,7 @@ export const fingerprintSpec = (team, season, groups) => ({
   rows: groups.flatMap(g => g.rows.map(r => ({ ...r, group: g.title }))),
   cols: [
     { label: 'Group', desc: 'Offense, Defense, or Team-level.', text: r => r.group },
-    { label: 'Metric', desc: 'The statistic. Hover the label on screen for its definition.', text: r => r.label },
+    { label: 'Metric', desc: 'The statistic. Tap or hover the label on screen for its definition.', text: r => r.label },
     { label: 'Value', desc: 'The team\'s value, formatted as on screen.', text: r => r.text, value: r => r.value },
     { label: 'Better', desc: 'Whether a higher or lower value is better for this metric.', text: r => r.better },
     { label: 'Percentile', desc: '0 to 100; 100 is best in the league.', text: r => String(r.percentile), value: r => r.percentile, z: '0' },
@@ -98,6 +98,7 @@ export const qbSpec = (team, season, rows, params, league = rows) => ({
   qualifier: `${seasonLabel(season)}. ${qbSummary(team.displayName)} Regular season only.`,
   description: qbSummary(team.displayName),
   rows,
+  guide: [{ label: 'QB', desc: 'Quarterback name.' }, ...QB_COLS],
   cols: [
     { label: 'QB', desc: 'Quarterback name.', text: r => r.playerName },
     { label: 'Qualified', desc: 'Yes means the quarterback has at least 10 pass attempts per team game, the minimum for league rankings.', text: r => (r.qualified ? 'Yes' : 'No') },
@@ -112,6 +113,7 @@ export const franchiseSpec = (team, rows, points = [], summary = '') => {
     qualifier: `Every season · newest first. ${summary}`,
     description: summary,
     rows,
+    guide: [['season', 'Season'], ['record', 'W-L'], ['pypat', 'PyPAT'], ['luck', 'Luck'], ['finalElo', 'Elo'], ['playoffs', 'Playoffs']].map(([key, label]) => ({ label, desc: HISTORY_TIPS[key] })),
     cols: [
       n('Season', HISTORY_TIPS.season, s => seasonNumber(s.season)),
       n('W', 'Regular-season wins.', s => s.wins),
@@ -138,6 +140,7 @@ export const rivalrySpec = (team, rows, sort, total) => {
     qualifier: `All seasons · regular season and playoffs · ${rows.length < total ? `top ${rows.length} of ${total} opponents` : `all ${total} opponents`} · sorted by ${RIVALRY_SORTS[sort.key]} ${sort.asc ? 'ascending' : 'descending'}. ${rivalrySummary(team.displayName, total)}`,
     description: rivalrySummary(team.displayName, total),
     rows,
+    guide: [['opp', 'Opponent'], ['games', 'GP'], ['record', 'Record'], ['diff', 'Point Diff'], ['ppg', 'Pts/G For–Against'], ['last', 'Last meeting']].map(([key, label]) => ({ label, desc: RIVALRY_TIPS[key] })),
     cols: [
       { label: 'Opponent', desc: RIVALRY_TIPS.opp, text: r => r.opp.displayName, logo: r => r.opp.abbrName },
       n('GP', RIVALRY_TIPS.games, r => r.games),

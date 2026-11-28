@@ -1,3 +1,4 @@
+import { SortTh } from './SortTh'
 import React, { useState } from 'react'
 import { TeamLogo } from './TeamLogo'
 import { goodBadColor, divergeColor } from '../utils/heat'
@@ -65,8 +66,6 @@ export default function SeasonHistoryTab({ data }) {
     api: { path: '/trends/season', params: {}, note: 'The response is one entry per season, each with a full standings list. Match teams by teamId within each season.' },
   }
 
-  const thClass = 'th text-center cursor-pointer hover:text-ink'
-  const arrow = (s, col) => sortSeason === s && sortCol === col ? (sortAsc ? ' ▲' : ' ▼') : ''
 
   return (
     <>
@@ -86,9 +85,7 @@ export default function SeasonHistoryTab({ data }) {
               <th className="sticky left-0 bg-bg z-20" />
               {seasons.map(s => (
                 <React.Fragment key={s}>
-                  <th title="Wins-losses, with ties appended when present." className={`${thClass} border-l border-rule`} onClick={() => handleSort(s, 'wl')}>W-L{arrow(s, 'wl')}</th>
-                  <th className={thClass} title={PYPAT_TIP} onClick={() => handleSort(s, 'pypat')}>PyPAT{arrow(s, 'pypat')}</th>
-                  <th className={thClass} title={LUCK_TIP} onClick={() => handleSort(s, 'luck')}>Luck{arrow(s, 'luck')}</th>
+                  {[['wl', 'W-L', 'Wins-losses, with ties appended when present.'], ['pypat', 'PyPAT', PYPAT_TIP], ['luck', 'Luck', LUCK_TIP]].map(([key, label, tip]) => <SortTh key={key} tip={tip} sortKey={`${s}-${key}`} state={{ key: `${sortSeason}-${sortCol}`, asc: sortAsc }} onSort={() => handleSort(s, key)} className={`text-center ${key === 'wl' ? 'border-l border-rule' : ''}`}>{label}</SortTh>)}
                 </React.Fragment>
               ))}
             </tr>

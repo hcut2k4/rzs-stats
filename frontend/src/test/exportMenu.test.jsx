@@ -40,13 +40,13 @@ it('reports Saved when AI copy falls back to a file', async () => {
   expect(await screen.findByRole('button', { name: 'Saved' })).toBeVisible()
 })
 
-it.each([['copied', 'Copied'], ['downloaded', 'Saved'], ['toobig', 'Too big for an image']])('maps PNG %s to %s', async (result, label) => {
+it.each([['copied', 'Copied'], ['downloaded', 'Saved'], ['toobig', 'Too big — use CSV/AI']])('maps PNG %s to %s', async (result, label) => {
   copyImage.mockResolvedValue(result)
   render(<ExportMenu spec={spec} />)
   fireEvent.click(screen.getByRole('button', { name: 'PNG' }))
   expect(copyImage).toHaveBeenCalledWith(spec)
   const button = await screen.findByRole('button', { name: label })
-  if (result === 'toobig') expect(button.title).toContain('use CSV/AI')
+  if (result === 'toobig') expect(button).toHaveTextContent('Too big — use CSV/AI')
 })
 
 it('uses the image override for PNG', async () => {

@@ -22,8 +22,8 @@ function Kpi({ label, value, tip, rank, rankWord = '', neutral, note, delta, cla
         {rank && <span className={`font-semibold ${neutral ? 'text-ink' : ({ good: 'text-good', bad: 'text-bad', muted: 'text-muted' })[rankTone(rank.rank, rank.of)]}`}>{ordinal(rank.rank)}{rankWord} of {rank.of}</span>}
         {note && <span className="text-muted">{note}</span>}
         {delta && (delta.minor
-          ? <span className="text-muted" title={delta.title}>{delta.text}</span>
-          : <span className={delta.up ? 'text-good' : 'text-bad'} title={delta.title}>{delta.up ? '▲' : '▼'} {delta.text}</span>)}
+          ? <span className="text-muted"><InfoTip text={delta.title}>{delta.text}</InfoTip></span>
+          : <span className={delta.up ? 'text-good' : 'text-bad'}><InfoTip text={delta.title}>{delta.up ? '▲' : '▼'} {delta.text}</InfoTip></span>)}
       </dd>
     </div>
   )

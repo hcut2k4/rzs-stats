@@ -96,8 +96,8 @@ describe('EloPage', () => {
   it('explains column headings with tooltips', async () => {
     render(<MemoryRouter><EloPage /></MemoryRouter>)
     await screen.findAllByText('BUFx')
-    expect(screen.getByText('vs avg')).toHaveAttribute('title', expect.stringContaining('league average of 1500'))
-    expect(screen.getByText('Rank change')).toHaveAttribute('title', expect.stringContaining('places'))
+    expect(screen.getByText('vs avg')).toHaveAccessibleDescription( expect.stringContaining('league average of 1500'))
+    expect(screen.getByText('Rank change')).toHaveAccessibleDescription( expect.stringContaining('places'))
   })
 
   it('offers future weeks on the Games tab with projected win probabilities', async () => {
@@ -138,18 +138,18 @@ describe('EloPage', () => {
     expect(homes()).toEqual(['H1', 'H3', 'H4', 'H2'])
     expect(screen.getByRole('columnheader', { name: /Outlook/ })).toHaveAttribute('aria-sort', 'ascending')
 
-    await userEvent.click(screen.getByText('Favored'))
+    await userEvent.click(screen.getByRole('button', { name: /^Favored(?: [▲▼])?$/ }))
     expect(homes()).toEqual(['H2', 'H4', 'H3', 'H1'])
     expect(screen.getByRole('columnheader', { name: /Favored/ })).toHaveAttribute('aria-sort', 'descending')
     expect(screen.getByRole('columnheader', { name: /Outlook/ })).toHaveAttribute('aria-sort', 'none')
 
-    await userEvent.click(screen.getByText('Favored'))
+    await userEvent.click(screen.getByRole('button', { name: /^Favored(?: [▲▼])?$/ }))
     expect(homes()).toEqual(['H1', 'H3', 'H4', 'H2'])
     expect(screen.getByRole('columnheader', { name: /Favored/ })).toHaveAttribute('aria-sort', 'ascending')
 
-    await userEvent.click(screen.getByText('Outlook'))
+    await userEvent.click(screen.getByRole('button', { name: /^Outlook(?: [▲▼])?$/ }))
     expect(homes()).toEqual(['H2', 'H4', 'H3', 'H1'])
-    await userEvent.click(screen.getByText('Outlook'))
+    await userEvent.click(screen.getByRole('button', { name: /^Outlook(?: [▲▼])?$/ }))
     expect(homes()).toEqual(['H1', 'H3', 'H4', 'H2'])
 
     await userEvent.click(screen.getByText('Away ◀ Edge ▶ Home'))
@@ -184,9 +184,9 @@ describe('EloPage', () => {
     expect(homes()).toEqual(['H21500', 'H11500', 'H31500'])
     expect(screen.queryByText('H4')).not.toBeInTheDocument()
     expect(screen.getByText('Super Bowl', { selector: 'td' })).toBeInTheDocument()
-    await userEvent.click(screen.getByText('Favored'))
+    await userEvent.click(screen.getByRole('button', { name: /^Favored(?: [▲▼])?$/ }))
     expect(homes()).toEqual(['H31500', 'H11500', 'H21500'])
-    await userEvent.click(screen.getByText('Favored'))
+    await userEvent.click(screen.getByRole('button', { name: /^Favored(?: [▲▼])?$/ }))
     expect(homes()).toEqual(['H21500', 'H11500', 'H31500'])
     await userEvent.click(screen.getByRole('columnheader', { name: /^Week/ }))
     expect(homes()).toEqual(['H31500', 'H21500', 'H11500'])
@@ -293,8 +293,8 @@ describe('EloPage', () => {
     expect(screen.getByText('Big upset · 22%')).toBeInTheDocument()
     expect(screen.queryByText(/48%/)).toBeNull()
 
-    expect(screen.getByText('Slight upset · 43%')).toHaveStyle({ backgroundColor: 'rgb(220 38 38 / 0.12)' })
-    expect(screen.getByText('Stunner · 10%')).toHaveStyle({ backgroundColor: 'rgb(220 38 38 / 0.42)' })
+    expect(screen.getByRole('button', { name: 'Slight upset · 43%' }).closest('td')).toHaveStyle({ backgroundColor: 'rgb(220 38 38 / 0.12)' })
+    expect(screen.getByRole('button', { name: 'Stunner · 10%' }).closest('td')).toHaveStyle({ backgroundColor: 'rgb(220 38 38 / 0.42)' })
   })
 
   it('opens the Games tab directly from a ?tab=games link', async () => {
@@ -316,13 +316,13 @@ describe('EloPage', () => {
   ])('explains a configured home-field adjustment of %s', async (homeFieldAdvantage, title) => {
     client.getPublicEloConfig.mockResolvedValue({ movEnabled: true, marginCap: 14, homeFieldAdvantage })
     render(<MemoryRouter initialEntries={['/elo?tab=matchup']}><EloPage /></MemoryRouter>)
-    const home = await screen.findByTitle(title)
-    expect(home).toHaveTextContent('Home team')
+    const home = await screen.findByText(title)
+    expect(home).toBeVisible()
   })
 
   it('keeps the home-field fallback when config cannot load', async () => {
     client.getPublicEloConfig.mockRejectedValue(new Error('unavailable'))
     render(<MemoryRouter initialEntries={['/elo?tab=matchup']}><EloPage /></MemoryRouter>)
-    expect(await screen.findByTitle('Choose which team has home field, or Neutral for no home-field effect.')).toBeInTheDocument()
+    expect(await screen.findByText('Choose which team has home field, or Neutral for no home-field effect.')).toBeInTheDocument()
   })
 })
