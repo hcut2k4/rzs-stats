@@ -77,7 +77,7 @@ describe('QB exports', () => {
   it('shows the same blank rank on screen as in every export for an unqualified QB', async () => {
     client.getQbLeaderboard.mockResolvedValue([qb, { ...other, rank: null, qualified: false, rankChange: null }])
     await show()
-    fireEvent.click(screen.getByLabelText('Show unqualified'))
+    fireEvent.click(screen.getByLabelText(/Show unqualified/))
     await waitFor(() => expect(leaderboardSpec().api.params.includeUnqualified).toBe(true))
     const spec = leaderboardSpec()
     const rankCells = screen.getAllByRole('row').slice(-2).map(row => within(row).getAllByRole('cell')[0].textContent)
@@ -138,7 +138,7 @@ describe('QB exports', () => {
   it('leaves unqualified ranks and absent changes empty', async () => {
     client.getQbLeaderboard.mockResolvedValue([{ ...qb, rank: null, qualified: false, rankChange: null }])
     await show()
-    fireEvent.click(screen.getByLabelText('Show unqualified'))
+    fireEvent.click(screen.getByLabelText(/Show unqualified/))
     await waitFor(() => expect(leaderboardSpec().api.params.includeUnqualified).toBe(true))
     const spec = leaderboardSpec()
     expect(values(spec)[0]).toMatchObject({ '#': '', 'Rank change': '' })

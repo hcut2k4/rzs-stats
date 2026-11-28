@@ -186,7 +186,7 @@ it('labels the frozen pre-playoff projection and keeps its table', async () => {
   client.getPlayoffChampionship.mockResolvedValue(preplayoffFixture)
   show(<OddsTab season={2} rules="madden" />)
   expect(await screen.findAllByText('Pre-playoff projection')).toHaveLength(2)
-  expect(screen.getAllByText('Pre-playoff projection')[0].closest('[title]')).toHaveAttribute('title', expect.stringContaining('Ratings are frozen'))
+  expect(screen.getAllByText('Pre-playoff projection')[0].closest('[aria-describedby]')).toHaveAccessibleDescription( expect.stringContaining('Ratings are frozen'))
   expect(screen.getByRole('table', { name: 'AFC playoff probability' })).toBeInTheDocument()
 })
 

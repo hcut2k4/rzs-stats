@@ -253,21 +253,22 @@ it('uses the loaded cap in both the margin tooltip and export definition', async
   client.getPublicEloConfig.mockReturnValue(config.promise)
   await show('games')
   const header = screen.getByText('Margin mult.')
-  expect(header.title).toContain('the configured margin cap')
+  expect(header).toHaveAccessibleDescription(expect.stringContaining('the configured margin cap'))
   await act(async () => config.resolve({ movEnabled: true, marginCap: 14, homeFieldAdvantage: 50 }))
   const explanation = "Scales this game's Elo change for both the winner and the loser. Close games shrink it and blowouts grow it, up to a 14-point margin. A favorite's blowout counts for less than an underdog's. A tie is 1.00."
-  expect(header.title).toBe(explanation)
+  expect(header).toHaveAccessibleDescription(explanation)
   expect(specs.get('Elo Played Games').cols.find(c => c.label === 'Margin mult.').desc).toBe(explanation)
   expect(aiText(specs.get('Elo Played Games'))).toContain(explanation)
   fireEvent.click(screen.getByRole('tab', { name: 'Matchup' }))
-  expect(screen.getByLabelText('Home team').closest('label').title).toBe('Home field adds 50 Elo points to the home team. Neutral means no home-field effect.')
+  expect(screen.getByText('Home field adds 50 Elo points to the home team. Neutral means no home-field effect.')).toBeVisible()
 })
 
 it.each(['disabled', 'unavailable'])('keeps margin exports and tooltips aligned when config is %s', async state => {
   if (state === 'disabled') client.getPublicEloConfig.mockResolvedValue({ movEnabled: false, marginCap: 14, homeFieldAdvantage: 50 })
   else client.getPublicEloConfig.mockRejectedValue(new Error('unavailable'))
   const spec = await show('games')
-  const tip = screen.getByText('Margin mult.').title
+  const header = screen.getByText('Margin mult.')
+  const tip = document.getElementById(header.getAttribute('aria-describedby')).textContent
   expect(tip).toContain('the configured margin cap')
   expect(spec.cols.find(c => c.label === 'Margin mult.').desc).toBe(tip)
 })

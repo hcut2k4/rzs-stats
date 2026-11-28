@@ -61,7 +61,7 @@ describe('Playoff picture', () => {
     client.getPlayoffPicture.mockResolvedValue(data)
     show()
     const icon = await screen.findByLabelText(`Tiebreak for ${data.conferences[0].seeds[4].team.displayName}`)
-    expect(icon.parentElement).toHaveAttribute('title', 'Philadelphia and Detroit won the tiebreak. Washington missed the field.')
+    expect(icon).toHaveAccessibleDescription( 'Philadelphia and Detroit won the tiebreak. Washington missed the field.')
     expect(screen.queryByText('Tiebreak details')).not.toBeInTheDocument()
   })
 

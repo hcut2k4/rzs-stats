@@ -40,7 +40,7 @@ it('shows accessible compact standings icons, mobile abbreviations and a shared 
   expect(within(link).getByText(name)).toHaveClass('hidden', 'sm:inline')
   const row = link.closest('tr')
   for (const text of ['Clinched division', 'Eliminated from the No. 1 seed']) {
-    expect(await within(row).findByText(text)).toHaveClass('sr-only')
+    expect(await within(row).findByRole('button', { name: text })).toHaveAccessibleDescription(expect.stringContaining(text))
     expect(within(link).queryByText(text)).not.toBeInTheDocument()
   }
   expect(screen.getAllByLabelText('Clinch key')).toHaveLength(1)
@@ -57,9 +57,9 @@ it.each(['/standings', '/playoffs?tab=picture', '/playoffs?tab=probability'])('s
   show(route)
   expect(await screen.findByLabelText('Clinch key')).toBeInTheDocument()
   for (const text of ['Clinched division', 'Eliminated from the No. 1 seed']) {
-    const label = screen.getByText(text)
-    expect(label).toHaveClass('sr-only')
-    expect(label.closest('[title]').querySelector('svg')).toBeInTheDocument()
+    const label = screen.getByRole('button', { name: text })
+    expect(label).toHaveAccessibleDescription(expect.stringContaining(text))
+    expect(label.querySelector('svg')).toBeInTheDocument()
   }
 })
 
@@ -69,8 +69,8 @@ it.each(['/standings', '/playoffs?tab=picture', '/playoffs?tab=probability'])('o
   await screen.findAllByRole('table')
   await waitFor(() => expect(screen.queryByText('Loading…')).not.toBeInTheDocument())
   expect(screen.queryByLabelText('Clinch key')).not.toBeInTheDocument()
-  expect(screen.queryByText('Clinched division')).not.toBeInTheDocument()
-  expect(screen.queryByText('Eliminated from the No. 1 seed')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Clinched division' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Eliminated from the No. 1 seed' })).not.toBeInTheDocument()
 })
 
 it('keeps standings usable without a key when clinch data fails', async () => {
@@ -78,8 +78,8 @@ it('keeps standings usable without a key when clinch data fails', async () => {
   show('/standings')
   expect(await screen.findByRole('link', { name: `City ${team.displayName} (${team.abbrName})` })).toBeInTheDocument()
   expect(screen.queryByLabelText('Clinch key')).not.toBeInTheDocument()
-  expect(screen.queryByText('Clinched division')).not.toBeInTheDocument()
-  expect(screen.queryByText('Eliminated from the No. 1 seed')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Clinched division' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Eliminated from the No. 1 seed' })).not.toBeInTheDocument()
 })
 
 it.each(['/standings', '/playoffs?tab=picture', '/playoffs?tab=probability'])('waits for clinch markers before showing the key on %s', async route => {

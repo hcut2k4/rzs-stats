@@ -116,7 +116,7 @@ it('folds championship chances, round tooltips and export fields into the confer
   await waitFor(() => expect(within(row).getAllByRole('cell')[5]).toHaveTextContent(`${Math.round(team.final * 100)}%`))
   expect(within(row).getAllByRole('cell')[5]).toHaveStyle({ background: chanceShade(team.final) })
   expect(within(row).getAllByRole('cell')[6]).toHaveStyle({ background: chanceShade(team.champion) })
-  expect(row.querySelector('[title^="Reach round 2:"]')).toHaveAttribute('title', `Reach round 2: ${Math.round(team.round2 * 100)}%; conference final: ${Math.round(team.conferenceFinal * 100)}%.`)
+  expect(within(row).getAllByRole('button').find(node => document.getElementById(node.getAttribute('aria-describedby'))?.textContent.startsWith('Reach round 2:'))).toHaveAccessibleDescription( `Reach round 2: ${Math.round(team.round2 * 100)}%; conference final: ${Math.round(team.conferenceFinal * 100)}%.`)
   expect(screen.queryByRole('table', { name: 'Title probability' })).not.toBeInTheDocument()
   expect(screen.getAllByLabelText('Seed colours')).toHaveLength(1)
   await userEvent.click(tableRegion(table).getByTitle('Download every row of the table, in its current sort and columns, as CSV'))
@@ -141,7 +141,7 @@ it('labels frozen projections in the Title header with an explanation', async ()
   await screen.findAllByText('Pre-playoff projection')
   for (const chip of screen.getAllByText('Pre-playoff projection')) {
     expect(chip.closest('th')).toHaveTextContent('Title')
-    expect(chip.closest('[title]')).toHaveAttribute('title', expect.stringContaining('Ratings are frozen'))
+    expect(chip.closest('[aria-describedby]')).toHaveAccessibleDescription( expect.stringContaining('Ratings are frozen'))
   }
 })
 
@@ -187,9 +187,9 @@ it.each(['picture', 'probability'])('keeps %s clinch icons compact with the full
   const table = await screen.findByRole('table', { name: tab === 'picture' ? 'AFC playoff picture' : 'AFC playoff probability' })
   const row = within(table).getByRole('link', { name: team.displayName }).closest('tr')
   expect(await screen.findByLabelText('Clinch key')).toBeInTheDocument()
-  const badge = await within(row).findByText('Clinched division')
-  expect(badge.closest('[title]')).toHaveAttribute('title', expect.stringContaining('Clinched division. Guaranteed'))
-  expect(within(row).getByText('Clinched division')).toHaveClass('sr-only')
+  const badge = await within(row).findByRole('button', { name: 'Clinched division' })
+  expect(badge.closest('[aria-describedby]')).toHaveAccessibleDescription( expect.stringContaining('Clinched division. Guaranteed'))
+  expect(badge).toHaveAttribute('tabindex', '0')
 })
 
 it('keeps dark team lines visible and matches their legend styles', async () => {
