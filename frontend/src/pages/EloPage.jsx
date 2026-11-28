@@ -7,6 +7,7 @@ import Tabs from '../components/Tabs'
 import { TeamCell, TeamLogo } from '../components/TeamLogo'
 import DivergingBar from '../components/DivergingBar'
 import InfoTip from '../components/InfoTip'
+import SeriesTooltip from '../components/SeriesTooltip'
 import { SortTh, useSorter } from '../components/SortTh'
 import LeanBar from '../components/LeanBar'
 import ExportMenu from '../components/ExportMenu'
@@ -242,10 +243,8 @@ function HistoryTab({ history, teams, params }) {
           <ReferenceLine y={BASE} stroke="rgb(var(--rule))" />
           {boundaries.map(k => <ReferenceLine key={k} x={k} stroke="rgb(var(--muted))" strokeDasharray="3 3" />)}
           <Tooltip
-            contentStyle={{ background: 'rgb(var(--bg))', border: '1px solid rgb(var(--rule))', borderRadius: 3 }}
             labelFormatter={k => { const [s, w] = k.split('-').map(Number); return `${seasonLabel(s)} · ${label(w)}` }}
-            itemSorter={item => -item.value}
-            formatter={(v, id) => [v.toFixed(1), teams.find(t => String(t.teamId) === String(id))?.abbrName ?? id]}
+            content={<SeriesTooltip focus={focus} formatValue={v => v.toFixed(1)} nameFor={entry => teams.find(t => String(t.teamId) === String(entry.dataKey))?.abbrName ?? entry.dataKey} />}
           />
           {teams.map((t, i) => (
             <Line

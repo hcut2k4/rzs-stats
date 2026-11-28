@@ -14,7 +14,7 @@ const titles = {
 export default function ExportMenu({ spec, className = '' }) {
   const [guideOpen, setGuideOpen] = useState(false)
   const { refs, floatingStyles, context } = useFloating({ open: guideOpen, onOpenChange: setGuideOpen, middleware: [offset(6), flip(), shift({ padding: 8 })], whileElementsMounted: autoUpdate })
-  const { getReferenceProps, getFloatingProps } = useInteractions([useClick(context), useDismiss(context, { ancestorScroll: true }), useRole(context, { role: 'dialog' })])
+  const { getReferenceProps, getFloatingProps } = useInteractions([useClick(context), useDismiss(context), useRole(context, { role: 'dialog' })])
   const guide = spec.guide === false ? [] : (spec.guide ?? spec.cols).filter(c => c.desc)
   const [status, setStatus] = useState(null)
   const [busy, setBusy] = useState(false)

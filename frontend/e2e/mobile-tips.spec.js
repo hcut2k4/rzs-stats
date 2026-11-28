@@ -13,12 +13,14 @@ async function audit(page) {
   expect(await page.locator('[title]').evaluateAll(nodes => nodes.filter(n => !n.matches('button, a')).map(n => n.outerHTML))).toEqual([])
 }
 
-for (const route of routes) test(`page ${route}`, async ({ page }, info) => {
-  await page.goto(route)
+for (const route of routes) test(`page ${route.path ?? route}${route.tab ? ` ${route.tab}` : ''}`, async ({ page }, info) => {
+  await page.goto(route.path ?? route)
+  if (route.tab) await page.getByRole('tab', { name: route.tab, exact: true }).click()
   await settled(page)
   await audit(page)
   const guide = page.getByRole('button', { name: /Guide/ }).first()
   if (await guide.count()) {
+    await guide.evaluate(node => node.scrollIntoView({ block: 'center' }))
     await guide.click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toContainText('Columns')
@@ -29,7 +31,7 @@ for (const route of routes) test(`page ${route}`, async ({ page }, info) => {
     await expect(guide).toBeFocused()
   }
   await mkdir(shots, { recursive: true })
-  await page.screenshot({ path: `${shots}/${info.project.name}-${route.replace(/[^a-z0-9]/gi, '_') || 'home'}.png`, fullPage: true })
+  await page.screenshot({ path: `${shots}/${info.project.name}-${`${route.path ?? route}${route.tab ? `-${route.tab}` : ''}`.replace(/[^a-z0-9]/gi, '_') || 'home'}.png`, fullPage: true })
 })
 
 test('team profile, meter semantics and playoff path', async ({ page }, info) => {
@@ -135,17 +137,23 @@ async function checkCharts(page, isMobile, browserName) {
   const charts = page.locator('.recharts-wrapper')
   await expect(charts.first()).toBeVisible()
   for (const chart of await charts.all()) {
-    await chart.scrollIntoViewIfNeeded()
-    const box = await chart.boundingBox()
+    await chart.evaluate(node => node.scrollIntoView({ block: 'center' }))
     const tooltip = chart.locator('.recharts-tooltip-wrapper')
     if (await tooltip.count()) {
-      const point = chart.locator('.recharts-scatter-symbol').first()
-      if (await point.count()) {
-        if (isMobile) await point.tap()
-        else await point.hover()
-      } else {
-        if (isMobile) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
-        else await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      const plot = await chart.locator('.recharts-cartesian-grid').boundingBox()
+      expect(plot).toBeTruthy()
+      const points = [{ x: plot.x + plot.width / 2, y: plot.y + plot.height / 2 }]
+      if (await chart.locator('.recharts-scatter').count()) {
+        // Scatter tooltips activate only over data; probe plot coordinates without targeting overlapping SVG nodes.
+        for (let y = plot.y + 8; y < plot.y + plot.height; y += 16) {
+          for (let x = plot.x + 8; x < plot.x + plot.width; x += 16) points.push({ x, y })
+        }
+      }
+      for (const { x, y } of points) {
+        if (isMobile) await page.touchscreen.tap(x, y)
+        else await page.mouse.move(x, y)
+        await page.evaluate(() => new Promise(requestAnimationFrame))
+        if (await tooltip.isVisible()) break
       }
       await expect(tooltip).toBeVisible()
       const bounds = await tooltip.boundingBox()
@@ -155,7 +163,7 @@ async function checkCharts(page, isMobile, browserName) {
       expect(bounds.y + bounds.height).toBeLessThanOrEqual(page.viewportSize().height)
     }
     await page.evaluate(() => window.scrollTo(0, 0))
-    await chart.scrollIntoViewIfNeeded()
+    await chart.evaluate(node => node.scrollIntoView({ block: 'center' }))
     const scrollable = await page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 5)
     if (!scrollable) continue
     const before = await page.evaluate(() => scrollY)
@@ -175,8 +183,9 @@ async function checkCharts(page, isMobile, browserName) {
   }
 }
 
-for (const route of ['/', '/standings?tab=weekly', '/elo?tab=history', '/qb?tab=movement', '/efficiency', '/playoffs?tab=probability']) test(`chart tap and page scroll ${route}`, async ({ page, isMobile, browserName }) => {
-  await page.goto(route)
+for (const route of ['/', '/standings?tab=weekly', '/elo?tab=history', { path: '/qb', tab: 'Movement' }, '/efficiency', '/playoffs?tab=probability']) test(`chart tap and page scroll ${route.path ?? route}${route.tab ? ` ${route.tab}` : ''}`, async ({ page, isMobile, browserName }) => {
+  await page.goto(route.path ?? route)
+  if (route.tab) await page.getByRole('tab', { name: route.tab, exact: true }).click()
   await settled(page)
   if (route === '/playoffs?tab=probability') {
     const history = page.getByRole('button', { name: 'Over time', exact: true })

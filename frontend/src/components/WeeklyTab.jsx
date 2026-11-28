@@ -5,6 +5,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts'
 import ExportMenu from './ExportMenu'
+import SeriesTooltip from './SeriesTooltip'
 import { seasonLabel } from '../utils/seasons'
 import { weekLabel } from '../utils/playoffRounds'
 import { COLORS } from '../utils/chartColors'
@@ -92,11 +93,7 @@ export default function WeeklyTab({ season }) {
           <CartesianGrid strokeDasharray="2 4" stroke="rgb(var(--line))" />
           <XAxis dataKey="week" tick={{ fill: 'rgb(var(--muted))', fontSize: 12 }} stroke="rgb(var(--line))" />
           <YAxis domain={[0, 1]} tick={{ fill: 'rgb(var(--muted))', fontSize: 12 }} stroke="rgb(var(--line))" tickFormatter={v => v.toFixed(2)} />
-          <Tooltip
-            contentStyle={{ background: 'rgb(var(--bg))', border: '1px solid rgb(var(--rule))', borderRadius: 3 }}
-            itemSorter={item => -item.value}
-            formatter={pyPatPercent}
-          />
+          <Tooltip content={<SeriesTooltip focus={focus} formatValue={pyPatPercent} />} />
           {allTeams.map((t, i) => (
             <Line
               key={t.id}

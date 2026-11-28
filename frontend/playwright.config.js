@@ -8,7 +8,7 @@ export default defineConfig({
   projects: [
     { name: 'chromium-desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } } },
     { name: 'chromium-iphone', use: { ...devices['iPhone 13'], defaultBrowserType: 'chromium' } },
-    ...(process.env.E2E_WEBKIT ? [{ name: 'webkit-iphone', use: { ...devices['iPhone 13'] } }] : []),
+    ...(process.env.E2E_WEBKIT === '1' ? [{ name: 'webkit-iphone', use: { ...devices['iPhone 13'] } }] : []),
   ],
   webServer: { command: 'vite build && vite preview --host 127.0.0.1 --port 4173 --strictPort', url: 'http://127.0.0.1:4173', reuseExistingServer: false, timeout: 120000 },
 })

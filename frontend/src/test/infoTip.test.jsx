@@ -119,3 +119,13 @@ it('names text triggers from their children and icon triggers from their label',
   expect(screen.getByRole('button', { name: 'Metric' })).toHaveAccessibleName('Metric')
   expect(screen.getByRole('button', { name: 'Icon details' })).toHaveAccessibleName('Icon details')
 })
+
+it('keeps the Guide open when the window scrolls after opening', async () => {
+  const user = userEvent.setup()
+  render(<MemoryRouter><ExportMenu spec={{ name: 'Table', rows: [], cols: [{ label: 'Metric', desc: 'Definition' }] }} /></MemoryRouter>)
+  await user.click(screen.getByRole('button', { name: /Guide/ }))
+  expect(screen.getByRole('dialog')).toBeVisible()
+  fireEvent.scroll(window)
+  await act(async () => {})
+  expect(screen.getByRole('dialog')).toBeVisible()
+})
