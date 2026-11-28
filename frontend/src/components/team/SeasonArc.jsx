@@ -1,3 +1,4 @@
+import useTooltipTrigger from '../../utils/useTooltipTrigger'
 import InfoTip from '../InfoTip'
 import { trajectoryCopy } from '../../utils/teamProfileCopy'
 import { Link } from 'react-router-dom'
@@ -58,6 +59,7 @@ function EloTip({ active, payload }) {
 }
 
 function EloTrajectory({ games }) {
+  const tooltipTrigger = useTooltipTrigger()
   const data = [
     { key: 'start', label: 'Start', title: 'Season start', elo: games[0].preElo, change: null },
     ...games.map(g => ({ key: String(g.week), label: shortWeekName(g.week), title: `${weekName(g.week)} · ${g.result} ${g.teamScore}–${g.oppScore} ${g.home ? 'vs' : '@'} ${g.opp.abbrName}`, elo: g.postElo, change: g.eloChange })),
@@ -82,7 +84,7 @@ function EloTrajectory({ games }) {
             <XAxis dataKey="key" tickFormatter={k => labels[k]} tick={{ fill: 'rgb(var(--muted))', fontSize: 11 }} stroke="rgb(var(--line))" />
             <YAxis domain={[lo, hi]} ticks={ticks} allowDecimals={false} tick={{ fill: 'rgb(var(--muted))', fontSize: 11 }} stroke="rgb(var(--line))" />
             <ReferenceLine y={1500} stroke="rgb(var(--rule))" strokeOpacity={0.5} />
-            <Tooltip content={<EloTip />} />
+            <Tooltip trigger={tooltipTrigger} content={<EloTip />} />
             <Line type="linear" dataKey="elo" stroke="var(--team-c)" strokeWidth={2.5} dot={{ r: 2.5, fill: 'var(--team-c)' }} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>

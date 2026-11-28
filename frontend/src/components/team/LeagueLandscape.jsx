@@ -1,3 +1,4 @@
+import useTooltipTrigger from '../../utils/useTooltipTrigger'
 import { landscapeSummary, LANDSCAPE_FOOTER } from '../../utils/teamProfileCopy'
 import ExportMenu from '../ExportMenu'
 import { landscapeSpec } from './specs'
@@ -32,6 +33,7 @@ function Tip({ active, payload }) {
 }
 
 export default function LeagueLandscape({ rows, teamId, loading, season, team }) {
+  const tooltipTrigger = useTooltipTrigger()
   const points = tierPoints(rows)
   const me = points.find(p => p.id === teamId)
   if (loading || !me) {
@@ -70,7 +72,7 @@ export default function LeagueLandscape({ rows, teamId, loading, season, team })
             {area(league, xs.domain[1], league, ys.domain[1], ['Good O', 'Bad D'], true, true)}
             <ReferenceLine x={league} stroke="rgb(var(--muted))" strokeDasharray="4 4" />
             <ReferenceLine y={league} stroke="rgb(var(--muted))" strokeDasharray="4 4" />
-            <Tooltip content={<Tip />} cursor={false} />
+            <Tooltip trigger={tooltipTrigger} content={<Tip />} cursor={false} />
             <Scatter data={points.filter(p => p.id !== teamId)} shape={<Logo logoSize={22} />} isAnimationActive={false} />
             <Scatter data={[me]} shape={<Logo logoSize={36} focus />} isAnimationActive={false} />
           </ScatterChart>

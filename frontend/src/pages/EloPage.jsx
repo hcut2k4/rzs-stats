@@ -1,3 +1,4 @@
+import useTooltipTrigger from '../utils/useTooltipTrigger'
 import { useState, useEffect, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts'
@@ -171,6 +172,7 @@ function RatingsTab({ ratings, loading, params }) {
 }
 
 function HistoryTab({ history, teams, params }) {
+  const tooltipTrigger = useTooltipTrigger()
   const [focus, setFocus] = useState(new Set())
   const [hover, setHover] = useState(null)
 
@@ -242,7 +244,7 @@ function HistoryTab({ history, teams, params }) {
           <YAxis domain={yDomain} tickCount={(yDomain[1] - yDomain[0]) / 100 + 1} allowDecimals={false} tickFormatter={v => v.toFixed(0)} tick={{ fill: 'rgb(var(--muted))', fontSize: 12 }} stroke="rgb(var(--line))" />
           <ReferenceLine y={BASE} stroke="rgb(var(--rule))" />
           {boundaries.map(k => <ReferenceLine key={k} x={k} stroke="rgb(var(--muted))" strokeDasharray="3 3" />)}
-          <Tooltip
+          <Tooltip trigger={tooltipTrigger}
             labelFormatter={k => { const [s, w] = k.split('-').map(Number); return `${seasonLabel(s)} · ${label(w)}` }}
             content={<SeriesTooltip focus={focus} formatValue={v => v.toFixed(1)} nameFor={entry => teams.find(t => String(t.teamId) === String(entry.dataKey))?.abbrName ?? entry.dataKey} />}
           />

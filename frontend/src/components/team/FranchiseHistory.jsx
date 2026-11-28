@@ -1,3 +1,4 @@
+import useTooltipTrigger from '../../utils/useTooltipTrigger'
 import { FRANCHISE_NOTE } from '../../utils/teamProfileCopy'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ReferenceDot, ResponsiveContainer } from 'recharts'
 import InfoTip from '../InfoTip'
@@ -35,6 +36,7 @@ function PointTip({ active, payload }) {
 }
 
 export default function FranchiseHistory({ points, seasons, allTime, spec, loading }) {
+  const tooltipTrigger = useTooltipTrigger()
   if (loading || (!points.length && !seasons.length)) {
     return (
       <Section id="franchise" kicker="Every season" title="Franchise History">{loading ? <Loading /> : <Empty>No history yet.</Empty>}</Section>
@@ -69,7 +71,7 @@ export default function FranchiseHistory({ points, seasons, allTime, spec, loadi
                 <YAxis domain={[lo, hi]} ticks={yTicks} allowDecimals={false} tick={{ fill: 'rgb(var(--muted))', fontSize: 11 }} stroke="rgb(var(--line))" />
                 <ReferenceLine y={BASE} stroke="rgb(var(--rule))" strokeOpacity={0.6} label={{ value: '1500 avg', position: 'right', fill: 'rgb(var(--muted))', fontSize: 10 }} />
                 {starts.slice(1).map(s => <ReferenceLine key={s.key} x={s.key} stroke="rgb(var(--muted))" strokeDasharray="3 3" />)}
-                <Tooltip content={<PointTip />} />
+                <Tooltip trigger={tooltipTrigger} content={<PointTip />} />
                 <Line type="monotone" dataKey="endElo" stroke="var(--team-c)" strokeWidth={2.5} dot={false} isAnimationActive={false} />
                 {peaks && <ReferenceDot x={peaks.peak.key} y={peaks.peak.endElo} r={4} fill="rgb(var(--good))" stroke="rgb(var(--bg))" label={{ value: `Peak ${peaks.peak.endElo.toFixed(0)}`, position: 'top', fill: 'rgb(var(--ink))', fontSize: 11, fontWeight: 600 }} />}
                 {peaks && peaks.trough.key !== peaks.peak.key && <ReferenceDot x={peaks.trough.key} y={peaks.trough.endElo} r={4} fill="rgb(var(--bad))" stroke="rgb(var(--bg))" label={{ value: `Low ${peaks.trough.endElo.toFixed(0)}`, position: peaks.trough.endElo - lo < (hi - lo) * 0.15 ? 'right' : 'bottom', fill: 'rgb(var(--ink))', fontSize: 11, fontWeight: 600 }} />}

@@ -1,3 +1,4 @@
+import useTooltipTrigger from '../../utils/useTooltipTrigger'
 import { TRUTH_EXPLANATION } from '../../utils/teamProfileCopy'
 import { ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import InfoTip from '../InfoTip'
@@ -20,6 +21,7 @@ function ArcTip({ active, payload }) {
 }
 
 function CumulativeChart({ games }) {
+  const tooltipTrigger = useTooltipTrigger()
   const last = games[games.length - 1]
   const gap = last.cumWins - last.cumExpected
   return (
@@ -36,7 +38,7 @@ function CumulativeChart({ games }) {
             <CartesianGrid strokeDasharray="2 4" stroke="rgb(var(--line))" />
             <XAxis dataKey="week" tickFormatter={shortWeekName} tick={{ fill: 'rgb(var(--muted))', fontSize: 11 }} stroke="rgb(var(--line))" />
             <YAxis allowDecimals={false} tick={{ fill: 'rgb(var(--muted))', fontSize: 11 }} stroke="rgb(var(--line))" />
-            <Tooltip content={<ArcTip />} />
+            <Tooltip trigger={tooltipTrigger} content={<ArcTip />} />
             <Area type="linear" dataKey={g => [g.cumExpected, g.cumWins]} stroke="none" fill={gap >= 0 ? 'rgb(var(--good))' : 'rgb(var(--bad))'} fillOpacity={0.15} isAnimationActive={false} />
             <Line type="linear" dataKey="cumExpected" stroke="rgb(var(--accent))" strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
             <Line type="linear" dataKey="cumWins" stroke="rgb(var(--ink))" strokeWidth={2.5} dot={{ r: 2.5, fill: 'rgb(var(--ink))' }} isAnimationActive={false} />

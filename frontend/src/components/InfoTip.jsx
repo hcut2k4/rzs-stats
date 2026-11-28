@@ -1,5 +1,5 @@
-import { Children, isValidElement, useEffect, useId, useState } from 'react'
-import { autoUpdate, flip, FloatingPortal, offset, safePolygon, shift, useClick, useDismiss, useFloating, useFocus, useHover, useInteractions } from '@floating-ui/react'
+import { Children, isValidElement, useCallback, useEffect, useId, useState } from 'react'
+import { autoUpdate, flip, hide, FloatingPortal, offset, safePolygon, shift, useClick, useDismiss, useFloating, useFocus, useHover, useInteractions } from '@floating-ui/react'
 
 let activeTip
 
@@ -8,24 +8,27 @@ const childText = children => Children.toArray(children).map(child => isValidEle
 export function useTip(text, { hoverOnly = false, descriptionInPlace = false } = {}) {
   const [open, setOpen] = useState(false)
   const id = useId()
-  const close = () => setOpen(false)
+  const onOpenChange = useCallback(next => {
+    if (next) {
+      activeTip?.close()
+      activeTip = { id, close: () => onOpenChange(false) }
+    } else if (activeTip?.id === id) activeTip = undefined
+    setOpen(next)
+  }, [id])
   const floating = useFloating({
     open,
-    onOpenChange(next) {
-      if (next) {
-        activeTip?.close()
-        activeTip = { id, close }
-      } else if (activeTip?.id === id) activeTip = undefined
-      setOpen(next)
-    },
-    middleware: [offset(6), flip(), shift({ padding: 8 })],
+    onOpenChange,
+    middleware: [offset(6), flip(), shift({ padding: 8 }), hide()],
     whileElementsMounted: autoUpdate,
   })
+  useEffect(() => {
+    if (open && floating.isPositioned && floating.middlewareData.hide?.referenceHidden) onOpenChange(false)
+  }, [open, floating.isPositioned, floating.middlewareData.hide?.referenceHidden, onOpenChange])
   useEffect(() => () => { if (activeTip?.id === id) activeTip = undefined }, [id])
   const hover = useHover(floating.context, { mouseOnly: true, move: false, delay: { open: 150 }, handleClose: safePolygon() })
   const click = useClick(floating.context, { enabled: !hoverOnly, ignoreMouse: true })
   const focus = useFocus(floating.context, { visibleOnly: true })
-  const dismiss = useDismiss(floating.context, { ancestorScroll: true })
+  const dismiss = useDismiss(floating.context)
   const interactions = useInteractions([hover, click, focus, dismiss])
   return {
     setReference: floating.refs.setReference,

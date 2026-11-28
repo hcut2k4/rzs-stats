@@ -82,7 +82,7 @@ test('sort, Guide parity, presets and form labels', async ({ page }) => {
   await expect(page.locator('#qb-window')).toBeFocused()
 })
 
-test('edge tips fit, dismiss, close on scroll and have separate touch targets', async ({ page, isMobile }) => {
+test('edge tips fit, dismiss, close when scrolled out of view and have separate touch targets', async ({ page, isMobile }) => {
   await page.goto('/playoffs?tab=probability')
   await settled(page)
   const triggers = page.locator('.info-tip')
@@ -100,12 +100,18 @@ test('edge tips fit, dismiss, close on scroll and have separate touch targets', 
     await page.locator('h1').click()
     await expect(tip).toHaveCount(0)
   }
-  const bar = page.getByRole('button', { name: 'Seed distribution details' }).first()
-  await bar.scrollIntoViewIfNeeded()
+  const bar = page.getByRole('button', { name: 'Seed distribution details' }).last()
+  await bar.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'center' }))
   if (isMobile) await bar.tap()
   else await bar.hover()
   await expect(page.locator('[data-tip-panel]')).toBeVisible()
-  await bar.evaluate(node => node.closest('.overflow-x-auto').dispatchEvent(new Event('scroll')))
+  await page.evaluate(() => window.scrollBy(0, 5))
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await expect(page.locator('[data-tip-panel]')).toBeVisible()
+  await bar.evaluate(node => {
+    node.closest('.overflow-x-auto').scrollTo({ left: 0 })
+    window.scrollBy(0, -document.documentElement.scrollHeight)
+  })
   await expect(page.locator('[data-tip-panel]')).toHaveCount(0)
   const overlaps = await page.locator('tbody tr').evaluateAll(rows => rows.flatMap(row => {
     const boxes = [...row.querySelectorAll('a, button, [role="button"]')].map(n => n.getBoundingClientRect()).filter(b => b.width && b.height)

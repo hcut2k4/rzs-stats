@@ -7,6 +7,15 @@ import ExportMenu from '../components/ExportMenu'
 
 const panel = () => document.querySelector('[data-tip-panel]')
 
+beforeEach(() => {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+    return this === document.documentElement ? new DOMRect(0, 0, 1024, 768) : new DOMRect(100, 100, 120, 24)
+  })
+  vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1024)
+  vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(768)
+})
+afterEach(() => vi.restoreAllMocks())
+
 it('toggles on touch taps without opening on touch hover', async () => {
   const user = userEvent.setup()
   render(<InfoTip text="Definition">Metric</InfoTip>)
@@ -128,4 +137,15 @@ it('keeps the Guide open when the window scrolls after opening', async () => {
   fireEvent.scroll(window)
   await act(async () => {})
   expect(screen.getByRole('dialog')).toBeVisible()
+})
+
+it('keeps a touch tip open after a scroll event while its anchor remains visible', async () => {
+  const user = userEvent.setup()
+  render(<InfoTip text="Definition">Metric</InfoTip>)
+  const trigger = screen.getByRole('button', { name: 'Metric' })
+  await user.pointer([{ target: trigger, keys: '[TouchA>]' }, { keys: '[/TouchA]' }])
+  await waitFor(() => expect(panel()).toBeInTheDocument())
+  fireEvent.scroll(window)
+  await act(async () => {})
+  expect(panel()).toBeInTheDocument()
 })

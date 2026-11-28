@@ -1,3 +1,4 @@
+import useTooltipTrigger from '../utils/useTooltipTrigger'
 import { SortTh } from '../components/SortTh'
 import { useState, useEffect } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip, ResponsiveContainer } from 'recharts'
@@ -303,6 +304,7 @@ export function RankTooltip({ active, payload, label, named, focus }) {
 }
 
 function Movement({ data, loading, params }) {
+  const tooltipTrigger = useTooltipTrigger()
   const [focus, setFocus] = useState(new Set())
   const [hover, setHover] = useState(null)
   if (loading) return <div className="text-muted">Loading…</div>
@@ -421,7 +423,7 @@ function Movement({ data, loading, params }) {
                      interval="preserveStartEnd" minTickGap={16} />
               <YAxis reversed domain={[1, maxRank]} allowDecimals={false} width={32}
                      tick={{ fill: 'rgb(var(--muted))', fontSize: 12 }} stroke="rgb(var(--line))" />
-              <RTooltip content={<RankTooltip named={named} focus={focus} />} />
+              <RTooltip trigger={tooltipTrigger} content={<RankTooltip named={named} focus={focus} />} />
               {named.map((s, i) => (
                 <Line
                   key={s.rosterId}

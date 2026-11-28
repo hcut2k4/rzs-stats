@@ -1,3 +1,4 @@
+import useTooltipTrigger from '../utils/useTooltipTrigger'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceArea, ReferenceLine, ResponsiveContainer } from 'recharts'
@@ -97,6 +98,7 @@ const LogoDot = ({ cx, cy, payload, logoSize }) => (
 )
 
 function TiersChart({ rows, name, qualifier }) {
+  const tooltipTrigger = useTooltipTrigger()
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState(null)
   const timer = useRef()
@@ -149,7 +151,7 @@ function TiersChart({ rows, name, qualifier }) {
               <ReferenceArea x1={league} x2={xScale.domain[1]} y1={league} y2={yScale.domain[1]} fill="none" stroke="none" label={<QuadrantLabel lines={['Good offense', 'Bad defense']} right bottom />} />
               <ReferenceLine x={league} stroke="rgb(var(--muted))" strokeDasharray="4 4" />
               <ReferenceLine y={league} stroke="rgb(var(--muted))" strokeDasharray="4 4" />
-              <Tooltip content={<ChartTip />} cursor={false} />
+              <Tooltip trigger={tooltipTrigger} content={<ChartTip />} cursor={false} />
               <Scatter data={points} shape={<LogoDot logoSize={logoSize} />} isAnimationActive={false} />
             </ScatterChart>
           </ResponsiveContainer>

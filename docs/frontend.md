@@ -122,3 +122,5 @@ The Guide resolves `spec.guide ?? spec.cols` on each render, grouped by `group`,
 Use `InfoTip` for supplemental notes on labels, values and badges. It supports mouse hover, touch tap and keyboard focus / Enter / Space, with one open tip at a time. Descriptions remain available to assistive technology while closed. Give non-text children a `label`. Never put an interactive tip inside a link, button or label, or wrap an existing semantic role: use `useTip` on the existing control or a sibling overlay, as for Fingerprint meters. Instructions and information required to read a page belong in visible caption text; remove redundant notes.
 
 Informational native `title` attributes are prohibited. Label-only titles are allowed on ThemeToggle, TeamLogo links, NeonSportz links, chart copy buttons and ExportMenu export buttons; provide an accessible name as well. Keep Recharts tooltips and check their touch behavior in the browser suite.
+
+Charts use click-triggered tooltips on coarse pointers and hover on fine pointers; supplemental tips close when their anchor is scrolled out of view, while small scroll nudges keep them open.
