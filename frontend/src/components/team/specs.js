@@ -22,7 +22,7 @@ export const fingerprintSpec = (team, season, groups) => ({
   qualifier: `${seasonLabel(season)}. ${FINGERPRINT_SUMMARY}`,
   description: FINGERPRINT_SUMMARY,
   notes: ['Percentile is the share of other teams this one beats, with ties counting half. Rank uses competition ranking, so tied teams share a place.', 'Missing values are empty and are left out of percentiles.'],
-  context: [{ kind: 'summary', text: FINGERPRINT_SUMMARY }, { kind: 'legend', items: [{ label: 'Poor' }, { label: 'Great' }] }, { kind: 'footnote', text: FINGERPRINT_FOOTER }],
+  context: [{ kind: 'summary', text: FINGERPRINT_SUMMARY }, { kind: 'legend', imageHidden: true, items: [{ label: 'Poor' }, { label: 'Great' }] }, { kind: 'footnote', text: FINGERPRINT_FOOTER }],
   image: fingerprintImage(groups),
   rows: groups.flatMap(g => g.rows.map(r => ({ ...r, group: g.title }))),
   cols: [
@@ -44,7 +44,7 @@ export const truthSpec = (team, season, lanes, arc = []) => ({
   notes: [TRUTH_EXPLANATION],
   guide: [{ label: 'Measure', desc: 'Actual wins, PyPAT expected wins, or Elo expected wins.' }, { label: 'Wins', desc: 'Wins, one decimal for expectations.' }, { label: 'Definition', desc: 'How the figure is computed.' }],
   image: truthImage(lanes, team.gamesPlayed, arc),
-  context: [{ kind: 'summary', text: truthSummary(team.displayName, lanes) }, { kind: 'footnote', text: TRUTH_EXPLANATION }, ...(arc.length > 1 ? [{ kind: 'legend', text: 'Week by week', items: [{ label: 'Actual wins', line: 'solid' }, { label: 'Elo expected wins', line: 'dashed' }] }, { kind: 'summary', text: `${arc.at(-1).cumWins - arc.at(-1).cumExpected >= 0 ? 'Ahead of' : 'Behind'} Elo by ${Math.abs(arc.at(-1).cumWins - arc.at(-1).cumExpected).toFixed(1)}` }] : [])],
+  context: [{ kind: 'summary', text: truthSummary(team.displayName, lanes) }, { kind: 'footnote', text: TRUTH_EXPLANATION }, ...(arc.length > 1 ? [{ kind: 'legend', imageHidden: true, text: 'Week by week', items: [{ label: 'Actual wins', line: 'solid' }, { label: 'Elo expected wins', line: 'dashed' }] }, { kind: 'summary', imageHidden: true, text: `${arc.at(-1).cumWins - arc.at(-1).cumExpected >= 0 ? 'Ahead of' : 'Behind'} Elo by ${Math.abs(arc.at(-1).cumWins - arc.at(-1).cumExpected).toFixed(1)}` }] : [])],
   rows: [...lanes, ...(arc.length > 1 ? arc.map(g => ({ ...g, label: weekName(g.week) })) : [])],
   cols: [
     { label: 'Measure', desc: 'Actual wins, PyPAT expected wins, or Elo expected wins.', text: r => r.label },
@@ -61,7 +61,7 @@ export const arcSpec = (team, season, games, inProgress = false) => {
     name: `${team.displayName} Game Log`,
     qualifier: `${seasonLabel(season)}. ${arcSummary(team.displayName, games, inProgress)}`,
     description: arcSummary(team.displayName, games, inProgress),
-    context: [{ kind: 'summary', text: arcSummary(team.displayName, games, inProgress) }, { kind: 'legend', text: 'Elo through the season' }, ...(games.length ? [{ kind: 'footnote', text: trajectoryCopy(games.at(-1).postElo == null || games[0].preElo == null ? null : games.at(-1).postElo - games[0].preElo) }] : [])],
+    context: [{ kind: 'summary', text: arcSummary(team.displayName, games, inProgress) }, { kind: 'legend', imageHidden: true, text: 'Elo through the season' }, ...(games.length ? [{ kind: 'footnote', text: trajectoryCopy(games.at(-1).postElo == null || games[0].preElo == null ? null : games.at(-1).postElo - games[0].preElo) }] : [])],
     image: arcImage(team, games),
     rows: games,
     cols: [
@@ -90,7 +90,7 @@ export const roadSpec = (team, season, road, sosLeft = {}) => {
     qualifier: `${seasonLabel(season)} · ${count(road.length, 'game')} left. ${roadSummary(team, road)}`,
     description: roadSummary(team, road),
     notes: [roadFooter(team.displayName), ...tiles.map(t => `${t.label}: ${t.value ?? '—'}${t.note ? ` · ${t.note}` : ''}${t.source ? ` · Uses ${t.source}.` : ''}`)],
-    context: [{ kind: 'summary', text: roadSummary(team, road) }, ...tiles.map(t => ({ kind: 'summary', text: `${t.label}: ${t.value ?? '—'}${t.note ? ` · ${t.note}` : ''}` })), { kind: 'footnote', text: roadFooter(team.displayName) }],
+    context: [{ kind: 'summary', text: roadSummary(team, road) }, ...tiles.map(t => ({ kind: 'summary', imageHidden: true, text: `${t.label}: ${t.value ?? '—'}${t.note ? ` · ${t.note}` : ''}` })), { kind: 'footnote', text: roadFooter(team.displayName) }],
     tiles,
     rows: road,
     cols: [
@@ -129,7 +129,7 @@ export const franchiseSpec = (team, rows, points = [], summary = '') => {
     name: `${team.displayName} Franchise History`,
     qualifier: `Every season · newest first. ${summary}`,
     description: summary,
-    context: [{ kind: 'summary', text: summary }, { kind: 'footnote', text: FRANCHISE_NOTE }, ...(peaks ? [{ kind: 'summary', text: `Peak ${peaks.peak.endElo.toFixed(0)} · Low ${peaks.trough.endElo.toFixed(0)} · 1500 avg` }] : [])],
+    context: [{ kind: 'summary', text: summary }, { kind: 'footnote', text: FRANCHISE_NOTE }, ...(peaks ? [{ kind: 'summary', imageHidden: true, text: `Peak ${peaks.peak.endElo.toFixed(0)} · Low ${peaks.trough.endElo.toFixed(0)} · 1500 avg` }] : [])],
     rows,
     guide: [['season', 'Season'], ['record', 'W-L'], ['pypat', 'PyPAT'], ['luck', 'Luck'], ['finalElo', 'Elo'], ['playoffs', 'Playoffs']].map(([key, label]) => ({ label, desc: HISTORY_TIPS[key] })),
     cols: [
@@ -195,7 +195,7 @@ export const headerSpec = (team, season, kpis) => {
     name: `${team.displayName} Profile`,
     qualifier: `${seasonLabel(season)}`,
     rows: kpis,
-    context: kpis.map(r => ({ kind: 'summary', text: `${r.label}: ${r.value ?? '—'}${r.rank ? ` · ${ordinal(r.rank.rank)}${r.rankWord ?? ''} of ${r.rank.of}` : ''}${r.note ? ` · ${r.note}` : ''}${r.delta ? ` · ${r.delta.minor ? '' : r.delta.up ? '▲ ' : '▼ '}${r.delta.text}` : ''}` })),
+    context: kpis.map(r => ({ kind: 'summary', imageHidden: true, text: `${r.label}: ${r.value ?? '—'}${r.rank ? ` · ${ordinal(r.rank.rank)}${r.rankWord ?? ''} of ${r.rank.of}` : ''}${r.note ? ` · ${r.note}` : ''}${r.delta ? ` · ${r.delta.minor ? '' : r.delta.up ? '▲ ' : '▼ '}${r.delta.text}` : ''}` })),
     cols: [
       { label: 'Label', desc: 'Headline statistic.', text: r => r.label },
       { label: 'Value', desc: 'Displayed statistic.', text: r => r.value === '—' ? '' : r.value ?? '', value: r => 'rawValue' in r ? r.rawValue : (r.value === '—' ? null : r.label === 'Record' ? null : Number(String(r.value).replace('%', '')) / (String(r.value).endsWith('%') ? 100 : 1)), keepText: true, z: r => String(r.value).endsWith('%') ? '0.0%' : r.label === 'Record' ? null : '0.00' },

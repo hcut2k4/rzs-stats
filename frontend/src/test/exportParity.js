@@ -1,5 +1,5 @@
 import { toRows, csvText, aiText, buildWorkbook, contextRows, numberFormat } from '../utils/exportTable'
-import { layoutTable, layoutContext } from '../utils/tableImage'
+import { layoutTable, layoutContext, imageContext } from '../utils/tableImage'
 import { CLINCH_PATHS } from '../utils/clinchMarks'
 
 export function recordingCanvas() {
@@ -187,7 +187,7 @@ export function expectExportParity({ surface, container, spec, scope = container
       if (spec.image) {
         const width = spec.image.width ?? 900
         const panel = await spec.image.draw(ctx, width)
-        const context = layoutContext(ctx, spec.context, width)
+        const context = layoutContext(ctx, imageContext(spec), width)
         context.above.draw(ctx)
         await panel.draw(ctx)
         context.below.draw(ctx)
@@ -195,7 +195,7 @@ export function expectExportParity({ surface, container, spec, scope = container
         const table = await layoutTable(spec.imageSpec ?? spec, ctx)
         table.draw(ctx)
       }
-      const drawn = ctx.log.filter(call => call.type === 'text').map(call => call.text)
+      const drawn = [spec.qualifier, ...ctx.log.filter(call => call.type === 'text').map(call => call.text)].filter(Boolean)
       const markTexts = spec.rows.flatMap((row, i) => spec.cols.flatMap(col => (col.badges?.(row, i) ?? []).filter(badge => badge.kind === 'mark' && CLINCH_PATHS[badge.goal][badge.state].every(path => ctx.log.some(call => call.type === 'mark' && call.path === path.d))).map(badge => badge.text)))
       const aliases = new Map([...root.querySelectorAll('[data-export-display]')].map(node => [normalize(node.textContent), node.dataset.exportDisplay]))
       const missing = [...allTokens, ...blocks].filter(token => !drawn.some(value => matches(token, value) || (aliases.has(token) && matches(aliases.get(token), value))) && !hasWord(normalize(drawn.join(' ')), token) && !(aliases.has(token) && hasWord(normalize(drawn.join(' ')), aliases.get(token))) && !markTexts.includes(token))

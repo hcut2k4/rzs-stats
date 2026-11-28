@@ -53,7 +53,7 @@ export default function WeeklyTab({ season }) {
     qualifier: `${seasonLabel(dataSeason)} · cumulative PyPAT by week`,
     description: 'One row per team in chart legend order, with cumulative PyPAT at each week.',
     rows: allTeams,
-    context: [{ kind: 'summary', text: WEEKLY_NOTE }, { kind: 'legend', items: allTeams.map((t, i) => ({ label: t.abbr ?? t.name, swatch: chartSeries[i].color, chip: true, bold: focus.has(t.name) })) }],
+    context: [{ kind: 'legend', items: allTeams.map((t, i) => ({ label: t.abbr ?? t.name, swatch: chartSeries[i].color, chip: true, bold: focus.has(t.name) })) }],
     image: { draw: (ctx, width) => lineChartPanel(ctx, width, { series: chartSeries, xLabels: chartData.map(p => p.week), yDomain: [0, 1], yTicks: [0, .25, .5, .75, 1], yFormat: v => v.toFixed(2) }) },
     cols: [
       { label: 'Team', desc: 'Team name.', text: team => team.name, align: 'left' },

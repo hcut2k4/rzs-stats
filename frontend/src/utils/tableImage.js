@@ -158,6 +158,8 @@ export function layoutContext(ctx, blocks = [], width) {
   return { above: layout([...blocks.filter(block => block.kind === 'summary'), ...blocks.filter(block => block.kind === 'legend')]), below: layout(blocks.filter(block => block.kind === 'footnote')) }
 }
 
+export const imageContext = spec => (spec.context ?? []).filter(block => !block.imageHidden && !(block.kind === 'summary' && block.text && spec.qualifier?.includes(block.text)))
+
 export async function layoutTable(spec, ctx) {
   spec = { ...spec, cols: spec.cols.filter(col => !col.imageHidden).map(col => ({ ...col, ...col.image })) }
   const text = (col, row, i) => {
@@ -194,7 +196,7 @@ export async function layoutTable(spec, ctx) {
   width = Math.max(width, groupX)
   const grouped = spec.cols.some(col => col.group)
   ctx.font = '12px sans-serif'
-  const context = layoutContext(ctx, spec.context, width)
+  const context = layoutContext(ctx, imageContext(spec), width)
   const legendTop = spec.tiles?.length ? 82 : 0
   const groupY = legendTop + context.above.height
   const headerY = groupY + (grouped ? 26 : 0)
@@ -398,7 +400,7 @@ export async function drawPanel(spec) {
   if (!ctx) return null
   const panel = await spec.image.draw(ctx, spec.image.width ?? 900)
   const width = Math.max(spec.image.width ?? 900, Math.ceil(panel.width ?? 0))
-  const context = layoutContext(ctx, spec.context, width)
+  const context = layoutContext(ctx, imageContext(spec), width)
   const frame = imageFrame({ ...spec, context: undefined }, width, panel.height + context.above.height + context.below.height, canvas)
   if (!frame) return null
   ctx.save()

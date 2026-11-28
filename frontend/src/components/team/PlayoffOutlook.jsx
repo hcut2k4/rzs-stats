@@ -62,11 +62,11 @@ export default function PlayoffOutlook({ teamId, team, season, nextWeek }) {
   }, { index: 1, change: points[1].p - points[0].p })
   const jumpText = jump ? `Biggest weekly jump: ${jump.change >= 0 ? '+' : ''}${Math.round(jump.change * 100)} pp · ${snapshotLabel(points[jump.index].week)}` : ''
   const statusText = status ? `${finished ? 'Final seed: ' : 'If the season ended today: '}${status}` : ''
-  spec.context = [{ kind: 'summary', text: story }, { kind: 'summary', text: statusText },
-    ...(finished || championship.data?.preplayoff ? [{ kind: 'footnote', text: 'Pre-playoff projection (end of regular season)' }] : []),
-    { kind: 'legend', text: 'Division winners 1 2 3 4 · Wild cards 5 6 7' },
-    ...(jump ? [{ kind: 'summary', text: jumpText }] : []),
-    ...(next ? [{ kind: 'summary', text: `Next game · ${weekName(week)}` }, { kind: 'summary', text: `${next.side === 'home' ? 'vs' : '@'} ${opp.displayName}` }, { kind: 'summary', text: `${ordinal(rank)} biggest game this week` }] : []),
+  spec.context = [{ kind: 'summary', imageHidden: true, text: story }, { kind: 'summary', imageHidden: true, text: statusText },
+    ...(finished || championship.data?.preplayoff ? [{ kind: 'footnote', imageHidden: true, text: 'Pre-playoff projection (end of regular season)' }] : []),
+    { kind: 'legend', imageHidden: true, text: 'Division winners 1 2 3 4 · Wild cards 5 6 7' },
+    ...(jump ? [{ kind: 'summary', imageHidden: true, text: jumpText }] : []),
+    ...(next ? [{ kind: 'summary', imageHidden: true, text: `Next game · ${weekName(week)}` }, { kind: 'summary', imageHidden: true, text: `${next.side === 'home' ? 'vs' : '@'} ${opp.displayName}` }, { kind: 'summary', imageHidden: true, text: `${ordinal(rank)} biggest game this week` }] : []),
   ]
   const teamLevel = col => ({ ...col, text: (r, i) => i === 0 ? col.text(r, i) : '', ...(col.value ? { value: (r, i) => i === 0 ? col.value(r, i) : null } : {}) })
   spec.cols = [

@@ -380,7 +380,6 @@ function Movement({ data, loading, params }) {
 
   historySpec.context = [
     { kind: 'footnote', text: basis === 'alltime' ? QB_CAREER_HISTORY_NOTE : QB_SEASON_HISTORY_NOTE },
-    { kind: 'summary', text: QB_HISTORY_FOCUS_NOTE },
     { kind: 'legend', items: named.map((s, i) => ({ label: s.label, swatch: COLORS[i % COLORS.length], chip: true, bold: focus.has(s.rosterId) })) },
   ]
   historySpec.image = { draw: (ctx, width) => lineChartPanel(ctx, width, {

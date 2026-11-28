@@ -22,7 +22,10 @@ import { lineChartPanel } from '../utils/chartImage'
 import { COLORS } from '../utils/chartColors'
 import { seasonLabel, seasonNumber } from '../utils/seasons'
 
-export const ELO_HISTORY_NOTE = "Each line is one team's Elo after every week. Tap or click teams to highlight them. The rest fade back. Dotted lines mark season starts, when ratings are pulled toward the league average of 1500."
+const ELO_LINES = "Each line is one team's Elo after every week."
+const ELO_SEASON_STARTS = 'Dotted lines mark season starts, when ratings are pulled toward the league average of 1500.'
+export const ELO_HISTORY_NOTE = `${ELO_LINES} Tap or click teams to highlight them. The rest fade back. ${ELO_SEASON_STARTS}`
+export const ELO_HISTORY_EXPORT_NOTE = `${ELO_LINES} ${ELO_SEASON_STARTS}`
 
 const BASE = 1500
 const ELO_NOTES = ['Every team starts at 1500, the league average, and is pulled part of the way back toward it between seasons and when it changes owners mid-season. Includes playoffs. Change is since the previous week.']
@@ -209,7 +212,7 @@ function HistoryTab({ history, teams, params }) {
     description: 'One row per chart team, with end-of-week Elo at every season and week point. Highlighting teams only changes chart emphasis.',
     notes: [...ELO_NOTES, 'Dotted lines mark season starts, when ratings are pulled toward the league average of 1500.'],
     rows: teams,
-    context: [{ kind: 'summary', text: ELO_HISTORY_NOTE }, { kind: 'legend', items: teams.map((t, i) => ({ label: t.abbrName, swatch: COLORS[i % COLORS.length], chip: true, bold: focus.has(t.teamId) })) }],
+    context: [{ kind: 'summary', text: ELO_HISTORY_EXPORT_NOTE }, { kind: 'legend', items: teams.map((t, i) => ({ label: t.abbrName, swatch: COLORS[i % COLORS.length], chip: true, bold: focus.has(t.teamId) })) }],
     image: { draw: (ctx, width) => lineChartPanel(ctx, width, {
       series: teams.map((t, i) => ({ name: t.displayName, color: COLORS[i % COLORS.length], points: data.map(p => p[t.teamId]), curve: 'monotone', width: emphasised(t.teamId) ? 3 : 1.5, alpha: anyEmphasis && !emphasised(t.teamId) ? .12 : 1 })),
       xLabels: data.map(p => seasonOf(p.key)), xTicks: ticks.map(key => data.findIndex(p => p.key === key)), yDomain,
