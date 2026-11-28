@@ -143,7 +143,8 @@ it.each([false, true])('exports What-If score badges, numeric changes and summar
     const name = [...specs.keys()].find(name => name.startsWith('What-If picks') && specFor(name).rows[0].week === week)
     const picksSpec = specFor(name)
     const details = [...document.querySelectorAll('details')].find(d => d.textContent.includes(picksSpec.rows[0].away.abbrName))
-    await expectExportParity({ surface: 'whatif-picks', container: document.body, spec: picksSpec, scope: details })
+    await expectExportParity({ surface: 'whatif-picks', container: document.body, spec: picksSpec, scope: details, rowless: 'Pick rows are button groups without table semantics; each exported game is matched against the week panel text below.' })
+    for (const game of picksSpec.rows) for (const abbr of [game.away.abbrName, game.home.abbrName]) expect(details).toHaveTextContent(abbr)
     expect(picksSpec.rows).toHaveLength(remaining.games.filter(g => g.week === week).length)
     const pick = picksSpec.cols.find(c => c.label === 'Pick')
     for (const game of picksSpec.rows) expect(pick.text(game)).toBe(picked && game.gameId === remaining.games[0].gameId ? 'home' : '')
@@ -160,7 +161,7 @@ it('exports final seed score and tiebreak chips along with their reasons', async
   await userEvent.click(screen.getByRole('button', { name: 'Final seeds' }))
   for (const conference of data.conferences) {
     const spec = specFor(`${conference.name} final seeds`)
-    await expectExportParity({ surface: 'whatif-seeds', container: document.body, spec, scope: screen.getByRole('region', { name: spec.name }) })
+    await expectExportParity({ surface: 'whatif-seeds', container: document.body, spec, scope: screen.getByRole('region', { name: spec.name }), ignore: [{ pattern: 'i', reason: 'The icon marks a tiebreak; the reason text is the Details column.' }] })
     expect(spec.cols.find(c => c.label === 'Team').weight(spec.rows[0])).toBe('bold')
     const col = spec.cols.find(c => c.label === 'Details')
     for (const row of spec.rows) {

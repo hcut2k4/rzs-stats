@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import TeamsPage from '../pages/TeamsPage'
 import SeasonHistoryTab from '../components/SeasonHistoryTab'
 import * as client from '../api/client'
-import { expectExportParity, recordingCanvas } from './exportParity'
+import { rowsScope, expectExportParity, recordingCanvas } from './exportParity'
 import { toRows } from '../utils/exportTable'
 import { layoutTable } from '../utils/tableImage'
 import { teamColor } from '../utils/teamProfile'
@@ -40,9 +40,9 @@ it.each([false, true])('preserves division order, accents and regular-season for
   expect(toRows(spec)[1]).toEqual(['AFC East', 'Buffalo Bills', '10-2-1', '0.71423', '2', 'WT'])
   expect(toRows(spec)[3].slice(3)).toEqual(['', '', ''])
   const links = [...container.querySelectorAll('li a')]
+  await expectExportParity({ surface: 'teams', container, spec, scope: rowsScope(links, text => [text.replace(/^(\d+\.\d)% PyPAT$/, '$1%').replace(/^Elo #(\d+)$/, '$1')]) })
   for (const [i, link] of links.entries()) {
     const row = spec.rows[i]
-    await expectExportParity({ surface: 'teams', container, spec, scope: link })
     expect(link.textContent).toContain(row.cityName)
     expect(link.textContent).toContain(row.displayName)
     expect(spec.rowAccent(row)).toBe(teamColor(row.primaryColor))

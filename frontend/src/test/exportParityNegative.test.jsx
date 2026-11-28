@@ -73,3 +73,14 @@ it('requires a string surface identifier', () => {
 it('rejects a numeric row whose format function returns no format', () => {
   expect(() => check({ ...spec, cols: spec.cols.map(col => col.label === 'PyPAT' ? { ...col, z: () => null } : col) })).toThrow(/numeric column value \+ z/)
 })
+
+it('rejects an export whose rows have no rendered counterpart unless the opt-out has a reason', () => {
+  const empty = document.createElement('div')
+  expect(() => expectExportParity({ surface: 'negative-fixture', container, scope: empty, spec })).toThrow(/no rendered rows/)
+  expect(() => expectExportParity({ surface: 'negative-fixture', container, scope: empty, spec, rowless: ' ' })).toThrow(/rowless requires a reason/)
+})
+
+it('rejects an export with more or fewer rows than the page renders', () => {
+  expect(() => check({ ...spec, rows: spec.rows.slice(0, -1) })).toThrow(/rendered \d+ rows but the export has/)
+  expect(() => expectExportParity({ surface: 'negative-fixture', container, scope, spec: { ...spec, rows: [...spec.rows, spec.rows[0]] }, partial: ' ' })).toThrow(/partial requires a reason/)
+})

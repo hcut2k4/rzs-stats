@@ -135,9 +135,9 @@ export const franchiseSpec = (team, rows, points = [], summary = '') => {
     cols: [
       n('Season', HISTORY_TIPS.season, s => seasonNumber(s.season)),
       { label: 'W-L', desc: HISTORY_TIPS.record, text: recordText },
-      n('W', 'Regular-season wins.', s => s.wins),
-      n('L', 'Regular-season losses.', s => s.losses),
-      n('T', 'Regular-season ties.', s => s.ties),
+      { ...n('W', 'Regular-season wins.', s => s.wins), imageHidden: true },
+      { ...n('L', 'Regular-season losses.', s => s.losses), imageHidden: true },
+      { ...n('T', 'Regular-season ties.', s => s.ties), imageHidden: true },
       { label: 'PyPAT', desc: HISTORY_TIPS.pypat, color: s => goodBadColor(s.pythagoreanPat, [0.2, 0.8, ...rows.map(r => r.pythagoreanPat)]), text: s => pct(s.pythagoreanPat), value: s => s.pythagoreanPat, z: '0.0%' },
       { label: 'Luck', desc: HISTORY_TIPS.luck, color: s => divergeColor(s.winDiff, Math.max(2, ...rows.map(r => Math.abs(r.winDiff ?? 0)))), text: s => signed1(s.winDiff), value: s => s.winDiff, z: '+0.0;-0.0;0.0' },
       { label: 'Final Elo', desc: HISTORY_TIPS.finalElo, text: s => s.finalElo?.toFixed(0), value: s => s.finalElo, z: '0' },

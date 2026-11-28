@@ -57,6 +57,30 @@ function tokens(element) {
   return [normalize(copy.textContent), ...accessible, ...badges].filter(text => text && text !== '—')
 }
 
+export function rowsScope(elements, adapt = text => [text]) {
+  const root = document.createElement('div')
+  const table = document.createElement('table')
+  const parts = node => {
+    if (node.nodeType !== 3 && node.children.length) return [...node.childNodes].flatMap(parts)
+    const display = normalize(node.textContent)
+    return adapt(display).filter(Boolean).map(text => ({ text, display }))
+  }
+  for (const element of elements) {
+    const copy = element.cloneNode(true)
+    copy.querySelectorAll('[hidden],[aria-hidden="true"],img,button,[data-export-menu]').forEach(node => node.remove())
+    const tr = document.createElement('tr')
+    for (const { text, display } of parts(copy)) {
+      const td = document.createElement('td')
+      td.textContent = text
+      if (text !== display) td.dataset.exportDisplay = display
+      tr.append(td)
+    }
+    table.append(tr)
+  }
+  root.append(table)
+  return root
+}
+
 export function semanticExportScope(source, adapt = text => [text], headers = {}) {
   const root = source.cloneNode(true)
   root.querySelectorAll('[hidden],[aria-hidden="true"],img,button,[data-export-menu]').forEach(node => node.remove())
@@ -108,8 +132,12 @@ export function semanticExportScope(source, adapt = text => [text], headers = {}
   return root
 }
 
-export function expectExportParity({ surface, container, spec, scope = container, ignore = [] }) {
+const escapeRegExp = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const hasWord = (text, token) => new RegExp(`(^|[\\s·(–])${escapeRegExp(token)}($|[\\s·),;:–])`).test(text)
+
+export function expectExportParity({ surface, container, spec, scope = container, ignore = [], rowless, partial }) {
   if (typeof surface !== 'string') throw new Error('Export parity requires a surface string')
+  for (const [name, reason] of [['rowless', rowless], ['partial', partial]]) if (reason !== undefined && !String(reason).trim()) throw new Error(`Export parity ${name} requires a reason`)
   for (const entry of ignore) if (!entry.reason?.trim()) throw new Error('Export parity ignore requires a reason')
   const ignored = text => ignore.some(({ pattern }) => typeof pattern === 'string' ? text === pattern : (pattern.lastIndex = 0, pattern.test(text)))
   const root = typeof scope === 'string' ? container.querySelector(scope) : scope
@@ -129,6 +157,8 @@ export function expectExportParity({ surface, container, spec, scope = container
     const label = node.getAttribute('aria-label')
     if (/^(Clinched|Eliminated)/.test(label) && !ignored(label) && !spec.rows.some((row, i) => spec.cols.some(col => col.badges?.(row, i).some(badge => badge.text === label)))) failures.push(`badge: ${label}`)
   }
+  if (!rowless && spec.rows.length > 0 && cells.length === 0) failures.push(`no rendered rows were found to compare with ${spec.rows.length} exported rows (scope the check to the rows, or pass rowless with a reason)`)
+  if (!partial && !rowless && cells.length > 0 && cells.length !== spec.rows.length) failures.push(`rendered ${cells.length} rows but the export has ${spec.rows.length} (pass partial with a reason when the page intentionally shows a different count)`)
   cells.forEach((row, rowIndex) => {
     const wanted = row.flatMap(tokens).filter(text => !ignored(text))
     allTokens.push(...wanted)
@@ -168,7 +198,7 @@ export function expectExportParity({ surface, container, spec, scope = container
       const drawn = ctx.log.filter(call => call.type === 'text').map(call => call.text)
       const markTexts = spec.rows.flatMap((row, i) => spec.cols.flatMap(col => (col.badges?.(row, i) ?? []).filter(badge => badge.kind === 'mark' && CLINCH_PATHS[badge.goal][badge.state].every(path => ctx.log.some(call => call.type === 'mark' && call.path === path.d))).map(badge => badge.text)))
       const aliases = new Map([...root.querySelectorAll('[data-export-display]')].map(node => [normalize(node.textContent), node.dataset.exportDisplay]))
-      const missing = [...allTokens, ...blocks].filter(token => !drawn.some(value => matches(token, value) || (aliases.has(token) && matches(aliases.get(token), value))) && !normalize(drawn.join(' ')).includes(token) && !(aliases.has(token) && normalize(drawn.join(' ')).includes(aliases.get(token))) && !markTexts.includes(token))
+      const missing = [...allTokens, ...blocks].filter(token => !drawn.some(value => matches(token, value) || (aliases.has(token) && matches(aliases.get(token), value))) && !hasWord(normalize(drawn.join(' ')), token) && !(aliases.has(token) && hasWord(normalize(drawn.join(' ')), aliases.get(token))) && !markTexts.includes(token))
       if (missing.length) throw new Error(`PNG missing tokens: ${missing.join(' | ')}`)
     } finally { if (!previous) delete globalThis.Path2D }
   })()

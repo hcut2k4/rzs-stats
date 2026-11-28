@@ -1,6 +1,6 @@
 import { getTicksOfScale } from 'recharts/es6/util/ChartUtils'
 import { formatOdds, LOSS, WIN, probShade, swingShade, swingPoints } from './playoffOdds'
-import { IMAGE, imageFrame, copyPng, layoutContext } from './tableImage'
+import { IMAGE, imageFrame, copyPng } from './tableImage'
 import { loadLogo } from './teamLogo'
 
 export async function drawChart(spec) {
@@ -166,9 +166,8 @@ export async function leveragePanel(ctx, width, rows, goal) {
   }
 }
 
-export function lineChartPanel(ctx, width, { series, xLabels, xTicks = xLabels.map((_, i) => i), yDomain, yTicks, yFormat = String, allowDecimals = true, reversed = false, height = 360, references = [], legend = [], rightInset = 30, gridDash = [2, 4], verticalGrid = true, axes = true }) {
-  const legendLayout = layoutContext(ctx, [{ kind: 'legend', items: legend }], width).above
-  const left = 55, right = width - rightInset, top = legendLayout.height + 15, bottom = top + height
+export function lineChartPanel(ctx, width, { series, xLabels, xTicks = xLabels.map((_, i) => i), yDomain, yTicks, yFormat = String, allowDecimals = true, reversed = false, height = 360, references = [], rightInset = 30, gridDash = [2, 4], verticalGrid = true, axes = true }) {
+  const left = 55, right = width - rightInset, top = 15, bottom = top + height
   const x = i => xLabels.length <= 1 ? (left + right) / 2 : left + i / (xLabels.length - 1) * (right - left)
   const ticks = yTicks ?? getTicksOfScale({ domain: () => yDomain }, { scale: 'linear', type: 'number', tickCount: 5, allowDecimals }).niceTicks
   const span = yDomain[1] - yDomain[0]
@@ -181,7 +180,6 @@ export function lineChartPanel(ctx, width, { series, xLabels, xTicks = xLabels.m
     height: bottom + 40,
     draw(ctx) {
       ctx.save()
-      legendLayout.draw(ctx)
       ctx.font = '12px sans-serif'
       ctx.fillStyle = IMAGE.muted
       ctx.lineWidth = 1

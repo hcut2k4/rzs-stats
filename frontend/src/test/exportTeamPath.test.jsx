@@ -60,17 +60,18 @@ const teamScope = container => semanticExportScope(container.querySelector('sect
   if (text.endsWith(' Elo')) return [text.replace(' Elo', '')]
   return [text]
 }, { 'Pctl · Value': ['Percentile', 'Value'] })
-async function summaryParity(container, spec, { surface }) {
+async function summaryParity(container, spec, { surface, partial, rowless }) {
   const scope = teamScope(container)
-  await expectExportParity({ surface, container, spec, scope, ignore: sectionIgnore })
+  const opts = { ...(partial ? { partial } : {}), ...(rowless ? { rowless } : {}) }
+  await expectExportParity({ surface, container, spec, scope, ignore: sectionIgnore, ...opts })
   const metric = { 'team-qbs': 'TANY/A', 'team-fingerprint': 'Value', 'team-road': 'Win probability', 'team-truth': 'Wins', 'team-arc': 'Elo Change', 'team-franchise': 'PyPAT', 'team-rivalries': 'Pts/G For–Against' }[surface]
   if (metric) {
-    for (const rows of [[], spec.rows.slice(1)]) expect(() => expectExportParity({ surface, container, spec: { ...spec, rows }, scope, ignore: sectionIgnore })).toThrow(/row/)
+    for (const rows of [[], spec.rows.slice(1)]) expect(() => expectExportParity({ surface, container, spec: { ...spec, rows }, scope, ignore: sectionIgnore, ...opts })).toThrow(/row/)
   }
-  if (metric) expect(() => expectExportParity({ surface, container, spec: { ...spec, cols: spec.cols.filter(col => col.label !== metric) }, scope, ignore: sectionIgnore })).toThrow(/row|header/)
+  if (metric) expect(() => expectExportParity({ surface, container, spec: { ...spec, cols: spec.cols.filter(col => col.label !== metric) }, scope, ignore: sectionIgnore, ...opts })).toThrow(/row|header/)
   if (spec.context?.some(block => block.kind === 'footnote')) {
     const changed = { ...spec, context: spec.context.filter(block => block.kind !== 'footnote'), notes: [] }
-    expect(() => expectExportParity({ surface, container, spec: changed, scope, ignore: sectionIgnore })).toThrow(/context/)
+    expect(() => expectExportParity({ surface, container, spec: changed, scope, ignore: sectionIgnore, ...opts })).toThrow(/context/)
   }
 }
 beforeEach(() => {
@@ -98,14 +99,15 @@ it('exports fingerprint and landscape summaries, exact footers and raw rates', a
   const groups = fingerprint(team, [team, { ...opp, gamesPlayed: 2, pointsFor: 40, pointsAgainst: 50 }], efficiency)
   const spec = specs.fingerprintSpec(team, 1, groups)
   const view = show(<Fingerprint groups={groups} spec={spec} />)
-  await summaryParity(view.container, spec, { surface: 'team-fingerprint' })
+  await summaryParity(view.container, spec, { surface: 'team-fingerprint', rowless: 'Metric rows are meter bars without table semantics; each exported metric is matched against the section text below.' })
+  for (const row of spec.rows) { expect(view.container).toHaveTextContent(row.label); expect(view.container).toHaveTextContent(row.text) }
   noteCheck(spec, FINGERPRINT_FOOTER)
   expect(textCell(spec, 1, 'Value')).toBe('2.12567')
   view.unmount()
   const landscape = specs.landscapeSpec(efficiency, 1, 1, team)
   const { container } = show(<LeagueLandscape rows={efficiency} teamId={1} season={1} team={team} />)
-  await summaryParity(container, landscape, { surface: 'team-landscape' })
-  await expectExportParity({ surface: 'team-landscape', container, spec: landscape, scope: container.querySelector('section'), ignore: [{ pattern: 'Points per drive', reason: 'Section kicker identifies navigation context.' }] })
+  await summaryParity(container, landscape, { surface: 'team-landscape', rowless: 'League landscape points are plotted in a chart; the section text below checks the readable values.' })
+  await expectExportParity({ surface: 'team-landscape', container, spec: landscape, scope: container.querySelector('section'), rowless: 'League landscape points are plotted in a chart; the summary scope above checks the readable rows.', ignore: [{ pattern: 'Points per drive', reason: 'Section kicker identifies navigation context.' }] })
   noteCheck(landscape, LANDSCAPE_FOOTER)
   expect(textCell(landscape, 0, 'Offense')).toBe('2.12567')
 })
@@ -127,13 +129,13 @@ it.each([0, 1])('exports chart series for season %s with chart captions', async 
   const lanes = [{ key: 'actual', label: 'Actual wins', value: 1, tip: 'Actual' }, { key: 'pypat', label: 'PyPAT wins', value: 1.234567, tip: 'PyPAT' }, { key: 'elo', label: 'Elo wins', value: .6913578, tip: 'Elo' }]
   const truth = specs.truthSpec(team, season, lanes, games)
   const view = show(<ScoreboardTruth lanes={lanes} games={2} arc={games} spec={truth} />)
-  await summaryParity(view.container, truth, { surface: 'team-truth' })
+  await summaryParity(view.container, truth, { surface: 'team-truth', partial: 'The export also carries the per-game series rows that the page draws as chart lines.' })
   noteCheck(truth, TRUTH_EXPLANATION)
   expect(truth.rows.slice(3).map((r, i) => [textCell(truth, i + 3, 'Cumulative wins'), textCell(truth, i + 3, 'Cumulative Elo expected wins')])).toEqual(games.map(g => [String(g.cumWins), String(g.cumExpected)]))
   view.unmount()
   const arc = specs.arcSpec(team, season, games, season === 1)
   const { container } = show(<SeasonArc games={games} spec={arc} teamHref={() => '/'} />)
-  await summaryParity(container, arc, { surface: 'team-arc' })
+  await summaryParity(container, arc, { surface: 'team-arc', partial: 'The export also carries the per-game series rows that the page draws as chart lines.' })
   expect(textCell(arc, 1, 'Postgame Elo')).toBe('1499.1234')
   expect(textCell(arc, 0, 'Upset')).toBe('Upset win')
   noteCheck(arc, 'Elo through the season')
@@ -145,7 +147,7 @@ it('exports franchise weekly Elo with season boundaries and the season table', a
   const seasons = [{ season: 1, wins: 1, losses: 1, ties: 0, pythagoreanPat: .512345, winDiff: -.02469, finalElo: 1520.4567, finalRank: 2, peakElo: 1540, playoffs: null }]
   const spec = specs.franchiseSpec(team, seasons, points, 'The Aces have played two seasons.')
   const { container } = show(<FranchiseHistory points={points} seasons={seasons} allTime={spec.description} spec={spec} />)
-  await summaryParity(container, spec, { surface: 'team-franchise' })
+  await summaryParity(container, spec, { surface: 'team-franchise', partial: 'The export also carries the weekly Elo series rows that the page draws as a chart.' })
   noteCheck(spec, FRANCHISE_NOTE)
   expect(spec.rows.slice(1).map((r, i) => textCell(spec, i + 1, 'Weekly Elo'))).toEqual(['1550.1234', '1520.4567'])
   expect(textCell(spec, 2, 'Weekly season')).toBe('104')
@@ -190,11 +192,12 @@ it.each([true, false])('exports outlook panel details and sorted data tables wit
   const { container } = show(<PlayoffOutlook teamId={1} season={2} nextWeek={16} />)
   const panel = captured[0]
   expect(panel.image).toBeTruthy()
-  await expectExportParity({ surface: 'team-outlook', container, spec: panel, scope: container.querySelector('#playoff-outlook .leading-relaxed').parentElement, ignore: [{ pattern: /^If the season ended today:/, reason: 'The structured current seed/status column carries this position.' }] })
+  await expectExportParity({ surface: 'team-outlook', container, spec: panel, scope: screen.getByText(panel.context[0].text).parentElement, rowless: 'Goal probabilities are drawn as a gauge and charts; the data tables below are checked with their own scope.', ignore: [{ pattern: /^If the season ended today:/, reason: 'The structured current seed/status column carries this position.' }] })
   expect(textCell(panel, 0, 'Clinch status')).toBe(nextGame ? 'Clinched playoffs' : '')
-  noteCheck(panel, container.querySelector('#playoff-outlook .leading-relaxed').textContent)
+  noteCheck(panel, screen.getByText(panel.context[0].text).textContent)
   expect(panel.cols.some(c => ['Story', 'Momentum'].includes(c.label))).toBe(false)
   expect(textCell(panel, 0, 'Seed 1')).toBe(String(row.seedOdds[0]))
+  for (const column of ['Seed 1', 'Out', 'Weekly jump', 'Current seed/status', 'Clinch status']) expect(textCell(panel, 1, column)).toBe('')
   expect(textCell(panel, 0, 'Out')).toBe(nextGame ? '0' : String(Number((1 - row.odds.playoffs).toPrecision(12))))
   noteCheck(panel, 'Biggest weekly jump: +40 pp · Week 17')
   const tables = container.querySelectorAll('table')

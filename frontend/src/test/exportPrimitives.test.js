@@ -23,7 +23,7 @@ it('serializes underlying numbers without display rounding and removes floating 
 it('carries context and notes in Notes and AI while leaving CSV unchanged and deduplicating AI prose', () => {
   const spec = { ...base, context: [{ kind: 'summary', text: 'Two simulations.' }, { kind: 'legend', items: [{ label: 'High' }, { label: 'Low' }] }, { kind: 'footnote', text: 'A caveat.' }], notes: ['A caveat.', 'Reading detail.'] }
   expect(csvText(spec)).toBe(csvText(base))
-  expect(XLSX.utils.sheet_to_json(buildWorkbook(spec).Sheets.Notes, { header: 1 })).toEqual([['summary', 'Two simulations.'], ['legend', 'High; Low'], ['footnote', 'A caveat.'], ['Reading notes', 'A caveat.'], ['Reading notes', 'Reading detail.']])
+  expect(XLSX.utils.sheet_to_json(buildWorkbook(spec).Sheets.Notes, { header: 1 })).toEqual([['summary', 'Two simulations.'], ['legend', 'High; Low'], ['footnote', 'A caveat.'], ['Reading notes', 'Reading detail.']])
   const ai = aiText(spec)
   for (const heading of ['Summary', 'Legend', 'Footnotes', 'Reading notes']) expect(ai).toContain(`## ${heading}`)
   expect(ai.match(/A caveat\./g)).toHaveLength(1)

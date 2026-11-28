@@ -5,7 +5,7 @@ import EloPage from '../pages/EloPage'
 import QbPage from '../pages/QbPage'
 import * as client from '../api/client'
 import { clearLoadCache } from '../utils/useLoad'
-import { expectExportParity, recordingCanvas } from './exportParity'
+import { rowsScope, expectExportParity, recordingCanvas } from './exportParity'
 import { layoutTable, IMAGE } from '../utils/tableImage'
 import { toRows } from '../utils/exportTable'
 
@@ -41,7 +41,17 @@ beforeEach(() => {
 afterEach(() => { vi.resetAllMocks(); vi.unstubAllGlobals() })
 
 // Composite screen cells and lists become semantic cells without losing their row membership.
+function commonAncestor(elements) {
+  let node = elements[0]
+  while (node && !elements.every(element => node.contains(element))) node = node.parentElement
+  return node
+}
 function semanticScope(source, listRows = []) {
+  if (listRows.length) {
+    const scope = rowsScope(listRows, text => [text.replace(/^#(?=\d)/, '')])
+    for (const paragraph of source.querySelectorAll('p')) scope.append(paragraph.cloneNode(true))
+    return scope
+  }
   const root = source.cloneNode(true)
   root.querySelectorAll('[hidden],[aria-hidden="true"],img').forEach(node => node.remove())
   const parts = node => {
@@ -56,21 +66,6 @@ function semanticScope(source, listRows = []) {
       td.textContent = text
       return td
     }))
-  }
-  if (listRows.length) {
-    const table = document.createElement('table')
-    for (const sourceRow of listRows) {
-      const tr = document.createElement('tr')
-      for (const text of parts(sourceRow.cloneNode(true))) {
-        const td = document.createElement('td')
-        td.textContent = text.replace(/^#(?=\d)/, '')
-        tr.append(td)
-      }
-      table.append(tr)
-    }
-    root.querySelectorAll('ul').forEach(node => node.remove())
-    root.querySelectorAll('.divide-y').forEach(node => node.remove())
-    root.append(table)
   }
   return root
 }
@@ -97,14 +92,14 @@ it('preserves Elo movement arrows, values, rating method and mover lists after s
   const container = await show()
   const table = container.querySelector('table')
   const section = table.parentElement.parentElement.cloneNode(true)
-  section.querySelector('.grid').remove()
+  section.querySelectorAll('ul').forEach(list => list.remove())
   const spec = await parity(container, 'Elo Ratings', section, undefined, { surface: 'elo-ratings' })
   expect(toRows(spec).slice(1).map(row => row.at(-1))).toEqual(['▲ 3', '▼ 2', '–', '–'])
   const log = await draw(spec)
   expect(log).toEqual(expect.arrayContaining([expect.objectContaining({ text: '▲ 3', color: IMAGE.good }), expect.objectContaining({ text: '▼ 2', color: IMAGE.bad })]))
   expect(spec.cols.find(c => c.label === 'Change').tone(teams[1])).toBe('bad')
-  const movers = container.querySelector('.grid')
-  await parity(container, 'Elo Movers', movers, [...movers.querySelectorAll('li')], { surface: 'elo-movers' })
+  const items = [...container.querySelectorAll('li')]
+  await parity(container, 'Elo Movers', commonAncestor(items), items, { surface: 'elo-movers' })
   fireEvent.click(screen.getByRole('columnheader', { name: 'Change' }))
   await parity(container, 'Elo Ratings', table.parentElement, undefined, { surface: 'elo-ratings' })
 })
@@ -161,14 +156,14 @@ it('preserves QB movement arrow badges, ranks and values for each comparison bas
   const container = await show('qb')
   fireEvent.click(screen.getByRole('tab', { name: 'Movement' }))
   await waitFor(() => expect(specs.has('QB Movement')).toBe(true))
-  const section = () => container.querySelector('.grid')
-  let spec = await parity(container, 'QB Movement', section(), [...section().querySelectorAll('.divide-y > div')], { surface: 'qb-movement' })
+  const moverRows = () => specs.get('QB Movement').rows.map(r => screen.getByText(r.playerName).parentElement)
+  let spec = await parity(container, 'QB Movement', commonAncestor(moverRows()), moverRows(), { surface: 'qb-movement' })
   const log = await draw(spec)
   expect(log).toEqual(expect.arrayContaining([expect.objectContaining({ text: '▲3', color: IMAGE.good }), expect.objectContaining({ text: '▼2', color: IMAGE.bad })]))
   client.getQbMovement.mockResolvedValue({ risers: [qb], fallers: [], series: [] })
   fireEvent.click(screen.getByRole('button', { name: 'All-time', exact: true }))
   await waitFor(() => expect(specs.get('QB Movement').api.params.basis).toBe('alltime'))
-  spec = await parity(container, 'QB Movement', section(), [...section().querySelectorAll('.divide-y > div')], { surface: 'qb-movement' })
+  spec = await parity(container, 'QB Movement', commonAncestor(moverRows()), moverRows(), { surface: 'qb-movement' })
   expect(spec.context[0].text).toContain('No fallers over this window')
 })
 

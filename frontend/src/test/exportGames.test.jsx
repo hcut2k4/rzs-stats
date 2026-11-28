@@ -1,4 +1,4 @@
-import { expectExportParity, recordingCanvas } from './exportParity'
+import { expectExportParity, recordingCanvas, rowsScope } from './exportParity'
 import { layoutTable, IMAGE } from '../utils/tableImage'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -54,7 +54,7 @@ describe('Games exports', () => {
   it('exports displayed order, names, scores, winner, status, simulation and nsPk recap links', async () => {
     client.getGames.mockResolvedValue([game, { ...game, gameId: 11, nsPk: null, awayScore: 20, homeScore: 3, simmed: false }])
     const spec = await showGames()
-    await expectExportParity({ surface: 'games', container: document.body, spec, scope: document.querySelector('.max-w-3xl'), ignore: [{ pattern: 'SIM', reason: 'SIM chip is exported as the Simmed Yes/No column' }] })
+    await expectExportParity({ surface: 'games', container: document.body, spec, scope: rowsScope([...document.querySelectorAll('a[href*="/leagues/RZS/games/"]')], text => text === '@' ? [] : [{ BUF: 'Bills', NE: 'Patriots' }[text] ?? text]), ignore: [{ pattern: 'SIM', reason: 'SIM chip is exported as the Simmed Yes/No column' }] })
     expect(toRows(spec)).toEqual([
       ['Away', 'Away Score', 'Home Score', 'Home', 'Winner', 'Status', 'Simmed', 'NeonSportz URL'],
       ['Bills', '7', '14', 'Patriots', 'Patriots', 'Final', 'Yes', 'https://neonsportz.com/leagues/RZS/games/900'],
@@ -174,7 +174,9 @@ describe('Home Best Games exports', () => {
 
   it('exports exactly the five displayed games, favorite probabilities and shared outlook tiers', async () => {
     const spec = await showHome()
-    await expectExportParity({ surface: 'home-games', container: document.body, spec, scope: screen.getByRole('region', { name: 'Best Games Ahead' }) })
+    const region = screen.getByRole('region', { name: 'Best Games Ahead' })
+    await expectExportParity({ surface: 'home-games', container: document.body, spec, scope: region, rowless: 'Rows are unlabeled grid rows; every exported row cell is checked against the region text below.' })
+    for (const [, away, home, favored, , outlook] of toRows(spec).slice(1)) for (const cell of [away, home, favored, outlook]) expect(region).toHaveTextContent(cell)
     expect(toRows(spec)[0]).toEqual(['Week', 'Away', 'Home', 'Favored', 'Favored Win Prob', 'Outlook'])
     expect(toRows(spec).slice(1)).toEqual([
       ['Wild Card', 'A5', 'H5', 'H5', '0.51', TIERS[0].label],

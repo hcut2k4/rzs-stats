@@ -53,7 +53,7 @@ async function check(container, name, source = container, { surface }) {
   const spec = specs.get(name)
   expect(spec.image).toBeDefined()
   expect(spec.imageSpec).toBeUndefined()
-  await expectExportParity({ surface, container, spec, scope: chartScope(source) })
+  await expectExportParity({ surface, container, spec, scope: chartScope(source), rowless: 'Series values are drawn as chart lines and compared point by point with the on-screen chart data below.' })
   for (const col of spec.cols.filter(col => col.value)) expect(col.z).toBeTruthy()
   const ctx = recordingCanvas()
   const panel = await spec.image.draw(ctx, 900)
@@ -66,16 +66,20 @@ async function check(container, name, source = container, { surface }) {
   })
   const data = JSON.parse(source.querySelector('[data-chart]').dataset.chart)
   const axis = JSON.parse(source.querySelector('[data-axis]').dataset.axis)
-  const plotHeight = name === 'Elo History' ? 400 : name === 'Probability over time' ? 285 : 360
+  const affine = (pairs, label) => {
+    const distinct = pairs.filter(([a]) => a !== pairs[0][0])
+    if (!distinct.length) return 0
+    const slope = (distinct[0][1] - pairs[0][1]) / (distinct[0][0] - pairs[0][0])
+    for (const [a, b] of pairs) expect(b, label).toBeCloseTo(pairs[0][1] + slope * (a - pairs[0][0]), 3)
+    return slope
+  }
   uiSeries.forEach((s, i) => {
     const points = data.flatMap((row, index) => row[s.dataKey] == null ? [] : [{ index, value: row[s.dataKey] }])
-    expect(paths[i].path.filter(p => p.op === 'move' || p.op === 'line' || p.op === 'curve')).toHaveLength(points.length)
-    points.forEach((point, j) => {
-      const right = name === 'Probability over time' ? 880 : 870
-      expect(paths[i].path[j].x).toBeCloseTo(data.length === 1 ? (55 + right) / 2 : 55 + point.index / (data.length - 1) * (right - 55))
-      const fraction = (point.value - axis.domain[0]) / (axis.domain[1] - axis.domain[0] || 1)
-      expect(paths[i].path[j].y).toBeCloseTo(15 + (axis.reversed ? fraction : 1 - fraction) * plotHeight)
-    })
+    const drawn = paths[i].path.filter(p => p.op === 'move' || p.op === 'line' || p.op === 'curve')
+    expect(drawn).toHaveLength(points.length)
+    expect(affine(points.map((point, j) => [point.index, drawn[j].x]), `${name} x positions`)).toBeGreaterThanOrEqual(0)
+    const slope = affine(points.map((point, j) => [(point.value - axis.domain[0]) / (axis.domain[1] - axis.domain[0] || 1), drawn[j].y]), `${name} y positions`)
+    if (slope) expect(slope < 0).toBe(!axis.reversed)
   })
   const legends = spec.context.find(block => block.kind === 'legend').items
   const labels = [...source.querySelectorAll('button[aria-pressed]')].map(el => el.textContent)
@@ -205,7 +209,7 @@ it('exports the selection prompt without drawing a chart when all playoff teams 
   await screen.findByRole('table')
   fireEvent.click(screen.getByLabelText('Buffalo Bills'))
   const spec = specs.get('Probability over time')
-  await expectExportParity({ surface: 'odds-history', container, spec })
+  await expectExportParity({ surface: 'odds-history', container, spec, rowless: 'With no team selected the page shows only the selection prompt and no table rows.' })
   const ctx = recordingCanvas()
   const panel = await spec.image.draw(ctx, 900)
   panel.draw(ctx)

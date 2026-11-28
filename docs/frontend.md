@@ -126,7 +126,7 @@ Excel runs a cell that starts with `=`, `+`, `-` or `@` as a formula, so the **d
 
 A spec may carry an `image: { width, draw }` panel for PNGs. Width defaults to 900 CSS pixels; the team header overrides it to 390. The asynchronous `draw(ctx, width)` layout returns `{ height, draw(ctx) }`; the second draw renders the content inside the shared light-theme frame. PNG routing prefers `image`, then `imageSpec`, then the table. CSV, XLSX and AI always use the original rows and columns.
 
-A spec may carry an optional `imageSpec`, used **only by the PNG button**, for data whose tidy long-form shape is too tall to draw. QB rank history is one row per player per week (over 1,000 rows all-time), so its CSV/XLSX/AI keep that shape while its image is a player-by-week grid of ranks.
+A spec may carry an optional `imageSpec`, used **only by the PNG button**, for data whose tidy long-form shape is too tall to draw. Rivalries is the current user: its CSV/XLSX/AI rows are per opponent while its image adds the record bar. Chart-backed surfaces (Elo history, Week by Week, QB rank history, Probability over time) use a `spec.image` panel that draws the chart as on screen; their CSV/XLSX/AI keep the tidy data matrix.
 
 ### The AI export
 A markdown block meant to be pasted into an AI chat: a league primer, what the table is, one definition per column, the full dataset as a fenced CSV, then the public REST API: the exact `GET` URL that produced the table, how each derived column maps to the raw API fields, a list of related endpoints, and the conventions an assistant gets wrong without being told. The base URL is `window.location.origin`, so a dev build emits `localhost`. The API is unauthenticated, so an assistant can re-fetch fresh data itself.

@@ -44,13 +44,9 @@ export default function OddsHistory({ season, currentTeams }) {
       if (!lines.length) return { height: 0, draw() {} }
       const chart = oddsHistoryPanel(ctx, width, rows, lines, weekText)
       const table = await layoutTable({ cols: spec.cols, rows: sortedRows }, ctx)
-      return { height: chart.height + 20 + table.height, draw(ctx) {
+      return { width: table.width, height: chart.height + 20 + table.height, draw(ctx) {
         chart.draw(ctx)
-        ctx.save()
-        ctx.translate(0, chart.height + 20)
-        ctx.scale(Math.min(1, width / table.width), 1)
-        table.draw(ctx)
-        ctx.restore()
+        table.draw(ctx, 0, chart.height + 20)
       } }
     } },
     api: { path: '/playoffs/odds/history', params: { season: data.season }, fields: { Week: 'snapshots[].week', Teams: `snapshots[].teams[].${goal}` }, note: `${goalLabel}; selected teams: ${lines.map(t => t.abbrName).join(', ')}. Data table sorted by ${sorter.sort.key} ${sorter.sort.asc ? 'ascending' : 'descending'}; chart remains chronological.` },

@@ -30,13 +30,14 @@ export function badgeStatusColumn({ label, desc, badges }) {
 }
 
 export function contextRows(spec) {
-  return [...(spec.context ?? []).map(block => [block.kind, [block.text, ...(block.items ?? []).map(item => item.label)].filter(Boolean).join('; ')]), ...(spec.notes ?? []).map(note => ['Reading notes', note])].filter(([, text]) => text)
+  const seen = new Set()
+  return [...(spec.context ?? []).map(block => [block.kind, [block.text, ...(block.items ?? []).map(item => item.label)].filter(Boolean).join('; ')]), ...(spec.notes ?? []).map(note => ['Reading notes', note])].filter(([, text]) => text && !seen.has(text) && seen.add(text))
 }
 
 export const numberFormat = (col, row, i) => typeof col.z === 'function' ? col.z(row, i) : col.z
 
 const numberValue = value => Number.isFinite(value) ? Number(value.toPrecision(12)) : value
-const missing = value => value == null || Number.isNaN(value)
+const missing = value => value == null || (typeof value === 'number' && !Number.isFinite(value))
 const headers = cols => cols.map(col => cols.filter(c => c.label === col.label).length > 1 ? `${col.group} ${col.label}` : col.label)
 const cellText = (col, row, i) => !col.keepText && col.value && missing(col.value(row, i)) ? '' : String(col.text(row, i))
 
@@ -64,7 +65,7 @@ export function buildWorkbook(spec) {
   const wb = XLSX.utils.book_new()
   const cleanName = name => name.replace(/[\[\]:*?/\\]/g, '').slice(0, 31)
   const name = cleanName((spec.qualifier ?? '').split(' · ')[0]) || cleanName(spec.name)
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name === 'Notes' && contextRows(spec).length ? 'Notes data' : name)
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name.toLowerCase() === 'notes' && contextRows(spec).length ? 'Notes data' : name)
   const notes = contextRows(spec)
   if (notes.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(notes), 'Notes')
   return wb

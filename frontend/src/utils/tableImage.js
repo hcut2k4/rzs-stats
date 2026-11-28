@@ -162,7 +162,7 @@ export async function layoutTable(spec, ctx) {
   spec = { ...spec, cols: spec.cols.filter(col => !col.imageHidden).map(col => ({ ...col, ...col.image })) }
   const text = (col, row, i) => {
     const value = col.value?.(row, i)
-    if (!col.keepText && col.value && (value == null || Number.isNaN(value))) return '—'
+    if (!col.keepText && col.value && (value == null || (typeof value === 'number' && !Number.isFinite(value)))) return '—'
     const result = col.text?.(row, i)
     return result == null || result === '' || /^(NaN|null|undefined)$/.test(String(result)) ? '—' : String(result)
   }
@@ -396,8 +396,8 @@ export async function drawPanel(spec) {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
-  const width = spec.image.width ?? 900
-  const panel = await spec.image.draw(ctx, width)
+  const panel = await spec.image.draw(ctx, spec.image.width ?? 900)
+  const width = Math.max(spec.image.width ?? 900, Math.ceil(panel.width ?? 0))
   const context = layoutContext(ctx, spec.context, width)
   const frame = imageFrame({ ...spec, context: undefined }, width, panel.height + context.above.height + context.below.height, canvas)
   if (!frame) return null
