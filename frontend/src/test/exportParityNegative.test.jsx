@@ -55,3 +55,12 @@ it('rejects a changed number', () => {
 it('requires a reason for an ignored token', () => {
   expect(() => expectExportParity({ container, scope, spec, ignore: [{ pattern: /anything/ }] })).toThrow(/reason/)
 })
+
+it('compares quoted footnotes to workbook cell values without JSON escaping', async () => {
+  const footnote = document.createElement('p')
+  footnote.textContent = 'Widen "Compare with" to compare further back.'
+  scope.append(footnote)
+  const quoted = { ...spec, context: [...spec.context, { kind: 'footnote', text: footnote.textContent }] }
+  await check(quoted)
+  expect(() => check(spec)).toThrow(/Compare with/)
+})
