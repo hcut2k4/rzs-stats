@@ -73,6 +73,7 @@ it('labels all seven seed colours and separates division winners from wild cards
   const bar = screen.getByRole('img', { name: /Seed 1: 10%.*Seed 7: 10%/ })
   expect(bar.style.width).toBe('140px')
   expect(screen.getByRole('button', { name: 'Seed distribution details' })).toHaveAccessibleDescription(bar.getAttribute('aria-label'))
+  expect(screen.getByRole('button', { name: 'Seed distribution details' })).toHaveClass('!border-0')
   expect(bar.children).toHaveLength(7)
   Array.from(bar.children).forEach((segment, i) => {
     expect(segment.style.width).toBe('10%')

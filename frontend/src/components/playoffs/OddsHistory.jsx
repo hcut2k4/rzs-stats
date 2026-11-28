@@ -1,4 +1,3 @@
-import useTooltipTrigger from '../../utils/useTooltipTrigger'
 import { SortTh, useSorter } from '../SortTh'
 import PlayoffError from './PlayoffError'
 import { useState } from 'react'
@@ -20,7 +19,6 @@ const DASHES = ['', '8 4', '2 4', '8 3 2 3', '12 4', '2 2 6 2']
 export const NOTE = 'Weekly snapshots saved after each sync; weeks without a snapshot are not shown'
 
 export default function OddsHistory({ season, currentTeams }) {
-  const tooltipTrigger = useTooltipTrigger()
   const sorter = useSorter({ key: 'Week', asc: true })
   const [goal, setGoal] = useState('playoffs')
   const [search, setSearch] = useState('')
@@ -73,7 +71,7 @@ export default function OddsHistory({ season, currentTeams }) {
               <CartesianGrid strokeDasharray="2 4" stroke="rgb(var(--line))" />
               <XAxis dataKey="label" stroke="rgb(var(--muted))" />
               <YAxis domain={[0, 1]} ticks={[0, .25, .5, .75, 1]} tickFormatter={p => `${Math.round(p * 100)}%`} stroke="rgb(var(--muted))" />
-              <Tooltip trigger={tooltipTrigger} content={<SeriesTooltip moreHint="Select fewer teams to see them all" formatValue={p => `${Math.round(p * 100)}%`} />} />
+              <Tooltip content={<SeriesTooltip moreHint="Select fewer teams to see them all" formatValue={p => `${Math.round(p * 100)}%`} />} />
               {lines.map(t => <Line key={t.teamId} name={t.displayName} dataKey={String(t.teamId)} type="linear" stroke={t.color} strokeDasharray={t.dash} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />)}
             </LineChart></ResponsiveContainer>
           </div>

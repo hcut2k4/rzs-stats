@@ -1,4 +1,3 @@
-import useTooltipTrigger from '../utils/useTooltipTrigger'
 import { useState, useEffect, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts'
@@ -181,7 +180,6 @@ function RatingsTab({ ratings, loading, params }) {
 }
 
 function HistoryTab({ history, teams, params }) {
-  const tooltipTrigger = useTooltipTrigger()
   const [focus, setFocus] = useState(new Set())
   const [hover, setHover] = useState(null)
 
@@ -260,7 +258,7 @@ function HistoryTab({ history, teams, params }) {
           <YAxis domain={yDomain} tickCount={(yDomain[1] - yDomain[0]) / 100 + 1} allowDecimals={false} tickFormatter={v => v.toFixed(0)} tick={{ fill: 'rgb(var(--muted))', fontSize: 12 }} stroke="rgb(var(--line))" />
           <ReferenceLine y={BASE} stroke="rgb(var(--rule))" />
           {boundaries.map(k => <ReferenceLine key={k} x={k} stroke="rgb(var(--muted))" strokeDasharray="3 3" />)}
-          <Tooltip trigger={tooltipTrigger}
+          <Tooltip
             labelFormatter={k => { const [s, w] = k.split('-').map(Number); return `${seasonLabel(s)} · ${label(w)}` }}
             content={<SeriesTooltip focus={focus} formatValue={v => v.toFixed(1)} nameFor={entry => teams.find(t => String(t.teamId) === String(entry.dataKey))?.abbrName ?? entry.dataKey} />}
           />
@@ -340,7 +338,7 @@ export function MatchupTab({ ratedTeams, config }) {
           <div className="relative"><div className="flex h-8 w-full text-sm font-bold num" role="img" aria-label="Win probability">
             <div className="flex items-center pl-2" style={{ width: pct(result.teamAWinProbability), background: 'rgb(37 99 235 / 0.55)' }}>{pct(result.teamAWinProbability)}</div>
             <div className="flex items-center justify-end pr-2 flex-1" style={{ background: 'rgb(234 88 12 / 0.55)' }}>{pct(result.teamBWinProbability)}</div>
-          </div><InfoTip label="Win probability details" text="Each team's win probability if they played today, from current Elo ratings. The two add up to 100%." className="absolute inset-0 border-0" /></div>
+          </div><InfoTip label="Win probability details" text="Each team's win probability if they played today, from current Elo ratings. The two add up to 100%." className="absolute inset-0 !border-0" /></div>
           <p className="text-xs text-muted mt-2">Each team's win probability if they played today, from current Elo ratings. The two add up to 100%.</p>
         </div>
       )}

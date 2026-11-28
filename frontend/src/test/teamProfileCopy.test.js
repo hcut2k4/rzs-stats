@@ -130,6 +130,14 @@ it('blanks unavailable header KPIs and optional notes in data exports', () => {
   expect(kpis[0].value).toBe('—')
 })
 
+it('exports header KPI values on engines without Object.hasOwn', () => {
+  const original = Object.hasOwn
+  Object.hasOwn = undefined
+  try {
+    expect(toRows(headerSpec(team, 1, [{ label: 'Elo', value: '1500', rawValue: 1500.4 }, { label: 'Zero', value: 0 }]))[1][1]).toBe('1500.4')
+  } finally { Object.hasOwn = original }
+})
+
 it('includes all Road Ahead tile values, rank and quality source in AI notes only', () => {
   const spec = roadSpec({ ...team, ties: 1 }, 1, [{ week: 0, home: true, opp: { displayName: 'Aces' }, oppElo: 1500, game: { homeWinProbability: 0.7, awayWinProbability: 0.3 }, winProb: 0.7 }], { text: '52.0%', rank: '3rd hardest of 32', source: 'current-season opponent quality' })
   const ai = aiText(spec)

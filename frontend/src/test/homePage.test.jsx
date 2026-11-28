@@ -126,6 +126,19 @@ describe('HomePage', () => {
     expect(card.parentElement.parentElement).toHaveClass('grid', 'lg:grid-cols-3')
   })
 
+  it('keeps the Best Games export menu outside the card link but inside the card grid item', async () => {
+    stubHomeData()
+
+    render(<MemoryRouter><HomePage /></MemoryRouter>)
+
+    const link = await screen.findByRole('link', { name: /Best Games Ahead/i })
+    const menu = await screen.findByRole('button', { name: 'XLSX' })
+    expect(link).not.toContainElement(menu)
+    expect(link.parentElement).toContainElement(menu)
+    expect(link.parentElement.parentElement).toHaveClass('grid', 'lg:grid-cols-3')
+    expect(link.parentElement.parentElement.children[0]).toBe(link.parentElement)
+  })
+
   it('links each preview card to its page', async () => {
     stubHomeData()
 

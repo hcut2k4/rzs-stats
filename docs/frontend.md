@@ -153,4 +153,4 @@ Use `InfoTip` for supplemental notes on labels, values and badges. It supports m
 
 Informational native `title` attributes are prohibited. Label-only titles are allowed on ThemeToggle, TeamLogo links, NeonSportz links, chart copy buttons and ExportMenu export buttons; provide an accessible name as well. Keep Recharts tooltips and check their touch behavior in the browser suite.
 
-Charts use click-triggered tooltips on coarse pointers and hover on fine pointers; supplemental tips close when their anchor is scrolled out of view, while small scroll nudges keep them open.
+Charts keep Recharts' default hover trigger on every pointer: on touch a tap shows the tooltip, a tap outside hides it and dragging scrubs. Do not set `trigger="click"`, which never closes on an outside tap. Supplemental tips close when their anchor is scrolled out of view, while small scroll nudges keep them open.
