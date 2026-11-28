@@ -12,13 +12,18 @@ import SeriesTooltip from '../components/SeriesTooltip'
 import { SortTh, useSorter } from '../components/SortTh'
 import LeanBar from '../components/LeanBar'
 import ExportMenu from '../components/ExportMenu'
+import { badgeStatusColumn } from '../utils/exportTable'
 import { divergeColor } from '../utils/heat'
 import { lean, pct0, upsetInfo, outlookText, upsetText, LEAN_HOME, LEAN_AWAY } from '../utils/eloLean'
 import { weekName as label } from '../utils/playoffRounds'
 import { eloMarginTip } from '../utils/siteCopy'
 import { useLoad } from '../utils/useLoad'
+import { IMAGE } from '../utils/tableImage'
+import { lineChartPanel } from '../utils/chartImage'
 import { COLORS } from '../utils/chartColors'
 import { seasonLabel, seasonNumber } from '../utils/seasons'
+
+export const ELO_HISTORY_NOTE = "Each line is one team's Elo after every week. Tap or click teams to highlight them. The rest fade back. Dotted lines mark season starts, when ratings are pulled toward the league average of 1500."
 
 const BASE = 1500
 const ELO_NOTES = ['Every team starts at 1500, the league average, and is pulled part of the way back toward it between seasons and when it changes owners mid-season. Includes playoffs. Change is since the previous week.']
@@ -33,6 +38,7 @@ const TABS = [
 ]
 const TAB_VALUES = TABS.map(t => t.value)
 const signed = (v, d = 1) => (v > 0 ? '+' : '') + v.toFixed(d)
+const rankBadges = r => r.rankChange ? [{ kind: 'arrow', dir: r.rankChange > 0 ? 'up' : 'down', text: ` ${Math.abs(r.rankChange)}` }] : []
 const pct = v => (v * 100).toFixed(1) + '%'
 
 const TIPS = {
@@ -121,17 +127,20 @@ function RatingsTab({ ratings, loading, params }) {
     name: 'Elo Ratings', qualifier: `${sliceLabel(params)} · ${sortLabel(sort.sort, { rank: '#', team: 'Team', elo: 'Elo', vs1500: 'vs avg', change: 'Change', rankMove: 'Rank change', games: 'Games' }, 'sorted by # ascending (API order)')}`,
     description: 'Team Elo ratings, weekly changes and rank movement. Elo is rolling strength that carries across seasons.', notes: ELO_NOTES,
     rows: sorted,
+    context: [{ kind: 'footnote', text: ELO_NOTES[0] }],
     cols: [
       { label: '#', desc: TIPS.rank, text: r => String(r.rank), value: r => r.rank, z: '0' },
       { label: 'Team', desc: TIPS.team, text: r => r.displayName, logo: r => r.abbrName },
       { label: 'Elo', desc: TIPS.elo, text: r => r.elo.toFixed(0), value: r => r.elo, z: '0' },
       { label: 'vs avg', desc: TIPS.vs1500, text: r => signed(r.elo - BASE, 0), barWidth: 120, bar: r => ({ value: r.elo - BASE, max: maxDev, color: r.elo >= BASE ? 'rgb(37 99 235 / 0.55)' : 'rgb(234 88 12 / 0.55)', text: false }), value: r => r.elo - BASE, z: '+0;-0;0' },
-      { label: 'Change', desc: TIPS.change, text: r => signed(r.change), value: r => r.change, z: '+0.0;-0.0;0.0', color: r => divergeColor(r.change, maxChange || 1) },
-      { label: 'Rank change', desc: TIPS.rankMove, text: r => r.rankChange == null ? '–' : signed(r.rankChange, 0), value: r => r.rankChange, z: '+0;-0;0' },
-      { label: 'Games', desc: TIPS.games, text: r => String(r.gamesCounted), value: r => r.gamesCounted, z: '0' },
+      { label: 'Change', desc: TIPS.change, text: r => signed(r.change), value: r => r.change, z: '+0.0;-0.0;0.0', color: r => divergeColor(r.change, maxChange || 1), tone: r => r.change > 0 ? 'good' : r.change < 0 ? 'bad' : 'ink' },
+      { label: 'Rank change', desc: TIPS.rankMove, text: r => r.rankChange == null ? '–' : signed(r.rankChange, 0), value: r => r.rankChange, z: '+0;-0;0', badges: rankBadges, image: { value: undefined, text: r => r.rankChange ? ' ' : '–', tone: () => 'muted' } },
+      { label: 'Games', desc: TIPS.games, text: r => String(r.gamesCounted), value: r => r.gamesCounted, z: '0', tone: () => 'muted' },
+      { ...badgeStatusColumn({ label: 'Rank movement', desc: TIPS.rankMove, badges: rankBadges }), text: r => r.rankChange ? `${r.rankChange > 0 ? '▲' : '▼'} ${Math.abs(r.rankChange)}` : '–' },
     ],
     api: { path: '/elo/ratings', params, fields: { 'vs avg': 'elo - 1500', 'Rank change': 'rankChange' }, note: 'Rows use the selected client-side sort; default is API ranking order.' },
   }
+  spec.guide = spec.cols.filter(col => col.label !== 'Rank movement')
   return (
     <div>
       <div className="flex justify-end mb-2"><ExportMenu spec={spec} /></div>
@@ -202,12 +211,19 @@ function HistoryTab({ history, teams, params }) {
     description: 'One row per chart team, with end-of-week Elo at every season and week point. Highlighting teams only changes chart emphasis.',
     notes: [...ELO_NOTES, 'Dotted lines mark season starts, when ratings are pulled toward the league average of 1500.'],
     rows: teams,
+    context: [{ kind: 'summary', text: ELO_HISTORY_NOTE }, { kind: 'legend', items: teams.map((t, i) => ({ label: t.abbrName, swatch: COLORS[i % COLORS.length], chip: true, bold: focus.has(t.teamId) })) }],
+    image: { draw: (ctx, width) => lineChartPanel(ctx, width, {
+      series: teams.map((t, i) => ({ name: t.displayName, color: COLORS[i % COLORS.length], points: data.map(p => p[t.teamId]), curve: 'monotone', width: emphasised(t.teamId) ? 3 : 1.5, alpha: anyEmphasis && !emphasised(t.teamId) ? .12 : 1 })),
+      xLabels: data.map(p => seasonOf(p.key)), xTicks: ticks.map(key => data.findIndex(p => p.key === key)), yDomain,
+      yTicks: Array.from({ length: (yDomain[1] - yDomain[0]) / 100 + 1 }, (_, i) => yDomain[0] + i * 100), yFormat: v => v.toFixed(0), height: 400,
+      references: [{ y: BASE, color: IMAGE.ink }, ...boundaries.map(key => ({ x: data.findIndex(p => p.key === key), dash: [3, 3] }))],
+    }) },
     cols: [
       { label: 'Team', desc: TIPS.team, text: r => r.displayName },
       ...data.map(point => ({
         label: `S${seasonNumber(point.season)} ${point.week < 18 ? `W${point.week + 1}` : label(point.week)}`,
         desc: 'End-of-week Elo. Ratings are pulled toward the league average of 1500 at each season start.',
-        text: r => point[r.teamId]?.toFixed(0) ?? '–', value: r => point[r.teamId], z: '0',
+        text: r => point[r.teamId]?.toFixed(0) ?? '–', value: r => point[r.teamId] ?? null, z: '0',
       })),
     ],
     api: { path: '/elo/history', params, fields: { Team: 'teamId joined to /elo/ratings for displayName', 'Week points': 'Pivot by teamId and season/week; each value is endElo.' }, note: 'All chart teams are included; highlighting does not filter rows.' },
@@ -217,7 +233,7 @@ function HistoryTab({ history, teams, params }) {
     <div>
       {teams.length > 0 && <div className="flex justify-end mb-2"><ExportMenu spec={spec} /></div>}
       <div className="flex items-center gap-3 mb-2 text-xs text-muted">
-        <span>Each line is one team's Elo after every week. Tap or click teams to highlight them. The rest fade back. Dotted lines mark season starts, when ratings are pulled toward the league average of 1500.</span>
+        <span>{ELO_HISTORY_NOTE}</span>
         <button onClick={() => setFocus(new Set())} className="text-ink font-medium hover:text-accent">Clear</button>
       </div>
       <div className="flex flex-wrap gap-1 mb-4">
@@ -376,19 +392,20 @@ function GamesTab({ season, week, upcoming, config }) {
     name: 'Elo Played Games', qualifier: `${sliceLabel(gamesParams)} · ${sortLabel(played.sort, { away: 'Away', home: 'Home', margin: 'Score (margin)', homeProb: 'Home Win Prob', mov: 'Margin mult.', upset: 'Result' }, 'API game order')}`,
     description: 'Completed games with pregame Elo, rating changes and upset results.', notes: ELO_NOTES,
     rows: sortedGames,
+    context: [{ kind: 'footnote', text: TIPS.result }],
     guide: [['Away', TIPS.away], ['Home', TIPS.home], ['Score', TIPS.score], ['Home win prob.', TIPS.homeProb], ['Margin mult.', TIPS.mov(config)], ['Result', TIPS.result]].map(([label, desc]) => ({ label, desc })),
     cols: [
-      { label: 'Away', desc: TIPS.away, text: g => g.awayTeam.abbrName, logo: g => g.awayTeam.abbrName, image: { text: g => `${g.awayTeam.abbrName} ${g.awayPregameElo.toFixed(0)} ${signed(g.awayPostgameElo - g.awayPregameElo)}` } },
-      { label: 'Away Elo', imageHidden: true, desc: 'Away team Elo before the game.', text: g => g.awayPregameElo.toFixed(0), value: g => g.awayPregameElo, z: '0' },
-      { label: 'Away Elo Change', imageHidden: true, desc: 'Away team postgame Elo minus pregame Elo.', text: g => signed(g.awayPostgameElo - g.awayPregameElo), value: g => g.awayPostgameElo - g.awayPregameElo, z: '+0.0;-0.0;0.0' },
-      { label: 'Home', desc: TIPS.home, text: g => g.homeTeam.abbrName, logo: g => g.homeTeam.abbrName, image: { text: g => `${g.homeTeam.abbrName} ${g.homePregameElo.toFixed(0)} ${signed(g.homePostgameElo - g.homePregameElo)}` } },
-      { label: 'Home Elo', imageHidden: true, desc: 'Home team Elo before the game.', text: g => g.homePregameElo.toFixed(0), value: g => g.homePregameElo, z: '0' },
-      { label: 'Home Elo Change', imageHidden: true, desc: 'Home team postgame Elo minus pregame Elo.', text: g => signed(g.homePostgameElo - g.homePregameElo), value: g => g.homePostgameElo - g.homePregameElo, z: '+0.0;-0.0;0.0' },
-      { label: 'Away Score', desc: TIPS.score, text: g => String(g.awayScore), value: g => g.awayScore, z: '0' },
-      { label: 'Home Score', desc: TIPS.score, text: g => String(g.homeScore), value: g => g.homeScore, z: '0' },
-      { label: 'Home Win Prob', desc: TIPS.homeProb, text: g => pct(g.homeWinProbability), value: g => g.homeWinProbability, z: '0.0%' },
+      { label: 'Away', desc: TIPS.away, text: g => g.awayTeam.abbrName, logo: g => g.awayTeam.abbrName, weight: () => 'bold' },
+      { label: 'Away Elo', tone: () => 'muted', desc: 'Away team Elo before the game.', text: g => g.awayPregameElo.toFixed(0), value: g => g.awayPregameElo, z: '0' },
+      { label: 'Away Elo Change', tone: g => g.awayPostgameElo - g.awayPregameElo >= 0 ? 'good' : 'bad', desc: 'Away team postgame Elo minus pregame Elo.', text: g => signed(g.awayPostgameElo - g.awayPregameElo), value: g => g.awayPostgameElo - g.awayPregameElo, z: '+0.0;-0.0;0.0' },
+      { label: 'Home', desc: TIPS.home, text: g => g.homeTeam.abbrName, logo: g => g.homeTeam.abbrName, weight: () => 'bold' },
+      { label: 'Home Elo', tone: () => 'muted', desc: 'Home team Elo before the game.', text: g => g.homePregameElo.toFixed(0), value: g => g.homePregameElo, z: '0' },
+      { label: 'Home Elo Change', tone: g => g.homePostgameElo - g.homePregameElo >= 0 ? 'good' : 'bad', desc: 'Home team postgame Elo minus pregame Elo.', text: g => signed(g.homePostgameElo - g.homePregameElo), value: g => g.homePostgameElo - g.homePregameElo, z: '+0.0;-0.0;0.0' },
+      { label: 'Away Score', desc: TIPS.score, text: g => String(g.awayScore), image: { label: 'Score', text: g => `${g.awayScore}–${g.homeScore}` }, value: g => g.awayScore, z: '0' },
+      { label: 'Home Score', imageHidden: true, desc: TIPS.score, text: g => String(g.homeScore), value: g => g.homeScore, z: '0' },
+      { label: 'Home Win Prob', image: { label: 'Home win prob.' }, desc: TIPS.homeProb, text: g => pct(g.homeWinProbability), value: g => g.homeWinProbability, z: '0.0%' },
       { label: 'Margin mult.', desc: TIPS.mov(config), text: g => g.movMultiplier.toFixed(2), value: g => g.movMultiplier, z: '0.00' },
-      { label: 'Result', desc: TIPS.result, text: g => { const u = upsetInfo(g); return u ? `${u.label} · ${pct0(u.chance)}` : '' }, color: g => upsetInfo(g)?.shade },
+      { label: 'Result', desc: TIPS.result, text: g => { const u = upsetInfo(g); return u ? `${u.label} · ${pct0(u.chance)}` : '' }, color: g => upsetInfo(g)?.shade, weight: () => 'bold' },
     ],
     api: { path: '/elo/games', params: gamesParams, fields: { 'Away Elo Change': 'awayPostgameElo - awayPregameElo', 'Home Elo Change': 'homePostgameElo - homePregameElo', Result: 'Compare scores to find winner; use winner pregame probability and beaten favorite probability to determine upset tier.' }, note: 'Rows use the selected client-side sort; Score sorts by margin.' },
   }
@@ -397,17 +414,21 @@ function GamesTab({ season, week, upcoming, config }) {
     description: 'Unplayed games in the selected week or remaining season, projected from current Elo.',
     notes: [...ELO_NOTES, 'Win probabilities use today\'s ratings and don\'t account for how ratings change before each game.'],
     rows: sortedProjected,
+    context: [
+      { kind: 'summary', text: `Who Elo favors in each unplayed game, and by how much. ${tossUps > 0 ? `${tossUps} toss-up${tossUps > 1 ? 's' : ''} ${scope === 'week' ? 'this week' : 'remaining this season'}. Projections default to closest first.` : `No toss-ups ${scope === 'week' ? 'this week' : 'remaining this season'}.`}` },
+      { kind: 'footnote', text: `${TIPS.projOutlook} Win probabilities use today's ratings and don't account for how ratings change before each game.` },
+    ],
     guide: [...(scope === 'season' ? [['Week', TIPS.projWeek]] : []), ['Away', TIPS.projElo], ['Home', TIPS.projElo], ['Away ◀ Edge ▶ Home', TIPS.projLean], ['Favored', TIPS.projFav], ['Outlook', TIPS.projOutlook]].map(([label, desc]) => ({ label, desc })),
     cols: [
       ...(scope === 'season' ? [{ label: 'Week', desc: TIPS.projWeek, text: r => label(r.game.week) }] : []),
-      { label: 'Away', desc: TIPS.projElo, text: r => r.game.awayTeam.abbrName, logo: r => r.game.awayTeam.abbrName, image: { text: r => `${r.game.awayTeam.abbrName} ${r.game.awayElo.toFixed(0)}` } },
+      { label: 'Away', desc: TIPS.projElo, text: r => r.game.awayTeam.abbrName, logo: r => r.game.awayTeam.abbrName, tone: r => !r.l.tossUp && r.l.homeFav ? 'muted' : 'ink', weight: r => !r.l.tossUp && r.l.homeFav ? 'normal' : 'bold', image: { text: r => `${r.game.awayTeam.abbrName} ${r.game.awayElo.toFixed(0)}` } },
       { label: 'Away Elo', imageHidden: true, desc: TIPS.projElo, text: r => r.game.awayElo.toFixed(0), value: r => r.game.awayElo, z: '0' },
-      { label: 'Home', desc: TIPS.projElo, text: r => r.game.homeTeam.abbrName, logo: r => r.game.homeTeam.abbrName, image: { text: r => `${r.game.homeTeam.abbrName} ${r.game.homeElo.toFixed(0)}` } },
+      { label: 'Home', desc: TIPS.projElo, text: r => r.game.homeTeam.abbrName, logo: r => r.game.homeTeam.abbrName, tone: r => !r.l.tossUp && !r.l.homeFav ? 'muted' : 'ink', weight: r => !r.l.tossUp && !r.l.homeFav ? 'normal' : 'bold', image: { text: r => `${r.game.homeTeam.abbrName} ${r.game.homeElo.toFixed(0)}` } },
       { label: 'Home Elo', imageHidden: true, desc: TIPS.projElo, text: r => r.game.homeElo.toFixed(0), value: r => r.game.homeElo, z: '0' },
       { label: 'Edge', desc: TIPS.projLean, text: r => r.l.edge.toFixed(2), align: 'center', image: { label: 'Away ◀ Edge ▶ Home' }, bar: r => ({ value: r.l.homeFav ? r.l.edge : -r.l.edge, max: 1, color: `rgb(${r.l.homeFav ? LEAN_HOME : LEAN_AWAY} / ${(0.25 + r.l.edge * 0.45).toFixed(2)})`, text: false }), value: r => r.l.edge, z: '0.00' },
-      { label: 'Favored', desc: TIPS.projFav, text: r => r.l.leansTo.abbrName, image: { text: r => `${r.l.leansTo.abbrName} ${pct0(r.l.prob)}`, align: 'right' } },
+      { label: 'Favored', desc: TIPS.projFav, text: r => r.l.leansTo.abbrName, weight: () => 'bold', image: { text: r => `${r.l.leansTo.abbrName} ${pct0(r.l.prob)}`, align: 'right' } },
       { label: 'Favored Win Prob', imageHidden: true, desc: TIPS.projFav, text: r => pct0(r.l.prob), value: r => r.l.prob, z: '0%' },
-      { label: 'Outlook', desc: TIPS.projOutlook, text: r => r.l.tier.label, color: r => r.l.shade },
+      { label: 'Outlook', desc: TIPS.projOutlook, text: r => r.l.tier.label, weight: () => 'bold', color: r => r.l.shade },
     ],
     api: { path: '/elo/upcoming', params: {}, fields: { Edge: 'min((max(homeWinProbability, awayWinProbability) - 0.5) * 2, 1)', Favored: 'abbrName of the team with the larger win probability; home wins ties.', 'Favored Win Prob': 'max(homeWinProbability, awayWinProbability)', Outlook: 'Favorite probability tier: <55% Toss-up, <60% Tilt, <70% Lean, <80% Likely, otherwise Solid.' }, note: `With no season the endpoint returns the latest season's unplayed games. This view shows ${scope === 'week' ? `week ${week + 1} only (add week=${week} to reproduce it)` : 'the rest of the season'}. Sort is client-side.` },
   }

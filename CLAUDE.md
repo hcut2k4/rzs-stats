@@ -60,6 +60,8 @@ Setup details, ports, database credentials, and overrides: [Operations](docs/ope
 
 ### Frontend consistency
 
+- Every ExportMenu surface must be registered in `test/exportSurfaces.js` and pass `expectExportParity`.
+
 - No informational `title` attributes. Use `InfoTip` / `useTip` for supplemental notes and the ExportMenu Guide for table definitions; supply `spec.guide` when displayed columns differ from exports. Instructions belong in visible text. Never nest interactive tips inside links, buttons or labels.
 
 - Update `AboutPage` whenever adding a stat or page; it is the user-facing contract for every number.

@@ -1,3 +1,4 @@
+import { expectExportParity } from './exportParity'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
@@ -79,13 +80,13 @@ describe('Efficiency exports', () => {
       expect(sheet.B2).toMatchObject({ t: 'n', v: 2, z: '0' })
       expect(sheet.E2).toMatchObject({ t: 'n', v: tab === 'Offense' ? 3 : 1, z: '0.00' })
       expect(sheet.H2).toMatchObject({ t: 'n', v: 0.7, z: '0.0%' })
-      expect(toRows(spec)[1].slice(1, 5)).toEqual(['2', '10.0', '50.0', tab === 'Offense' ? '3.00' : '1.00'])
+      expect(toRows(spec)[1].slice(1, 5)).toEqual(['2', '10', '50', tab === 'Offense' ? '3' : '1'])
       expect(spec.api.fields['Pts/Drive']).toBe(`${tab.toLowerCase()}.pointsPerDrive`)
     }
   })
   it('keeps displayed ranks and net heat when the Overview sort changes', async () => {
     const spec = await show()
-    expect(toRows(spec)[1]).toEqual(['1', 'Aces', '2', '+2.00', '3.00', '1.00', '0.50', '0.50'])
+    expect(toRows(spec)[1]).toEqual(['1', 'Aces', '2', '2', '3', '1', '0.5', '0.5'])
     expect(spec.cols[3].color(teams[0])).toBe(divergeColor(2, 2))
     expect(spec.api.fields['Net Pts/Drive']).toBe('netPointsPerDrive')
     fireEvent.click(screen.getByRole('columnheader', { name: /Team/ }))
@@ -132,4 +133,31 @@ describe('Efficiency exports', () => {
     expect(spec.api.params).toEqual({ season: 6, stage: 'both' })
     expect(spec.qualifier).toContain('Season 109 · Both')
   })
+})
+
+it.each(['Overview', 'Offense', 'Defense'])('preserves %s visible footnotes, numeric values, heat and text emphasis after sorting', async tab => {
+  await show(tab)
+  fireEvent.click(screen.getByRole('columnheader', { name: /Team/ }))
+  const spec = specs.get(`Efficiency ${tab}`)
+  const table = document.querySelector('table')
+  const scope = table.parentElement.parentElement
+  expect(spec.context[0].text).toBe(scope.querySelector('p').textContent.trim())
+  if (tab === 'Overview') await expectExportParity({ surface: 'efficiency-overview', container: document.body, spec, scope })
+  else await expectExportParity({ surface: 'efficiency-side', container: document.body, spec, scope })
+  for (const [i, tr] of [...table.tBodies[0].rows].entries()) {
+    for (const [j, td] of [...tr.cells].entries()) {
+      const col = spec.cols[j]
+      if (td.style.backgroundColor) {
+        const probe = document.createElement('span')
+        probe.style.backgroundColor = col.color(spec.rows[i])
+        expect(probe.style.backgroundColor).toBe(td.style.backgroundColor)
+      }
+      if (td.classList.contains('font-semibold')) expect(col.weight(spec.rows[i])).toBe('bold')
+      if (td.classList.contains('text-muted')) expect(col.tone(spec.rows[i])).toBe('muted')
+      if (j !== (tab === 'Overview' ? 1 : 0)) {
+        expect(col.value).toBeTypeOf('function')
+        expect(col.z).toBeTruthy()
+      }
+    }
+  }
 })

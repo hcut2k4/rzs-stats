@@ -1,3 +1,5 @@
+import { expectExportParity, recordingCanvas, rowsScope } from './exportParity'
+import { layoutTable, IMAGE } from '../utils/tableImage'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
@@ -52,6 +54,7 @@ describe('Games exports', () => {
   it('exports displayed order, names, scores, winner, status, simulation and nsPk recap links', async () => {
     client.getGames.mockResolvedValue([game, { ...game, gameId: 11, nsPk: null, awayScore: 20, homeScore: 3, simmed: false }])
     const spec = await showGames()
+    await expectExportParity({ surface: 'games', container: document.body, spec, scope: rowsScope([...document.querySelectorAll('a[href*="/leagues/RZS/games/"]')], text => text === '@' ? [] : [{ BUF: 'Bills', NE: 'Patriots' }[text] ?? text]), ignore: [{ pattern: 'SIM', reason: 'SIM chip is exported as the Simmed Yes/No column' }] })
     expect(toRows(spec)).toEqual([
       ['Away', 'Away Score', 'Home Score', 'Home', 'Winner', 'Status', 'Simmed', 'NeonSportz URL'],
       ['Bills', '7', '14', 'Patriots', 'Patriots', 'Final', 'Yes', 'https://neonsportz.com/leagues/RZS/games/900'],
@@ -59,6 +62,8 @@ describe('Games exports', () => {
     ])
     expect(spec.qualifier).toBe('Season 108 · Regular season · Week 2 · 2 games')
     expect(spec.cols.every(c => c.desc?.trim())).toBe(true)
+    expect((spec.guide ?? spec.cols).map(c => c.label)).toContain('Simmed')
+    expect((spec.guide ?? spec.cols).find(c => c.label === 'Simmed').desc).toBe('Yes means the game was simulated.')
     expect(spec.api).toMatchObject({ path: '/games', params: { season: 5, stage: 1, week: 1 } })
     expect(aiText(spec, 'https://example.com')).toContain('GET https://example.com/api/games?season=5&stage=1&week=1')
     const wb = buildWorkbook(spec)
@@ -169,13 +174,16 @@ describe('Home Best Games exports', () => {
 
   it('exports exactly the five displayed games, favorite probabilities and shared outlook tiers', async () => {
     const spec = await showHome()
+    const region = screen.getByRole('region', { name: 'Best Games Ahead' })
+    await expectExportParity({ surface: 'home-games', container: document.body, spec, scope: region, rowless: 'Rows are unlabeled grid rows; every exported row cell is checked against the region text below.' })
+    for (const [, away, home, favored, , outlook] of toRows(spec).slice(1)) for (const cell of [away, home, favored, outlook]) expect(region).toHaveTextContent(cell)
     expect(toRows(spec)[0]).toEqual(['Week', 'Away', 'Home', 'Favored', 'Favored Win Prob', 'Outlook'])
     expect(toRows(spec).slice(1)).toEqual([
-      ['Wild Card', 'A5', 'H5', 'H5', '51%', TIERS[0].label],
-      ['Divisional', 'A4', 'H4', 'A4', '58%', TIERS[1].label],
-      ['Wild Card', 'A3', 'H3', 'H3', '65%', TIERS[2].label],
-      ['Divisional', 'A2', 'H2', 'A2', '75%', TIERS[3].label],
-      ['Wild Card', 'A1', 'H1', 'H1', '85%', TIERS[4].label],
+      ['Wild Card', 'A5', 'H5', 'H5', '0.51', TIERS[0].label],
+      ['Divisional', 'A4', 'H4', 'A4', '0.58', TIERS[1].label],
+      ['Wild Card', 'A3', 'H3', 'H3', '0.65', TIERS[2].label],
+      ['Divisional', 'A2', 'H2', 'A2', '0.75', TIERS[3].label],
+      ['Wild Card', 'A1', 'H1', 'H1', '0.85', TIERS[4].label],
     ])
     const card = within(screen.getByRole('link', { name: /Best Games Ahead/ }))
     expect(card.getAllByText(/^(A|H)\d+$/).map(n => n.textContent)).toEqual(toRows(spec).slice(1).flatMap(r => [r[1], r[2], r[3]]))
@@ -184,6 +192,15 @@ describe('Home Best Games exports', () => {
     const outlook = spec.cols.find(c => c.label === 'Outlook')
     expect(outlook.color(spec.rows[0])).toBe(lean(spec.rows[0].game).shade)
     expect(outlook.desc).toBe(outlookText())
+    for (const row of spec.rows) {
+      expect(outlook.badges(row)).toEqual([{ kind: 'chip', text: row.l.tier.label, tone: 'ink' }])
+      for (const side of ['Away', 'Home']) {
+        const emphasized = row.l.tossUp || (side === 'Home' ? row.l.homeFav : !row.l.homeFav)
+        const col = spec.cols.find(c => c.label === side)
+        expect(col.tone(row)).toBe(emphasized ? 'ink' : 'muted')
+        expect(col.weight(row)).toBe(emphasized ? 'bold' : 'normal')
+      }
+    }
     expect(spec.qualifier).toContain('Season 108 · Wild Card–Divisional · 5 games · closest first')
     expect(spec.api).toMatchObject({ path: '/elo/upcoming', params: {} })
     expect(client.getEloUpcoming).toHaveBeenCalledWith()
@@ -204,4 +221,38 @@ describe('Home Best Games exports', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/)
     expect(card.getByRole('button', { name: 'Copied' })).toBeInTheDocument()
   })
+})
+
+it('draws SIM chips and the same winning and losing text styles as game cards', async () => {
+  client.getGames.mockResolvedValue([game, { ...game, gameId: 11, awayScore: 20, homeScore: 3, simmed: false }])
+  const spec = await showGames()
+  const ctx = recordingCanvas()
+  const layout = await layoutTable(spec, ctx)
+  layout.draw(ctx)
+  expect(ctx.log.filter(call => call.type === 'text' && call.text === 'SIM')).toHaveLength(1)
+  const col = name => spec.cols.find(col => col.label === name)
+  expect(col('Home').badges(spec.rows[0])).toEqual([{ kind: 'chip', text: 'SIM', tone: 'muted' }])
+  expect(col('Home').badges(spec.rows[1])).toEqual([])
+  expect(col('Simmed').imageHidden).toBe(true)
+  expect(spec.guide).toBeUndefined()
+  expect(spec.api.fields.Simmed).toBe('simmed is mapped to Yes or No.')
+  for (const row of spec.rows) {
+    const homeWon = row.homeScore > row.awayScore
+    for (const side of ['Away', 'Home']) {
+      const won = side === 'Home' ? homeWon : !homeWon
+      expect(col(side).tone(row)).toBe(won ? 'ink' : 'muted')
+      expect(col(side).weight(row)).toBe(won ? 'bold' : 'normal')
+      expect(col(`${side} Score`).tone(row)).toBe(won ? 'ink' : 'muted')
+      expect(col(`${side} Score`).weight(row)).toBe('bold')
+    }
+  }
+  expect(ctx.log.some(call => call.text === '7' && call.color === IMAGE.muted && call.font.includes('bold'))).toBe(true)
+})
+
+it('does not offer a Best Games export when the card has no games', async () => {
+  render(<MemoryRouter><HomePage /></MemoryRouter>)
+  const region = screen.getByRole('region', { name: 'Best Games Ahead' })
+  expect(await within(region).findByText('No data yet.')).toBeInTheDocument()
+  expect(specs.has('Best Games Ahead')).toBe(false)
+  expect(within(region).queryByRole('button', { name: 'AI' })).toBeNull()
 })

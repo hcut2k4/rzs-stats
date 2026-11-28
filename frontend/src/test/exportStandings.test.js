@@ -1,3 +1,5 @@
+import { expectExportParity } from './exportParity'
+import { COLOR_LEGEND } from '../utils/siteCopy'
 import clinchFixture from './fixtures/playoffs/clinch.json'
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -44,11 +46,11 @@ describe('Standings exports', () => {
   it('exports full team names, three-decimal win rates, per-game scoring, percentages and signed Luck', async () => {
     const spec = await show()
     const rows = toRows(spec)
-    expect(rows[1].slice(1, 10)).toEqual(['New England Patriots', '10', '4', '0', '0.714', '28.0', '20.0', '68.1%', '+0.8'])
+    expect(rows[1].slice(1, 10)).toEqual(['New England Patriots', '10', '4', '0', '0.714', '28', '20', '0.681', '0.8'])
     expect(rows[2][1]).toBe('Buffalo Bills')
-    expect(rows[2][6]).toBe((350 / 14).toFixed(1))
-    expect(rows[2][7]).toBe((300 / 14).toFixed(1))
-    expect(rows[2][9]).toBe('-0.1')
+    expect(rows[2][6]).toBe(String(Number((350 / 14).toPrecision(12))))
+    expect(rows[2][7]).toBe(String(Number((300 / 14).toPrecision(12))))
+    expect(rows[2][9]).toBe('-0.12')
     expect(csvText(spec).split('\n')[0]).toContain('#,Team,W,L,T,Win%')
   })
 
@@ -56,7 +58,7 @@ describe('Standings exports', () => {
     client.getStandings.mockResolvedValue([{ ...sampleStandings[0], gamesPlayed: 0 }])
     const spec = await show()
     expect(toRows(spec)[1].slice(6, 8)).toEqual(['', ''])
-    expect(csvText(spec)).toContain('0.714,,,68.1%')
+    expect(csvText(spec)).toContain('0.714,,,0.681')
   })
 
   it('quotes commas in team names in the actual CSV', async () => {
@@ -69,7 +71,7 @@ describe('Standings exports', () => {
   it('creates a typed workbook with the resolved season sheet name', async () => {
     const spec = await show()
     const wb = buildWorkbook(spec)
-    expect(wb.SheetNames).toEqual(['Season 108'])
+    expect(wb.SheetNames).toEqual(['Season 108', 'Notes'])
     expect(wb.Sheets['Season 108'].I2).toMatchObject({ t: 'n', v: 0.681, z: '0.0%' })
   })
 
@@ -119,10 +121,10 @@ describe('Standings exports', () => {
       const label = `SoS Left (${source})`
       expect(spec.api.fields[label]).toContain(`oppPyPatRemaining${variant}`)
       expect(spec.cols.find(c => c.label === label).desc).toContain(source)
-      expect(toRows(spec)[1].slice(-3)).toEqual(variant === 'Curr' ? ['41.0%', value, '43.0%'] : ['51.0%', value, '53.0%'])
+      expect(toRows(spec)[1].slice(-3)).toEqual(variant === 'Curr' ? ['0.41', String(parseFloat(value) / 100), '0.43'] : ['0.51', String(parseFloat(value) / 100), '0.53'])
       expect(client.getAvailableWeeks).toHaveBeenCalledWith(5, 1)
       fireEvent.click(screen.getByRole('button', { name: variant === 'Curr' ? 'Last season' : 'This season' }))
-      expect(toRows(specs.get('Standings'))[1].slice(-3)).toEqual(variant === 'Curr' ? ['51.0%', '52.0%', '53.0%'] : ['41.0%', '42.0%', '43.0%'])
+      expect(toRows(specs.get('Standings'))[1].slice(-3)).toEqual(variant === 'Curr' ? ['0.51', '0.52', '0.53'] : ['0.41', '0.42', '0.43'])
     }
   )
 
@@ -220,21 +222,31 @@ it('exports the same clinch status the table shows, in every format, without cha
   expect(screen.getByRole('button', { name: 'Eliminated from the playoffs' })).toBeInTheDocument()
   expect(client.getPlayoffClinch).toHaveBeenCalledWith(5, 'madden')
   const spec = specs.get('Standings')
+  await expectExportParity({ surface: 'standings', container: document.body, spec, scope: document.querySelector('table') })
   const rows = toRows(spec)
   expect(rows[0].slice(0, 3)).toEqual(['#', 'Team', 'Clinch status'])
   expect(rows[1].slice(1, 3)).toEqual(['New England Patriots', 'Clinched playoffs'])
   expect(rows[2][2]).toBe('Eliminated from the playoffs')
-  expect(spec.legend.map(item => item.label)).toContain('Slashed = out')
-  expect(spec.cols.find(col => col.label === 'Team').marks(spec.rows[0], 0)).toMatchObject([{ goal: 'playoffs', state: 'clinched' }])
+  expect(spec.context.flatMap(block => block.items ?? []).map(item => item.label)).toContain('Slashed = out')
+  expect(spec.cols.find(col => col.label === 'Team').badges(spec.rows[0], 0)).toMatchObject([{ goal: 'playoffs', state: 'clinched' }])
   expect(spec.cols.find(col => col.label === 'Clinch status').imageHidden).toBe(true)
   expect(spec.notes.join(' ')).toMatch(/crown = division/)
+  fireEvent.click(screen.getByLabelText('Group by conference'))
+  for (const table of document.querySelectorAll('table')) {
+    const scope = table.parentElement.parentElement
+    const grouped = specs.get(`Standings — ${scope.querySelector('h2').textContent}`)
+    await expectExportParity({ surface: 'standings', container: document.body, spec: grouped, scope })
+    expect(grouped.context).toContainEqual({ kind: 'footnote', text: COLOR_LEGEND })
+    expect(grouped.cols.find(col => col.label === 'Clinch status')).toBeDefined()
+  }
+  fireEvent.click(screen.getByLabelText('Group by conference'))
   fireEvent.click(screen.getByRole('button', { name: 'Team' }))
   expect(specs.get('Standings').rows.map(r => r.teamId)).toEqual([1, 2])
   client.getPlayoffClinch.mockClear()
   fireEvent.change(screen.getByLabelText('Season'), { target: { value: '4' } })
   await waitFor(() => expect(specs.get('Standings').api.params.season).toBe(4))
   expect(toRows(specs.get('Standings'))[0]).not.toContain('Clinch status')
-  expect(specs.get('Standings').legend).toBeUndefined()
+  expect(specs.get('Standings').context).toEqual([{ kind: 'footnote', text: COLOR_LEGEND }])
   expect(client.getPlayoffClinch).not.toHaveBeenCalled()
   expect(screen.queryByRole('button', { name: 'Clinched playoffs' })).not.toBeInTheDocument()
 })
@@ -245,4 +257,18 @@ it('silently keeps standings usable when current-season clinch fails', async () 
   await act(async () => {})
   expect(screen.getByText('New England Patriots')).toBeInTheDocument()
   expect(screen.queryByText(/Clinched|Eliminated|Unavailable|Could not/)).not.toBeInTheDocument()
+})
+
+it('retains the visible heat legend with the main and conference tables after sorting', async () => {
+  await show()
+  let table = document.querySelector('table')
+  await expectExportParity({ surface: 'standings', container: document.body, spec: specs.get('Standings'), scope: table.parentElement.parentElement })
+  fireEvent.click(screen.getByRole('button', { name: 'Pts/G' }))
+  fireEvent.click(screen.getByLabelText('Group by conference'))
+  for (const table of document.querySelectorAll('table')) {
+    const scope = table.parentElement.parentElement
+    const spec = specs.get(`Standings — ${scope.querySelector('h2').textContent}`)
+    expect(spec.context).toContainEqual({ kind: 'footnote', text: COLOR_LEGEND })
+    await expectExportParity({ surface: 'standings', container: document.body, spec, scope })
+  }
 })

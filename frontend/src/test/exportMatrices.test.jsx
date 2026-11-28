@@ -34,13 +34,13 @@ describe('Season History export', () => {
     const spec = specs.get('Season History')
     expect(toRows(spec)).toEqual([
       ['Team', 'S109 W-L', 'S109 PyPAT', 'S109 Luck', 'S110 W-L', 'S110 PyPAT', 'S110 Luck'],
-      ['Aces', '', '', '', '10-4', '65.0%', '+0.9'],
-      ['Wolves', '8-5-1', '55.0%', '-0.1', '8-5-1', '55.0%', '-0.1'],
+      ['Aces', '', '', '', '10-4', '0.65', '0.9'],
+      ['Wolves', '8-5-1', '0.55', '-0.1', '8-5-1', '0.55', '-0.1'],
     ])
     expect(spec.cols.slice(1, 4).map(c => c.group)).toEqual(['Season 109', 'Season 109', 'Season 109'])
     expect(spec.cols.every(c => c.desc?.trim())).toBe(true)
     expect(spec.cols[1].desc).toBe(document.getElementById(screen.getAllByRole('button', { name: /^W-L/ })[0].getAttribute('aria-describedby')).textContent)
-    expect(csvText(spec)).toContain('Aces,,,,10-4,65.0%,+0.9')
+    expect(csvText(spec)).toContain('Aces,,,,10-4,0.65,0.9')
     expect(spec.api).toMatchObject({ path: '/trends/season', params: {} })
     expect(spec.api.note).toContain('one entry per season')
     const sheet = buildWorkbook(spec).Sheets['All seasons']
@@ -68,7 +68,7 @@ describe('Week by Week export', () => {
     render(<MemoryRouter><WeeklyTab season={7} /></MemoryRouter>)
     await waitFor(() => expect(specs.has('Week by Week')).toBe(true))
     const spec = specs.get('Week by Week')
-    expect(toRows(spec)).toEqual([['Team', 'Wk 1', 'Wk 2', 'Wild Card'], ['Aces', '65.0%', '75.0%', '80.0%'], ['Wolves', '55.0%', '', '55.0%']])
+    expect(toRows(spec)).toEqual([['Team', 'Wk 1', 'Wk 2', 'Wild Card'], ['Aces', '0.65', '0.75', '0.8'], ['Wolves', '0.55', '', '0.55']])
     expect(spec.api).toMatchObject({ path: '/trends/weekly', params: { season: 7 } })
     expect(spec.qualifier).toBe('Season 110 · cumulative PyPAT by week')
     expect(spec.cols.every(c => c.desc?.trim())).toBe(true)
@@ -76,7 +76,7 @@ describe('Week by Week export', () => {
     const sheet = buildWorkbook(spec).Sheets['Season 110']
     expect(sheet.C2).toMatchObject({ t: 'n', v: 0.75, z: '0.0%' })
     expect(sheet.C3).toMatchObject({ t: 's', v: '' })
-    expect(csvText(spec)).toContain('Wolves,55.0%,,55.0%')
+    expect(csvText(spec)).toContain('Wolves,0.55,,0.55')
     expect(aiText(spec, 'https://example.com')).toContain('GET https://example.com/api/trends/weekly?season=7')
   })
   it('keeps the winning response and season when an older request finishes last', async () => {

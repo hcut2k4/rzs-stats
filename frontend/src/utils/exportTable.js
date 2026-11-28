@@ -15,7 +15,7 @@ export function downloadBlob(blob, filename) {
 export function specCols(cols, cellColor) {
   return cols.map(col => ({
     label: col.exportLabel ?? col.label, group: col.group, desc: col.desc ?? col.title,
-    logo: col.logo, marks: col.marks, image: col.exportLabel ? { label: col.label, ...col.image } : col.image, imageHidden: col.imageHidden,
+    logo: col.logo, badges: col.badges, logos: col.logos, tone: col.tone, weight: col.weight, stack: col.stack, image: col.exportLabel ? { label: col.label, ...col.image } : col.image, imageHidden: col.imageHidden,
     align: col.align, z: col.z, keepText: col.keepText,
     value: col.value ?? (col.tx ? undefined : row => col.getValue ? col.getValue(row) : row[col.key]),
     text: (row, i) => String(col.tx ? col.tx(row[col.key], i, row) : col.fmt ? col.fmt(row[col.key], i, row) : row[col.key] ?? ''),
@@ -23,17 +23,31 @@ export function specCols(cols, cellColor) {
   }))
 }
 
-const missing = value => value == null || Number.isNaN(value)
+export const badgeText = badge => badge.kind === 'arrow' ? `${badge.dir === 'up' ? '▲' : '▼'}${badge.text}` : badge.text
+
+export function badgeStatusColumn({ label, desc, badges }) {
+  return { label, desc, imageHidden: true, text: (row, i) => badges(row, i).map(badgeText).join(', ') }
+}
+
+export function contextRows(spec) {
+  const seen = new Set()
+  return [...(spec.context ?? []).map(block => [block.kind, [block.text, ...(block.items ?? []).map(item => item.label)].filter(Boolean).join('; ')]), ...(spec.notes ?? []).map(note => ['Reading notes', note])].filter(([, text]) => text && !seen.has(text) && seen.add(text))
+}
+
+export const numberFormat = (col, row, i) => typeof col.z === 'function' ? col.z(row, i) : col.z
+
+const numberValue = value => Number.isFinite(value) ? Number(value.toPrecision(12)) : value
+const missing = value => value == null || (typeof value === 'number' && !Number.isFinite(value))
 const headers = cols => cols.map(col => cols.filter(c => c.label === col.label).length > 1 ? `${col.group} ${col.label}` : col.label)
 const cellText = (col, row, i) => !col.keepText && col.value && missing(col.value(row, i)) ? '' : String(col.text(row, i))
 
 export function toRows(spec) {
-  return [headers(spec.cols), ...spec.rows.map((row, i) => spec.cols.map(col => cellText(col, row, i)))]
+  return [headers(spec.cols), ...spec.rows.map((row, i) => spec.cols.map(col => col.value && numberFormat(col, row, i) && !missing(col.value(row, i)) ? String(numberValue(col.value(row, i))) : cellText(col, row, i)))]
 }
 
 const quoteCell = cell => /[,"\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell
 // A spreadsheet runs a cell that starts with = + - @ as a formula, so a player named "=HYPERLINK(...)" would execute. Importers also skip leading whitespace and fold full-width lookalikes, so look past both. Plain signed numbers like -20 or +0.4 must stay numbers.
-const neutralize = cell => /^[\s\x00-\x1f]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/.test(cell) && !/^[+-]?\d[\d,]*(\.\d+)?%?$/.test(cell) ? `'${cell}` : cell
+const neutralize = cell => /^[\s\x00-\x1f]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/.test(cell) && !/^[+-]?(?:\d[\d,]*(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?%?$/.test(cell) ? `'${cell}` : cell
 
 export function csvText(spec, { spreadsheetSafe = false } = {}) {
   return toRows(spec).map(row => row.map(cell => quoteCell(spreadsheetSafe ? neutralize(cell) : cell)).join(',')).join('\n')
@@ -46,12 +60,14 @@ export function exportCsv(spec) {
 export function buildWorkbook(spec) {
   const rows = [headers(spec.cols), ...spec.rows.map((row, i) => spec.cols.map(col => {
     const value = col.value?.(row, i)
-    return col.value && col.z && !missing(value) ? { t: 'n', v: value, z: col.z } : cellText(col, row, i)
+    return col.value && numberFormat(col, row, i) && !missing(value) ? { t: 'n', v: numberValue(value), z: numberFormat(col, row, i) } : cellText(col, row, i)
   }))]
   const wb = XLSX.utils.book_new()
   const cleanName = name => name.replace(/[\[\]:*?/\\]/g, '').slice(0, 31)
   const name = cleanName((spec.qualifier ?? '').split(' · ')[0]) || cleanName(spec.name)
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name)
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name.toLowerCase() === 'notes' && contextRows(spec).length ? 'Notes data' : name)
+  const notes = contextRows(spec)
+  if (notes.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(notes), 'Notes')
   return wb
 }
 
@@ -85,13 +101,24 @@ const RELATED = [
 ]
 
 export function aiText(spec, origin = window.location.origin) {
+  const seen = new Set()
+  const titles = { summary: 'Summary', legend: 'Legend', footnote: 'Footnotes' }
+  const grouped = new Map()
+  for (const { kind, text, items } of [...(spec.context ?? []), ...(spec.notes ?? []).map(text => ({ kind: 'notes', text }))]) {
+    for (const line of [text, ...(items ?? []).map(item => item.label)]) {
+      if (!line || seen.has(line)) continue
+      seen.add(line)
+      grouped.set(kind, [...(grouped.get(kind) ?? []), line])
+    }
+  }
+  const sections = [...grouped].flatMap(([kind, lines]) => [`## ${titles[kind] ?? 'Reading notes'}`, lines.map(line => `- ${line}`).join('\n')])
   const query = new URLSearchParams(Object.entries(spec.api.params ?? {}).filter(([, value]) => value != null)).toString()
   return [
     `# RZS Stats — ${spec.name}`, spec.qualifier,
     '## What this data is', INTRO,
     '## This table', spec.description,
-    '## Columns', headers(spec.cols).map((label, i) => `- \`${label}\` — ${spec.cols[i].desc}`).join('\n'),
-    ...(spec.notes?.length ? ['## Reading notes', spec.notes.map(note => `- ${note}`).join('\n')] : []),
+    '## Columns', headers(spec.cols).map((label, i) => `- \`${label}\` — ${spec.cols[i].desc}${(typeof spec.cols[i].z === 'function' ? spec.rows.some((row, index) => String(numberFormat(spec.cols[i], row, index) || '').includes('%')) : String(spec.cols[i].z || '').includes('%')) ? ' (values are fractions, 0.5 = 50%)' : ''}`).join('\n'),
+    ...sections,
     `## Data (CSV, ${spec.rows.length} rows)`, `\`\`\`csv\n${csvText(spec)}\n\`\`\``,
     '## Getting fresh data yourself (public REST API, no authentication)',
     `Base URL: ${origin}/api — all GET, all JSON, no key.`,

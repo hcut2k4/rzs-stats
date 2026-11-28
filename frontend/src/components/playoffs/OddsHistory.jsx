@@ -10,13 +10,14 @@ import { COLORS } from '../../utils/chartColors'
 import { teamColor, visibleTeamColor } from '../../utils/teamProfile'
 import { weekLabel } from '../../utils/playoffRounds'
 import { seasonLabel } from '../../utils/seasons'
+import { layoutTable } from '../../utils/tableImage'
 import { oddsHistoryPanel } from '../../utils/chartImage'
 import ExportMenu from '../ExportMenu'
 import SeriesTooltip from '../SeriesTooltip'
 
 const weekText = week => week == null ? 'Final' : weekLabel(1, week)
 const DASHES = ['', '8 4', '2 4', '8 3 2 3', '12 4', '2 2 6 2']
-const NOTE = 'Weekly snapshots saved after each sync; weeks without a snapshot are not shown'
+export const NOTE = 'Weekly snapshots saved after each sync; weeks without a snapshot are not shown'
 
 export default function OddsHistory({ season, currentTeams }) {
   const tooltipTrigger = useTooltipTrigger()
@@ -34,11 +35,20 @@ export default function OddsHistory({ season, currentTeams }) {
   const spec = data && {
     name: 'Probability over time', qualifier: `${seasonLabel(data.season)} · ${goalLabel}`, rows: sortedRows,
     description: 'Saved weekly probabilities for the selected teams.', notes: [NOTE],
+    context: [{ kind: 'footnote', text: NOTE }, { kind: 'legend', items: lines.map(t => ({ label: t.displayName, line: 'solid', sampleWidth: 30, width: 2, color: t.color, dash: t.dash })) }, ...(!lines.length ? [{ kind: 'summary', text: 'Select a team to see its probability history.' }] : [])],
     cols: [
       { label: 'Week', desc: 'Snapshot week.', text: r => weekText(r.week), value: r => r.week == null ? null : r.week + 1, keepText: true, z: '"Week "0' },
-      ...lines.map(t => ({ label: t.abbrName, desc: `${t.displayName}: ${goalLabel} probability.`, text: r => r[t.teamId] == null ? '' : `${Math.round(r[t.teamId] * 100)}%`, value: r => r[t.teamId], z: '0%', color: r => (goal === 'playoffs' ? probShade : chanceShade)(r[t.teamId]) })),
+      ...lines.map(t => ({ label: t.abbrName, desc: `${t.displayName}: ${goalLabel} probability.`, text: r => r[t.teamId] == null ? '' : `${Math.round(r[t.teamId] * 100)}%`, value: r => r[t.teamId] ?? null, z: '0%', color: r => (goal === 'playoffs' ? probShade : chanceShade)(r[t.teamId]) })),
     ],
-    image: { draw: (ctx, width) => oddsHistoryPanel(ctx, width, rows, lines, weekText) },
+    image: { draw: async (ctx, width) => {
+      if (!lines.length) return { height: 0, draw() {} }
+      const chart = oddsHistoryPanel(ctx, width, rows, lines, weekText)
+      const table = await layoutTable({ cols: spec.cols, rows: sortedRows }, ctx)
+      return { width: table.width, height: chart.height + 20 + table.height, draw(ctx) {
+        chart.draw(ctx)
+        table.draw(ctx, 0, chart.height + 20)
+      } }
+    } },
     api: { path: '/playoffs/odds/history', params: { season: data.season }, fields: { Week: 'snapshots[].week', Teams: `snapshots[].teams[].${goal}` }, note: `${goalLabel}; selected teams: ${lines.map(t => t.abbrName).join(', ')}. Data table sorted by ${sorter.sort.key} ${sorter.sort.asc ? 'ascending' : 'descending'}; chart remains chronological.` },
   }
   return <section aria-label="Probability over time" className="mt-3">

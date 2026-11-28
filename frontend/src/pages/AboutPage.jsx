@@ -276,6 +276,8 @@ const PAGES = [
 const EXPORTS = [
   'Every table and data list has four buttons: XLSX, CSV, PNG and AI. Every row of the table, in its current sort and columns.',
   'XLSX and CSV download the data. PNG copies an image of the whole table to your clipboard, or downloads it if your browser cannot copy images (Firefox). A table too large to draw as an image says so; CSV and AI always carry every row',
+  'CSV, XLSX and AI carry the exact numbers behind the table, not the rounded text on screen: a 87.4% win probability exports as 0.874, so 0.5 means 50%. The PNG shows the table as the page does, with its badges, colors, bars, legends and footnotes',
+  'XLSX adds a Notes sheet with the legends and footnotes the page shows, and AI includes them as reading notes. CSV holds only the table',
   'AI copies a text block you can paste into ChatGPT, Claude or Gemini: a short league primer, what the table is, a definition of every column, the complete data, and the link to fetch it again',
   'The API behind that link is public: no key and no login. An assistant that can browse can pull fresh numbers itself, so you do not have to copy the table again',
   'Empty cells mean no data, which is not zero',

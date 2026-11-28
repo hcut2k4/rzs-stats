@@ -9,7 +9,10 @@ import ExportMenu from './ExportMenu'
 import SeriesTooltip from './SeriesTooltip'
 import { seasonLabel } from '../utils/seasons'
 import { weekLabel } from '../utils/playoffRounds'
+import { lineChartPanel } from '../utils/chartImage'
 import { COLORS } from '../utils/chartColors'
+
+export const WEEKLY_NOTE = "Each team's PyPAT so far, after every week. Tap or click teams to highlight them. The rest fade back."
 
 export const pyPatPercent = v => (v * 100).toFixed(1) + '%'
 
@@ -44,15 +47,20 @@ export default function WeeklyTab({ season }) {
     return point
   })
 
+  const emphasised = name => focus.has(name) || hover === name
+  const anyEmphasis = focus.size > 0 || hover != null
+  const chartSeries = allTeams.map((t, i) => ({ name: t.name, color: COLORS[i % COLORS.length], points: chartData.map(p => p[t.name]), curve: 'monotone', width: emphasised(t.name) ? 3 : 1.5, alpha: anyEmphasis && !emphasised(t.name) ? .12 : 1 }))
   const spec = {
     name: 'Week by Week',
     qualifier: `${seasonLabel(dataSeason)} · cumulative PyPAT by week`,
     description: 'One row per team in chart legend order, with cumulative PyPAT at each week.',
     rows: allTeams,
+    context: [{ kind: 'summary', text: WEEKLY_NOTE }, { kind: 'legend', items: allTeams.map((t, i) => ({ label: t.abbr ?? t.name, swatch: chartSeries[i].color, chip: true, bold: focus.has(t.name) })) }],
+    image: { draw: (ctx, width) => lineChartPanel(ctx, width, { series: chartSeries, xLabels: chartData.map(p => p.week), yDomain: [0, 1], yTicks: [0, .25, .5, .75, 1], yFormat: v => v.toFixed(2) }) },
     cols: [
       { label: 'Team', desc: 'Team name.', text: team => team.name, align: 'left' },
       ...data.map(d => {
-        const value = team => d.standings.find(r => r.teamId === team.id)?.pythagoreanPat
+        const value = team => d.standings.find(r => r.teamId === team.id)?.pythagoreanPat ?? null
         const label = d.weekIndex >= 18 ? weekLabel(2, d.weekIndex) : `Wk ${d.weekIndex + 1}`
         return { label, desc: `PyPAT so far, counting every game through ${label} of ${seasonLabel(dataSeason)}. ${PYPAT_TIP}`, value, text: team => value(team) == null ? '' : (value(team) * 100).toFixed(1) + '%', z: '0.0%' }
       }),
@@ -63,13 +71,10 @@ export default function WeeklyTab({ season }) {
   const toggleTeam = name =>
     setFocus(prev => { const n = new Set(prev); n.has(name) ? n.delete(name) : n.add(name); return n })
 
-  const emphasised = name => focus.has(name) || hover === name
-  const anyEmphasis = focus.size > 0 || hover != null
-
   return (
     <div>
       <div className="flex items-center gap-3 mb-2 text-xs text-muted">
-        <span>Each team's PyPAT so far, after every week. Tap or click teams to highlight them. The rest fade back.</span>
+        <span>{WEEKLY_NOTE}</span>
         <button onClick={() => setFocus(new Set())} className="text-ink font-medium hover:text-accent">Clear</button>
       </div>
       <div className="flex flex-wrap gap-1 mb-4">

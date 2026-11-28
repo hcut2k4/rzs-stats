@@ -80,25 +80,53 @@ Dated updates at `/changelog`, linked near the top of About. Feature jump anchor
 
 Every table and data list renders `<ExportMenu spec={...} />` ([components/ExportMenu.jsx](../frontend/src/components/ExportMenu.jsx)): four inline buttons, XLSX / CSV / PNG / AI, visible on mobile. **A new table or data list gets one.** All logic lives in [utils/exportTable.js](../frontend/src/utils/exportTable.js) (CSV, XLSX, AI text) and [utils/tableImage.js](../frontend/src/utils/tableImage.js) (PNG); pages only build a spec.
 
+| Information | PNG | XLSX | CSV | AI |
+|---|---|---|---|---|
+| Current rows, columns and sort | Display text | Values | Values | Values in CSV block |
+| Row status / badges | Icons, chips, arrows | Status text column | Status text column | Status text column |
+| Logos, heat, bars, stacks, tones, weight | Visual | — | — | — |
+| Summary, legends, caveats, footnotes | Wrapped context | Notes sheet | Excluded | Context sections / Reading notes |
+| Column definitions | — | — | — | Columns section |
+| Charts | Chart | Data | Data | Data |
+| Numeric precision | Display precision | Underlying value + format | Underlying value | Underlying value |
+
 ```js
 { name, qualifier, description, notes, rows,
-  cols: [{ label, group, desc, text, value, z, color, align, keepText, logo, bar, image, imageHidden }],
+  context: [{ kind: 'summary' | 'legend' | 'footnote', text?,
+    items?: [{ label, mark?: { goal, state }, swatch?: cssColor,
+      line?: 'solid' | 'dashed', color? }] }],
+  cols: [{ label, group, desc, text, value, z, color, align, keepText,
+    logo, logos, badges, tone, weight, stack, barWidth, bar, image, imageHidden }],
   api: { path, params, fields, note } }
 ```
+
+Column hooks receive `(row, i)`. `badges` returns an array of `{kind:'mark', goal, state, text}`, `{kind:'chip', text, tone}`, or `{kind:'arrow', dir:'up'|'down', text, tone}`. Marks use the shared clinch geometry; chips have an outlined pill; arrows default to green up / red down. `badgeText(badge)` returns the text (arrows prefix ▲/▼); `badgeStatusColumn({label, desc, badges})` creates a text column joining these labels with commas, hidden from PNG. Keep that status column alongside visual badges so all data formats carry their meaning.
+
+`logos` returns multiple abbreviations, each drawn at 20px; `logo` remains supported. `tone` returns `good|bad|muted|accent|ink`; `weight` returns `bold|normal`. Legacy `textColor` and `spec.rowMuted` remain supported. `stack` returns `[{value, color}]` with fractional values in [0,1], drawn across `barWidth ?? 140`; set the returned array's `text = false` to hide the optional `col.text`. Empty stacks draw nothing. `specCols` passes badges, logos, tone, weight and stack through.
+
+Context summaries appear beneath the qualifier, legends above the header, and footnotes below the table. Legend symbols can be marks, 12px swatches, 18px solid/dashed lines, or text alone. `layoutContext(ctx, blocks, width)` returns `{above:{height,draw}, below:{height,draw}}`; table layouts, custom panels and chart frames include those heights. XLSX gets a second **Notes** sheet only when context or `notes` exists (one kind/text row per block, legend labels flattened). AI uses Summary / Legend / Footnotes / Reading notes sections and deduplicates identical strings. CSV never includes context.
 
 - **Build it from the page's own state**: `rows` is exactly what is on screen (filtered, sorted, preset-reduced) and `qualifier` describes that slice, so never reuse a header phrase that stops being true after a re-sort.
 - **Pages with a `COLS` array** call `specCols(COLS, cellColor)`. A column whose `fmt` returns JSX **must declare `tx`**, the plain-text version; a `tx` column with no `value` is text-only. `exportLabel` replaces `label` in the CSV/AI header where the on-screen header leans on a group band (`SoS Played`, not `Played`). **Pages without one** (all of EloPage) declare an export-only spec beside the table instead of refactoring the table to render from it.
 - **Missing is decided from `value()` before formatting**, never recovered from text: on-screen formatters render null as an em-dash, which must not reach a CSV. A null, undefined or NaN value is an empty cell; zero-denominator rates need an explicit `value` returning null so they are empty, not 0. `keepText` is for text that carries meaning, such as `n/a` for TD:INT.
-- **Excel gets a typed number only when a column has both `value` and `z`** (a SheetJS format such as `0.0%`); a bare number would show `0.681` where the site shows `68.1%`. Without `z` the cell is the text.
+- **CSV, XLSX and AI use the underlying numeric value when a column has both `value` and `z`** (a SheetJS format such as `0.0%`). Finite numbers use `Number(value.toPrecision(12))` to remove floating-point artifacts, without a decimal-place cap. Percentages are fractions: `87.4%` exports as `0.874`, and `>99%` exports its true probability. XLSX stores a typed number with `z`; without both hooks the cell stays text. `z` may also be `(row, i) => format` for mixed-unit columns: each cell uses its row’s format, and a falsy format keeps that row as text. Use percent formats for fraction rows and plain numeric formats for other rows. AI adds the fractions hint if any row’s format contains `%`.
 - **Every column needs a `desc`**: the AI export prints it as the column definition. Reuse the tooltip / `TIPS` / `METRICS` text rather than writing a second copy.
 - **`api.params` must come from the same response as `rows`.** Store the resolved params with the rows when a response lands and guard against out-of-order responses (see StandingsPage); never read them from live UI state. `preset`, sort and other client-only state go in `api.note`, not in params.
+
+### Export parity guardrails
+
+Every production file containing `<ExportMenu` is registered in `src/test/exportSurfaces.js`. Each entry declares `specs: { 'stable-menu-id': 'test/file.test.jsx' }`, one id per `<ExportMenu` usage in that production file, including menus instantiated for multiple conferences or weeks. IDs identify menu sites, never dynamic titles. The static scan in `exportSurfaces.test.js` rejects unregistered files, mismatched menu/id counts, and tests missing a literal `surface: 'stable-menu-id'` assertion for each menu.
+
+`expectExportParity({surface, container, spec, scope?, ignore?})` requires `surface` to be a string, compares DOM table rows by semantic text and numeric display precision, then checks the PNG draw log. It requires numeric columns to expose `value` and `z`, heat colors to have a `color` hook, and surrounding paragraphs, captions, list/legend items to reach context/notes, AI and XLSX Notes while staying outside CSV. For metric lists, game tiles and composite cells, `semanticExportScope` extracts DOM data into semantic rows with an optional text adapter. Scope checks to the complete section, including data and footers; interactive controls and hidden descriptions are excluded, while sr-only cell text and clinch labels are included. `ignore` entries have `{pattern, reason}` and require a written reason. The helper checks row membership, not order. Await the returned PNG check; DOM/spec failures throw synchronously.
+
+Standings and Picture/Odds clinch tests exercise real surfaces. `exportParityNegative.test.jsx` proves failures for missing badges/status, columns, legends, footnotes, shading, and changed numbers. These tests compare meaning, not DOM snapshots or pixels. Do not put information on a page that the export spec can't carry; any table UI change must update its export.
 
 ### CSV safety and the image shape
 Excel runs a cell that starts with `=`, `+`, `-` or `@` as a formula, so the **downloaded CSV** prefixes such text cells with `'` (plain signed numbers like `-20` and `+0.4` are left alone). The AI text and the XLSX stay raw: the AI block is not opened in a spreadsheet, and an XLSX stores names as text cells.
 
 A spec may carry an `image: { width, draw }` panel for PNGs. Width defaults to 900 CSS pixels; the team header overrides it to 390. The asynchronous `draw(ctx, width)` layout returns `{ height, draw(ctx) }`; the second draw renders the content inside the shared light-theme frame. PNG routing prefers `image`, then `imageSpec`, then the table. CSV, XLSX and AI always use the original rows and columns.
 
-A spec may carry an optional `imageSpec`, used **only by the PNG button**, for data whose tidy long-form shape is too tall to draw. QB rank history is one row per player per week (over 1,000 rows all-time), so its CSV/XLSX/AI keep that shape while its image is a player-by-week grid of ranks.
+A spec may carry an optional `imageSpec`, used **only by the PNG button**, for data whose tidy long-form shape is too tall to draw. Rivalries is the current user: its CSV/XLSX/AI rows are per opponent while its image adds the record bar. Chart-backed surfaces (Elo history, Week by Week, QB rank history, Probability over time) use a `spec.image` panel that draws the chart as on screen; their CSV/XLSX/AI keep the tidy data matrix.
 
 ### The AI export
 A markdown block meant to be pasted into an AI chat: a league primer, what the table is, one definition per column, the full dataset as a fenced CSV, then the public REST API: the exact `GET` URL that produced the table, how each derived column maps to the raw API fields, a list of related endpoints, and the conventions an assistant gets wrong without being told. The base URL is `window.location.origin`, so a dev build emits `localhost`. The API is unauthenticated, so an assistant can re-fetch fresh data itself.
@@ -106,11 +134,11 @@ A markdown block meant to be pasted into an AI chat: a league primer, what the t
 The conventions text (`CONVENTIONS` in `exportTable.js`) was checked against the backend and must be re-checked when an endpoint changes. The easy mistakes: `/api/games` takes a **numeric** `stage` (`2` = playoffs), while `/api/qb/*` and `/api/efficiency` take a **named** one (`regular|playoffs|both`; a number is a 400); `season` is a 0-based index and `/api/games` also requires `week`.
 
 ### The image export
-Exports must carry everything the on-screen table shows. Clinch markers go through `clinchExportSpec(spec, marks)` in [utils/clinchMarks.js](../frontend/src/utils/clinchMarks.js), the single source of the icon geometry used by both `ClinchIcon` and the canvas. When a table has markers, it adds a `marks(row, i)` hook on the Team column (the PNG draws the icons after the name), a spec-level `legend` (the PNG draws the key above the header), a CSV/XLSX/AI "Clinch status" column (`imageHidden`), and a reading note explaining the symbols.
+Exports must carry everything the on-screen table shows. Clinch markers go through `clinchExportSpec(spec, marks)` in [utils/clinchMarks.js](../frontend/src/utils/clinchMarks.js), the single source of the icon geometry used by both `ClinchIcon` and the canvas. When a table has markers, it adds a `badges(row, i)` hook with `kind: 'mark'` on the Team column (the PNG draws the icons after the name), a `context` legend block (the PNG draws the key above the header), a CSV/XLSX/AI "Clinch status" column (`imageHidden`), and a reading note explaining the symbols.
 
 `tableImage.js` draws the table on a canvas rather than capturing the DOM, so sticky columns, horizontal scroll and cross-origin logos cannot clip or taint it. It is always light-themed (heat colors are low-alpha tints that composite over white) and loads optional column `logo(row, i)` abbreviations through a shared session cache using anonymous CORS and a 3-second timeout. Failed logos leave text without a gap. Optional `bar(row, i)` returns `{ value, max, color, text }` for centered diverging bars; `text: false` hides the number. Lean bars share the screen’s colors and scaling. Columns with `value` align right by default; other columns align left. `align` overrides both headers and cells. PNG-only `image` column overrides and `imageHidden` retain data-only fields in CSV/XLSX/AI. Missing cells render as an em dash. Long qualifiers wrap above the table, and group bands reserve enough width for their headings. Size is checked on width, height and area before the canvas is allocated: it tries 2x, then 1x, then reports `Too big` (iOS Safari's ~16.7M px canvas is the binding limit). Drawing is asynchronous to preload logos; the clipboard receives a blob promise synchronously before any `await`, because Safari drops the click's permission across one. Browsers without `ClipboardItem` image support (Firefox) get a PNG download instead.
 
-Chart PNGs are canvas-drawn, with team logos when CORS allows and abbreviations otherwise.
+Chart PNGs are canvas-drawn, with team logos when CORS allows and abbreviations otherwise. When a surface shows both a chart and a data table, its `spec.image` panel composes the chart and `layoutTable` using the same columns, sorted rows and heat colors as the page. Keep legends and other context in `spec.context` for the shared frame to draw once; the PNG must include the complete surface.
 
 
 Table PNGs also support `meter(row, i)` (0–100 percentile), `chance(row, i)` (0–1 probability), `pill(row, i)` (outlined text), and `form(row, i)` (W/L/T results). Null meters and chances leave an em dash. Optional `tiles: [{ label, value, note }]` appear above the table; `rowMuted(row, i)` mutes unqualified rows. `layoutTable(spec, ctx)` returns `{ width, height, draw(ctx, x, y) }` for embedding a content-fit table in a panel. `IMAGE` holds the light palette; `imageFrame` supplies the title, wrapped qualifier, host/date footer and size guard for tables, charts and panels. Chart exports accept an optional focus team id and focus color; without a focus, Efficiency chart rendering stays the same.

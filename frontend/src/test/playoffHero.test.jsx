@@ -133,7 +133,7 @@ it('sorts the disclosed data and exports the visible order with probability shad
   expect(csv.mock.lastCall[0].rows.map(r => r.label)).toEqual(body.map(r => r.children[0].textContent))
   const png = vi.spyOn(tableImage, 'copyImage').mockResolvedValue('copied')
   await userEvent.click(within(block).getByRole('button', { name: 'PNG' }))
-  expect(png.mock.lastCall[0].image.draw).toBeTypeOf('function')
+  expect(png.mock.lastCall[0].image).toBeUndefined()
   expect(png.mock.lastCall[0].rows).toEqual(csv.mock.lastCall[0].rows)
   png.mockRestore()
 })

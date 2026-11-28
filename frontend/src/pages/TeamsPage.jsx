@@ -45,6 +45,7 @@ export default function TeamsPage() {
     name: 'Teams',
     qualifier: `${seasonLabel(season)} · grouped by division · win % descending within each. ${SCOPE}`,
     description: 'Every team with its division, record, PyPAT, Elo rank and its last five regular-season results. ' + SCOPE,
+    context: [{ kind: 'footnote', text: SCOPE }],
     rows: ordered,
     rowAccent: r => teamColor(r.primaryColor),
     cols: [

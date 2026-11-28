@@ -26,13 +26,13 @@ describe('table exports', () => {
   it('includes headers and every row, prefixing only duplicate labels', () => {
     expect(toRows(spec)).toEqual([
       ['Team', 'Passing Att', 'Rushing Att', 'Ratio'],
-      ['comma, "quote"\nnewline\rreturn', '68.1%', 'formatted', 'n/a'],
+      ['comma, "quote"\nnewline\rreturn', '0.681', 'formatted', 'n/a'],
       ['plain', '', '', 'n/a'],
     ])
   })
 
   it('quotes commas, quotes, CR and LF with doubled inner quotes and no BOM', () => {
-    expect(csvText(spec)).toBe('Team,Passing Att,Rushing Att,Ratio\n"comma, ""quote""\nnewline\rreturn",68.1%,formatted,n/a\nplain,,,n/a')
+    expect(csvText(spec)).toBe('Team,Passing Att,Rushing Att,Ratio\n"comma, ""quote""\nnewline\rreturn",0.681,formatted,n/a\nplain,,,n/a')
     expect(csvText(spec).startsWith('\uFEFF')).toBe(false)
   })
 
@@ -120,12 +120,12 @@ describe('table exports', () => {
 
   it('writes numbers only with a number format, leaves missing cells empty and sanitizes sheet names', () => {
     const wb = buildWorkbook({ ...spec, qualifier: 'Se[]:*?/\\ason 108 · x' })
-    expect(wb.SheetNames).toEqual(['Season 108'])
+    expect(wb.SheetNames).toEqual(['Season 108', 'Notes'])
     const sheet = wb.Sheets['Season 108']
     expect(sheet.B2).toMatchObject({ t: 'n', v: 0.681, z: '0.0%' })
     expect(sheet.C2).toMatchObject({ t: 's', v: 'formatted' })
     expect(sheet.B3).toMatchObject({ t: 's', v: '' })
-    expect(buildWorkbook({ ...spec, qualifier: '[]' }).SheetNames).toEqual(['Standings — AFC'])
+    expect(buildWorkbook({ ...spec, qualifier: '[]' }).SheetNames).toEqual(['Standings — AFC', 'Notes'])
     expect(buildWorkbook({ ...spec, qualifier: 'x'.repeat(40) }).SheetNames[0]).toHaveLength(31)
   })
 

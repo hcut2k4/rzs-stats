@@ -89,6 +89,9 @@ export default function GamesPage() {
     return () => { current = false }
   }, [season, stage, weekIndex])
 
+  const simBadges = g => g.simmed ? [{ kind: 'chip', text: 'SIM', tone: 'muted' }] : []
+  const awayWon = g => g.awayScore > g.homeScore
+  const homeWon = g => g.homeScore > g.awayScore
   const weekIdx = weeks.indexOf(weekIndex)
   const exportSpec = params && {
     name: 'Games',
@@ -96,13 +99,13 @@ export default function GamesPage() {
     description: 'One row per game in the selected season, stage and week, in displayed order.',
     rows: games,
     cols: [
-      { label: 'Away', desc: 'The visiting team name.', logo: g => g.awayTeam?.abbrName, text: g => g.awayTeam?.displayName ?? '' },
-      { label: 'Away Score', desc: 'Points scored by the visiting team; empty when unplayed.', text: g => String(g.awayScore ?? ''), value: g => g.awayScore, z: '0' },
-      { label: 'Home Score', desc: 'Points scored by the home team; empty when unplayed.', text: g => String(g.homeScore ?? ''), value: g => g.homeScore, z: '0' },
-      { label: 'Home', desc: 'The home team name.', logo: g => g.homeTeam?.abbrName, text: g => g.homeTeam?.displayName ?? '' },
+      { label: 'Away', desc: 'The visiting team name.', tone: g => awayWon(g) ? 'ink' : 'muted', weight: g => awayWon(g) ? 'bold' : 'normal', image: { text: g => g.awayTeam?.abbrName ?? '' }, logo: g => g.awayTeam?.abbrName, text: g => g.awayTeam?.displayName ?? '' },
+      { label: 'Away Score', desc: 'Points scored by the visiting team; empty when unplayed.', tone: g => awayWon(g) ? 'ink' : 'muted', weight: () => 'bold', text: g => String(g.awayScore ?? ''), value: g => g.awayScore ?? null, z: '0' },
+      { label: 'Home Score', desc: 'Points scored by the home team; empty when unplayed.', tone: g => homeWon(g) ? 'ink' : 'muted', weight: () => 'bold', text: g => String(g.homeScore ?? ''), value: g => g.homeScore ?? null, z: '0' },
+      { label: 'Home', desc: 'The home team name.', badges: simBadges, tone: g => homeWon(g) ? 'ink' : 'muted', weight: g => homeWon(g) ? 'bold' : 'normal', image: { text: g => g.homeTeam?.abbrName ?? '' }, logo: g => g.homeTeam?.abbrName, text: g => g.homeTeam?.displayName ?? '' },
       { label: 'Winner', desc: 'The winning team name, Tie for a completed tie, or empty when unplayed.', text: g => g.status < 2 ? '' : g.awayScore === g.homeScore ? 'Tie' : (g.awayScore > g.homeScore ? g.awayTeam : g.homeTeam)?.displayName ?? '' },
       { label: 'Status', desc: 'Final means the game is completed; otherwise it is Unplayed.', text: g => g.status >= 2 ? 'Final' : 'Unplayed' },
-      { label: 'Simmed', desc: 'Yes means the game was simulated.', text: g => g.simmed ? 'Yes' : 'No' },
+      { label: 'Simmed', desc: 'Yes means the game was simulated.', text: g => g.simmed ? 'Yes' : 'No', imageHidden: true },
       { label: 'NeonSportz URL', imageHidden: true, desc: 'The link to the game on NeonSportz.', text: g => `https://neonsportz.com/leagues/RZS/games/${g.nsPk ?? g.gameId}` },
     ],
     api: {

@@ -3,18 +3,23 @@ import { SortTh } from '../components/SortTh'
 import { useState, useEffect } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip, ResponsiveContainer } from 'recharts'
 import ExportMenu from '../components/ExportMenu'
-import { specCols } from '../utils/exportTable'
+import { specCols, badgeStatusColumn } from '../utils/exportTable'
 import { getSeasons, getAvailableWeeks, getQbLeaderboard, getQbMovement } from '../api/client'
 import { TeamLogo } from '../components/TeamLogo'
 import PageHeader from '../components/PageHeader'
 import InfoTip from '../components/InfoTip'
 import Tabs from '../components/Tabs'
 import { goodBadColor, divergeColor } from '../utils/heat'
+import { lineChartPanel } from '../utils/chartImage'
 import { COLORS } from '../utils/chartColors'
 import { seasonLabel, seasonNumber } from '../utils/seasons'
 import { shortWeekName } from '../utils/playoffRounds'
 import { n1, n2, signed2, neonPlayerUrl, TANYA_TIP, RUSHPLUS_TIP, attemptMinimum } from '../utils/qb'
 
+const moveBadges = r => r.rankChange == null ? [{ kind: 'chip', text: 'new', tone: 'muted' }] : r.rankChange === 0 ? [] : [{ kind: 'arrow', dir: r.rankChange > 0 ? 'up' : 'down', text: String(Math.abs(r.rankChange)) }]
+const qualificationBadges = r => r.qualified === false ? [{ kind: 'chip', text: 'Unqualified', tone: 'muted' }] : []
+const TAKEAWAY = "TANY/A folds a quarterback's rushing into his passing efficiency, so scramblers and pocket passers sit on one scale."
+const LEADERBOARD_FOOTNOTE = 'Green = better, red = worse. RUSH+ is adjusted rushing production per passing opportunity, above a 4-yard-per-carry baseline. ~ marks an estimated value. Faded rows are below the attempt minimum.'
 const signedMove = v => v == null || v === 0 ? '' : (v > 0 ? '+' : '') + v
 const stageLabel = stage => stage === 'regular' ? 'Regular season' : stage === 'playoffs' ? 'Playoffs' : 'Both'
 const pct1 = v => v != null ? (v * 100).toFixed(1) + '%' : '—'
@@ -84,7 +89,7 @@ const EST_TIP = 'Estimated. Madden does not expose individual sack yardage or lo
 // Column order defines the table; `presets` controls which views show it.
 const ALL_COLS = [
   { key: 'rank', desc: 'TANY/A rank among qualified quarterbacks; unqualified quarterbacks have an empty rank.', value: row => row.rank, z: '0', tx: (_, i, row) => row.rank ?? '', label: '#', fmt: (_, i, row) => row.rank ?? '', stickyLeft: 'left-0', w: 'w-10', presets: ['efficiency', 'classic', 'rushing', 'all'], sortable: false },
-  { key: 'rankChange', desc: 'Places gained or lost since last week. \'new\' means unranked last week.', tx: signedMove, value: row => row.rankChange, label: 'Rank change', presets: ['efficiency', 'classic', 'rushing', 'all'], fmt: v => <Move value={v} /> },
+  { key: 'rankChange', desc: 'Places gained or lost since last week. \'new\' means unranked last week.', tx: signedMove, value: row => row.rankChange, z: '+0;-0;0', badges: moveBadges, image: { value: undefined, text: r => r.rankChange === 0 ? '—' : ' ' }, label: 'Rank change', presets: ['efficiency', 'classic', 'rushing', 'all'], fmt: v => <Move value={v} /> },
   {
     key: 'playerName', desc: 'Quarterback name.', tx: v => v, align: 'left', label: 'QB', stickyLeft: 'left-10', presets: ['efficiency', 'classic', 'rushing', 'all'],
     fmt: (v, _, row) => (
@@ -170,7 +175,14 @@ function Leaderboard({ rows, preset, sortKey, sortAsc, onSort, scope, params }) 
     qualifier: `${slice} · ${stageLabel(params.stage)} · minimum: ${minimum} · unqualified ${params.includeUnqualified ? 'shown' : 'hidden'} · ${PRESETS.find(p => p.value === preset).label} preset · sorted by ${sort}`,
     description: 'One row per QB, sorted as shown. Qualification defaults to 10 pass attempts for a week, 10 × team games played for a season, or 250 career attempts (50 for all-time playoffs); minAtt overrides the default. Unqualified QBs appear only with Show unqualified enabled and export an empty #.',
     rows,
-    cols: specCols(exportCols, cellColor),
+    guide: specCols(exportCols, cellColor),
+    rowMuted: r => r?.qualified === false,
+    context: [{ kind: 'summary', text: leaderboardQualifier(params) }, { kind: 'summary', text: TAKEAWAY }, { kind: 'footnote', text: LEADERBOARD_FOOTNOTE }],
+    cols: [
+      ...specCols(exportCols, cellColor).map(col => col.label === 'QB' ? { ...col, badges: qualificationBadges, weight: () => 'bold' } : col.label === '#' ? { ...col, image: { value: undefined, text: r => r.rank ?? ' ' } } : col),
+      ...(scope === 'week' ? [] : [badgeStatusColumn({ label: 'Rank movement', desc: ALL_COLS[1].desc, badges: moveBadges })]),
+      badgeStatusColumn({ label: 'Qualification', desc: 'Unqualified means below the attempt minimum.', badges: qualificationBadges }),
+    ],
     api: {
       path: '/qb/leaderboard', params,
       note: `Client presentation: preset=${preset}; sorted by ${sort}.`,
@@ -244,7 +256,7 @@ function Leaderboard({ rows, preset, sortKey, sortAsc, onSort, scope, params }) 
         </div>
       )}
       <p className="text-xs text-muted mt-2">
-        Green = better, red = worse. RUSH+ is adjusted rushing production per passing opportunity, above a 4-yard-per-carry baseline. ~ marks an estimated value. Faded rows are below the attempt minimum.
+        {LEADERBOARD_FOOTNOTE}
       </p>
     </>
   )
@@ -275,6 +287,10 @@ function MoverList({ title, rows, direction }) {
     </div>
   )
 }
+
+export const QB_CAREER_HISTORY_NOTE = 'Career TANY/A rank, re-ranked after every week across all seasons. Early weeks are sparse until quarterbacks reach 250 career attempts.'
+export const QB_SEASON_HISTORY_NOTE = 'Cumulative TANY/A rank through each week of the season.'
+export const QB_HISTORY_FOCUS_NOTE = 'Tap or click quarterbacks to highlight them and pin them to the detail card. The rest fade back.'
 
 const TOOLTIP_ROWS = 8
 
@@ -334,15 +350,18 @@ function Movement({ data, loading, params }) {
   const tanyaCol = { label: 'TANY/A', desc: TANYA_TIP, text: r => n2(r.tanya), value: r => r.tanya, z: '0.00' }
   const moversSpec = {
     name: 'QB Movement', qualifier,
+    context: [['up', data.risers], ['down', data.fallers]].filter(([, rows]) => !rows?.length).map(([direction]) => ({ kind: 'summary', text: `No ${direction === 'up' ? 'risers' : 'fallers'} over this window — nobody qualified moved ${direction === 'up' ? 'up' : 'down'} the board. Widen "Compare with" to compare further back.` })),
     description: 'Top risers followed by bottom fallers over the selected comparison window, one row per QB; only the top/bottom few are returned, not the full series.',
     rows: [...(data.risers ?? []).map(r => ({ ...r, direction: 'Riser' })), ...(data.fallers ?? []).map(r => ({ ...r, direction: 'Faller' }))],
     cols: [
       { label: 'Direction', desc: 'Riser for a rank gain or Faller for a rank loss.', text: r => r.direction },
-      { label: 'Rank change', desc: 'Signed rank change over the comparison window; positive means a rise.', text: r => signedMove(r.rankChange), value: r => r.rankChange },
+      { label: 'Rank change', desc: 'Signed rank change over the comparison window; positive means a rise.', text: r => signedMove(r.rankChange), value: r => r.rankChange, z: '+0;-0;0', badges: moveBadges, image: { value: undefined, text: () => ' ' } },
       ...playerCols, rankCol, tanyaCol,
+      badgeStatusColumn({ label: 'Rank movement', desc: 'Places gained or lost over the comparison window.', badges: moveBadges }),
     ],
     api: { path: '/qb/movement', params, note: 'risers followed by fallers from the response.' },
   }
+  moversSpec.guide = moversSpec.cols.filter(col => col.label !== 'Rank movement')
   const historySpec = {
     name: 'QB rank history', qualifier,
     description: 'One row per player per point in the series exactly as charted, including rank and cumulative TANY/A; highlighting does not remove points.',
@@ -356,26 +375,21 @@ function Movement({ data, loading, params }) {
     ],
     api: { path: '/qb/movement', params, note: 'Data is the series array in the response, flattened from series[].ranks; QB and Team come from playerName and teamAbbr on each series.' },
   }
-  if (historySpec.rows.length > 0) {
-    // A shared rank scale keeps the same rank the same color across weeks.
-    const allRanks = historySpec.rows.map(r => r.rank)
-    historySpec.imageSpec = {
-      name: historySpec.name, qualifier: `${qualifier} · rank by week`, rows: series,
-      cols: [
-        ...playerCols.map(col => ({ ...col, align: 'left' })),
-        ...points.map((p, i) => ({
-          label: pointLabel(p.season, p.week, basis === 'alltime'),
-          text: s => String(chartData[i][s.rosterId] ?? ''), value: s => chartData[i][s.rosterId],
-          color: s => goodBadColor(chartData[i][s.rosterId], allRanks, 'lower'),
-        })),
-      ],
-    }
-  }
-
   const toggle = id =>
     setFocus(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n })
   const emphasised = id => focus.has(id) || hover === id
   const anyEmphasis = focus.size > 0 || hover != null
+
+  historySpec.context = [
+    { kind: 'footnote', text: basis === 'alltime' ? QB_CAREER_HISTORY_NOTE : QB_SEASON_HISTORY_NOTE },
+    { kind: 'summary', text: QB_HISTORY_FOCUS_NOTE },
+    { kind: 'legend', items: named.map((s, i) => ({ label: s.label, swatch: COLORS[i % COLORS.length], chip: true, bold: focus.has(s.rosterId) })) },
+  ]
+  historySpec.image = { draw: (ctx, width) => lineChartPanel(ctx, width, {
+    series: named.map((s, i) => ({ name: s.label, color: COLORS[i % COLORS.length], points: chartData.map(p => p[s.rosterId]), curve: 'monotone', connectNulls: true, width: emphasised(s.rosterId) ? 3 : 1.5, alpha: anyEmphasis && !emphasised(s.rosterId) ? .12 : 1 })),
+    xLabels: chartData.map(p => p.label), yDomain: [1, maxRank], reversed: true,
+    allowDecimals: false,
+  }) }
 
   return (
     <div className="space-y-8">
@@ -392,11 +406,11 @@ function Movement({ data, loading, params }) {
           <h3 className="font-display font-bold uppercase text-lg mb-1">Rank by week</h3>
           <p className="text-xs text-muted mb-2">
             {basis === 'alltime'
-              ? 'Career TANY/A rank, re-ranked after every week across all seasons. Early weeks are sparse until quarterbacks reach 250 career attempts.'
-              : 'Cumulative TANY/A rank through each week of the season.'}
+              ? QB_CAREER_HISTORY_NOTE
+              : QB_SEASON_HISTORY_NOTE}
           </p>
           <div className="flex items-center gap-3 mb-2 text-xs text-muted">
-            <span>Tap or click quarterbacks to highlight them and pin them to the detail card. The rest fade back.</span>
+            <span>{QB_HISTORY_FOCUS_NOTE}</span>
             <button onClick={() => setFocus(new Set())} className="text-ink font-medium hover:text-accent">Clear</button>
           </div>
           <div className="flex flex-wrap gap-1 mb-4">
@@ -553,7 +567,7 @@ export default function QbPage() {
         qualifier={tab === 'leaderboard'
           ? leaderboardQualifier({ scope, season, week, stage, minAtt })
           : `${basis === 'alltime' ? 'All seasons' : seasonLabel(season)} · ${stageLabel(stage)} · rank movement`}
-        takeaway="TANY/A folds a quarterback's rushing into his passing efficiency, so scramblers and pocket passers sit on one scale."
+        takeaway={TAKEAWAY}
       >
         {tab === 'leaderboard' ? (
           <>

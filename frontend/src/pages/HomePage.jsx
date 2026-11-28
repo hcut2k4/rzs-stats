@@ -262,6 +262,7 @@ function TrendsCard({ season, weekly, loading }) {
   )
 }
 
+const BEST_GAMES_BLURB = 'The closest unplayed games over the next two weeks.'
 const bestGrid = 'grid min-w-[440px] grid-cols-[2.5rem_minmax(0,1fr)_3.5rem_4rem_4.5rem] items-center gap-2'
 
 const shortWeek = w => (w >= 18 ? weekLabel(2, w) : `Wk ${w + 1}`)
@@ -280,14 +281,15 @@ function BestGames({ upcoming, loading }) {
     name: 'Best Games Ahead',
     qualifier: `${seasonLabel(season)} · ${shortWeek(week)}–${shortWeek(week + 1)} · ${best.length} games · closest first`,
     description: 'The five closest unplayed games in the next two weeks of the latest season. Games are ranked by the favorite’s win probability, closest to a coin flip first.',
+    context: [{ kind: 'summary', text: BEST_GAMES_BLURB }, { kind: 'footnote', text: outlookText() }],
     rows: best,
     cols: [
       { label: 'Week', desc: 'The scheduled week or playoff round.', text: ({ game }) => shortWeek(game.week) },
-      { label: 'Away', desc: 'The visiting team abbreviation.', logo: ({ game }) => game.awayTeam.abbrName, text: ({ game }) => game.awayTeam.abbrName },
-      { label: 'Home', desc: 'The home team abbreviation.', logo: ({ game }) => game.homeTeam.abbrName, text: ({ game }) => game.homeTeam.abbrName },
-      { label: 'Favored', desc: 'The abbreviation of the team with the higher win probability; the home team wins a tie.', text: ({ l }) => l.leansTo.abbrName },
+      { label: 'Away', desc: 'The visiting team abbreviation.', tone: ({ l }) => l.tossUp || !l.homeFav ? 'ink' : 'muted', weight: ({ l }) => l.tossUp || !l.homeFav ? 'bold' : 'normal', logo: ({ game }) => game.awayTeam.abbrName, text: ({ game }) => game.awayTeam.abbrName },
+      { label: 'Home', desc: 'The home team abbreviation.', tone: ({ l }) => l.tossUp || l.homeFav ? 'ink' : 'muted', weight: ({ l }) => l.tossUp || l.homeFav ? 'bold' : 'normal', logo: ({ game }) => game.homeTeam.abbrName, text: ({ game }) => game.homeTeam.abbrName },
+      { label: 'Favored', desc: 'The abbreviation of the team with the higher win probability; the home team wins a tie.', weight: () => 'bold', text: ({ l }) => l.leansTo.abbrName },
       { label: 'Favored Win Prob', desc: 'The favored team’s Elo win probability.', text: ({ l }) => pct0(l.prob), value: ({ l }) => l.prob, z: '0%' },
-      { label: 'Outlook', desc: outlookText(), text: ({ l }) => l.tier.label, color: ({ l }) => l.shade },
+      { label: 'Outlook', desc: outlookText(), text: ({ l }) => l.tier.label, image: { text: () => ' ' }, badges: ({ l }) => [{ kind: 'chip', text: l.tier.label, tone: 'ink' }], color: ({ l }) => l.shade },
     ],
     api: {
       path: '/elo/upcoming', params: {},
@@ -305,7 +307,7 @@ function BestGames({ upcoming, loading }) {
   return (
     <section aria-label="Best Games Ahead">
       {!loading && best.length > 0 && <div className="flex justify-end"><ExportMenu spec={exportSpec} /></div>}
-    <Card to="/elo?tab=games" title="Best Games Ahead" blurb="The closest unplayed games over the next two weeks." cta="All projected games">
+    <Card to="/elo?tab=games" title="Best Games Ahead" blurb={BEST_GAMES_BLURB} cta="All projected games">
       <Rows loading={loading} empty={!best.length}>
         <div className={`${bestGrid} py-1 text-xs font-semibold uppercase tracking-wide text-muted`}>
           <span>Week</span>

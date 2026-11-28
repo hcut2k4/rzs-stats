@@ -41,7 +41,7 @@ export default function Masthead({ team, season, seasons, onSeason, kpis }) {
   const standing = picture.data?.conferences?.flatMap(c => [...c.seeds, ...c.hunt]).find(r => r.team.teamId === team.teamId)
   const seed = standing ? standing.seed ? `${ordinal(standing.seed)} seed · ${standing.divisionWinner ? 'Division winner' : 'Wild card'}` : 'Outside the field' : null
   const values = [...kpis, {
-    label: 'Playoffs', value: available ? markerOdds(probability, markers?.playoffs) : '—',
+    label: 'Playoffs', rawValue: available ? markerValue(probability, markers?.playoffs) : null, value: available ? markerOdds(probability, markers?.playoffs) : '—',
     note: available ? [seed, ...clinchTexts(markers)].filter(Boolean).join(' · ') : null,
     tip: 'Probability of making the playoffs from simulations of the remaining season. Clinched and eliminated values are proven under Madden tiebreak rules. Rank compares all teams; the note shows the current playoff seed.',
     rank: available ? rankIn(markerValue(probability, markers?.playoffs), rows.map(r => markerValue(r.odds?.playoffs, teamMarker(clinch.data, r.team.teamId)?.playoffs))) : null,

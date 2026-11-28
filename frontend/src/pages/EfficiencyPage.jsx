@@ -43,6 +43,10 @@ const TIPS = {
 
 const flip = better => (better === 'higher' ? 'lower' : 'higher')
 
+const OVERVIEW_NOTE = 'Net points per drive is offense minus defense, counting only points each unit produced or allowed itself. Drives and plays are estimated from box-score totals; the About page has the formulas.'
+const OFFENSE_NOTE = 'Green is better and red is worse within each column. Turnovers and sacks taken are better when low.'
+const DEFENSE_NOTE = 'Every figure is what opposing offenses did against this team, so low is good except takeaways and sacks. Green is better and red is worse within the column.'
+
 const EFFICIENCY_NOTES = [
   'Season figures sum components across games then divide once, so they are never averages of per-game rates. Do not average the column.',
   'A rate with a zero denominator is null/empty, not 0.',
@@ -58,6 +62,7 @@ function efficiencySpec(rows, cols, request, tab, sortLabel, sort) {
     qualifier: `${seasonLabel(request.season)} · ${STAGES.find(s => s.value === request.stage).label} · through ${Math.max(...rows.map(r => r.games))} games · ${tab} · sorted by ${sortLabel} ${sort.asc ? 'ascending' : 'descending'}`,
     description: 'One row per team with season efficiency rebuilt from game box-score totals.',
     notes: EFFICIENCY_NOTES,
+    context: [{ kind: 'footnote', text: tab === 'Overview' ? OVERVIEW_NOTE : tab === 'Defense' ? DEFENSE_NOTE : OFFENSE_NOTE }],
     rows, cols,
     api: { path: '/efficiency', params: request, fields: Object.fromEntries(cols.map(c => [c.label, c.field])) },
   }
@@ -65,10 +70,10 @@ function efficiencySpec(rows, cols, request, tab, sortLabel, sort) {
 
 function sideSpec(side, rows, columns, all, getters, request, sort) {
   const cols = [
-    { label: 'Team', desc: TIPS.team, text: r => r.displayName, logo: r => r.abbrName, field: 'displayName', align: 'left' },
-    { label: 'G', desc: TIPS.games, text: r => String(r.games), value: r => r.games, z: '0', field: 'games' },
-    { label: 'Drives/G', desc: TIPS.drivesPg, text: r => perGame(r[side].drives, r.games), value: getters.drivesPg, z: '0.0', field: `${side}.drives / games` },
-    { label: 'Plays/G', desc: TIPS.playsPg, text: r => perGame(r[side].plays, r.games), value: getters.playsPg, z: '0.0', field: `${side}.plays / games` },
+    { label: 'Team', desc: TIPS.team, text: r => r.displayName, logo: r => r.abbrName, field: 'displayName', align: 'left', weight: () => 'bold' },
+    { label: 'G', desc: TIPS.games, text: r => String(r.games), value: r => r.games, z: '0', tone: () => 'muted', field: 'games' },
+    { label: 'Drives/G', desc: TIPS.drivesPg, text: r => perGame(r[side].drives, r.games), value: getters.drivesPg, z: '0.0', tone: () => 'muted', field: `${side}.drives / games` },
+    { label: 'Plays/G', desc: TIPS.playsPg, text: r => perGame(r[side].plays, r.games), value: getters.playsPg, z: '0.0', tone: () => 'muted', field: `${side}.plays / games` },
     ...columns.map(c => ({
       label: c.label, desc: c.tip, text: r => c.fmt(r[side][c.key]), value: r => r[side][c.key],
       z: c.fmt === pct ? '0.0%' : '0.00',
@@ -178,9 +183,9 @@ function OverviewTab({ rows, request }) {
   })
   const cols = [
     { label: '#', key: 'rank', field: 'Position in the response ranked by netPointsPerDrive descending', text: r => String(rankOf.get(r.teamId)), value: r => rankOf.get(r.teamId), z: '0' },
-    { label: 'Team', key: 'team', field: 'displayName', text: r => r.displayName, logo: r => r.abbrName, align: 'left' },
-    { label: 'G', key: 'games', field: 'games', text: r => String(r.games), value: r => r.games, z: '0' },
-    { label: 'Net Pts/Drive', key: 'net', field: 'netPointsPerDrive', text: r => signed(r.netPointsPerDrive), value: r => r.netPointsPerDrive, z: '+0.00;-0.00;0.00', color: r => divergeColor(r.netPointsPerDrive, maxNet) },
+    { label: 'Team', key: 'team', field: 'displayName', text: r => r.displayName, logo: r => r.abbrName, align: 'left', weight: () => 'bold' },
+    { label: 'G', key: 'games', field: 'games', tone: () => 'muted', text: r => String(r.games), value: r => r.games, z: '0' },
+    { label: 'Net Pts/Drive', key: 'net', weight: () => 'bold', field: 'netPointsPerDrive', text: r => signed(r.netPointsPerDrive), value: r => r.netPointsPerDrive, z: '+0.00;-0.00;0.00', color: r => divergeColor(r.netPointsPerDrive, maxNet) },
     ...[
       ['Off Pts/Drive', 'offPpd', 'offense', 'pointsPerDrive'],
       ['Def Pts/Drive', 'defPpd', 'defense', 'pointsPerDrive'],
@@ -227,7 +232,7 @@ function OverviewTab({ rows, request }) {
         </table>
       </div>
       <p className="text-xs text-muted mt-2">
-        Net points per drive is offense minus defense, counting only points each unit produced or allowed itself. Drives and plays are estimated from box-score totals; the About page has the formulas.
+        {OVERVIEW_NOTE}
       </p>
     </div>
   )
@@ -282,8 +287,8 @@ function SideTab({ rows, side, request }) {
       </div>
       <p className="text-xs text-muted mt-2">
         {isDefense
-          ? 'Every figure is what opposing offenses did against this team, so low is good except takeaways and sacks. Green is better and red is worse within the column.'
-          : 'Green is better and red is worse within each column. Turnovers and sacks taken are better when low.'}
+          ? DEFENSE_NOTE
+          : OFFENSE_NOTE}
       </p>
     </div>
   )

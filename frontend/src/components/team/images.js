@@ -1,6 +1,5 @@
 import { probShade, chanceShade, formatOdds, SEED_COLORS } from '../../utils/playoffOdds'
 import { snapshotLabel } from './PlayoffMomentum'
-import { FINGERPRINT_FOOTER, LANDSCAPE_FOOTER, TRUTH_EXPLANATION, FRANCHISE_NOTE, trajectoryCopy } from '../../utils/teamProfileCopy'
 import { IMAGE, drawCellVisual, layoutTable, wrapText } from '../../utils/tableImage'
 import { loadLogo } from '../../utils/teamLogo'
 import { drawChartPlot } from '../../utils/chartImage'
@@ -16,21 +15,13 @@ const text = (ctx, value, x, y, size = 12, tone = IMAGE.ink, bold = false) => {
   ctx.textAlign = 'left'
   ctx.fillText(value ?? '—', x, y)
 }
-function paragraph(ctx, value, width, y) {
-  ctx.font = '11px sans-serif'
-  wrapText(ctx, value, width - 40).forEach((row, i) => text(ctx, row, 20, y + i * 15, 11, IMAGE.muted))
-}
-
-export const tableWithFooter = (spec, footer) => ({ async draw(ctx, width) {
-  const table = await layoutTable(spec, ctx)
-  ctx.font = '11px sans-serif'
-  const footerHeight = wrapText(ctx, footer, width - 40).length * 15 + 30
-  return { height: table.height + footerHeight, draw(ctx) {
+export const tableWithFooter = spec => ({ async draw(ctx, width) {
+  const table = await layoutTable({ ...spec, context: [] }, ctx)
+  return { height: table.height, draw(ctx) {
     ctx.save()
     ctx.scale(Math.min(1, width / table.width), 1)
     table.draw(ctx, 0, 0)
     ctx.restore()
-    paragraph(ctx, footer, width, table.height + 20)
   } }
 } })
 
@@ -117,13 +108,11 @@ export const fingerprintImage = groups => ({ draw(ctx, width) {
     ctx.fillStyle = gradient
     ctx.fillRect(52, y - 3, 112, 6)
     text(ctx, 'Great', 174, y, 11, IMAGE.muted)
-    paragraph(ctx, FINGERPRINT_FOOTER, width, y + 24)
   } }
 } })
 
 export const landscapeImage = chart => ({ draw: () => ({ height: 670, async draw(ctx) {
   await drawChartPlot(ctx, 900, 694, chart, 16)
-  paragraph(ctx, LANDSCAPE_FOOTER, 900, 649)
 } }) })
 
 function plot(ctx, width, top, data, keys, colors, { baseline, boundaries = false, peaks = false, band = false } = {}) {
@@ -206,7 +195,6 @@ export const truthImage = (lanes, games, arc) => ({ draw: () => ({ height: arc.l
     text(ctx, `Week by week    — Actual wins    - - Elo expected wins    ${gap >= 0 ? 'Ahead of' : 'Behind'} Elo by ${Math.abs(gap).toFixed(1)}`, 20, 178, 12, IMAGE.muted)
     plot(ctx, 900, 182, arc, ['cumWins', 'cumExpected'], [IMAGE.ink, IMAGE.accent], { band: true })
   }
-  paragraph(ctx, TRUTH_EXPLANATION, 900, arc.length > 1 ? 425 : 180)
 } }) })
 
 export const arcImage = (team, games) => ({ async draw(ctx, width) {
@@ -236,19 +224,17 @@ export const arcImage = (team, games) => ({ async draw(ctx, width) {
       }
     })
     text(ctx, 'Elo through the season', 20, chartTop, 14, IMAGE.ink, true)
-    if (games.length) paragraph(ctx, trajectoryCopy(games.at(-1).postElo == null || games[0].preElo == null ? null : games.at(-1).postElo - games[0].preElo), width, chartTop + 232)
     const data = games.length ? [{ elo: games[0].preElo, label: 'Start' }, ...games.map(g => ({ ...g, elo: g.postElo }))] : []
     plot(ctx, width, chartTop + 5, data, ['elo'], [color(team)], { baseline: 1500 })
   } }
 } })
 
 export const franchiseImage = (team, points, spec) => ({ async draw(ctx, width) {
-  const table = await layoutTable(spec, ctx)
+  const table = await layoutTable({ ...spec, context: [] }, ctx)
   const panelWidth = Math.max(width, table.width)
   return { height: 295 + table.height, draw(ctx) {
     text(ctx, 'Elo rating after each week', 20, 14, 14, IMAGE.ink, true)
     plot(ctx, width, 20, points, ['endElo'], [color(team)], { baseline: 1500, boundaries: true, peaks: true })
-    paragraph(ctx, FRANCHISE_NOTE, width, 253)
     if (panelWidth > width) {
       ctx.save()
       ctx.scale(width / panelWidth, 1)
