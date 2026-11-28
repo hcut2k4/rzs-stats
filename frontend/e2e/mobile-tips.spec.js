@@ -142,24 +142,20 @@ test('keyboard and mouse preserve tip interaction', async ({ page, isMobile }) =
 async function checkCharts(page, isMobile, browserName) {
   const charts = page.locator('.recharts-wrapper')
   await expect(charts.first()).toBeVisible()
+  await page.waitForLoadState('networkidle')
   for (const chart of await charts.all()) {
     await chart.evaluate(node => node.scrollIntoView({ block: 'center' }))
     const tooltip = chart.locator('.recharts-tooltip-wrapper')
     if (await tooltip.count()) {
       const plot = await chart.locator('.recharts-cartesian-grid').boundingBox()
       expect(plot).toBeTruthy()
-      const points = [{ x: plot.x + plot.width / 2, y: plot.y + plot.height / 2 }]
-      if (await chart.locator('.recharts-scatter').count()) {
-        // Scatter tooltips activate only over data; probe plot coordinates without targeting overlapping SVG nodes.
-        for (let y = plot.y + 8; y < plot.y + plot.height; y += 16) {
-          for (let x = plot.x + 8; x < plot.x + plot.width; x += 16) points.push({ x, y })
-        }
-      }
+      const center = { x: plot.x + plot.width / 2, y: plot.y + plot.height / 2 }
+      const symbols = await chart.locator('.recharts-scatter-symbol').evaluateAll(nodes => nodes.slice(0, 12).map(node => { const r = node.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } }))
+      const points = [center, center, center, ...symbols]
       for (const { x, y } of points) {
         if (isMobile) await page.touchscreen.tap(x, y)
         else await page.mouse.move(x, y)
-        await page.evaluate(() => new Promise(requestAnimationFrame))
-        if (await tooltip.isVisible()) break
+        if (await tooltip.waitFor({ state: 'visible', timeout: 300 }).then(() => true, () => false)) break
       }
       await expect(tooltip).toBeVisible()
       const bounds = await tooltip.boundingBox()
@@ -186,6 +182,8 @@ async function checkCharts(page, isMobile, browserName) {
       } finally { await session.detach() }
     } else await page.mouse.wheel(0, direction * 300)
     await expect.poll(() => page.evaluate(() => scrollY)).not.toBe(before)
+    let last = -1
+    await expect.poll(async () => { const y = await page.evaluate(() => scrollY); const still = y === last; last = y; return still }, { intervals: [150] }).toBe(true)
   }
 }
 
