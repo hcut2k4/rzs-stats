@@ -1,12 +1,13 @@
+import Bracket from './Bracket'
+import { useLoad } from '../../utils/useLoad'
 import PlayoffError from './PlayoffError'
 import { withBusyRetry, isBusy, usePlayoffLoad } from '../../utils/usePlayoffLoad'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { getPlayoffRemaining, simulatePlayoffs } from '../../api/client'
+import { getPlayoffPicture, getPlayoffRemaining, simulatePlayoffs } from '../../api/client'
 import { encodePicks, parsePicks } from '../../utils/playoffScenario'
 import { GOALS, formatOdds, probShade, chanceShade } from '../../utils/playoffOdds'
 import { weekName } from '../../utils/playoffRounds'
-import { recordText } from '../../utils/teamProfile'
 import { seasonLabel } from '../../utils/seasons'
 import { SortTh, useSorter } from '../SortTh'
 import { TeamLink } from './OddsTab'
@@ -16,31 +17,13 @@ import InfoTip from '../InfoTip'
 import { TeamLogo } from '../TeamLogo'
 
 const scoreBadges = r => r.dependsOnScores ? [{ kind: 'chip', text: 'Depends on scores' }] : []
-const seedBadges = r => [...(r.reasons.length ? [{ kind: 'chip', text: 'i' }] : []), ...scoreBadges(r)]
-const scenarioSummary = data => `${data.picked} of ${data.remaining} games picked, the rest simulated (${data.simulations.toLocaleString()} seasons)`
+const scenarioSummary = data => `${data.picked} of ${data.remaining} games picked · unpicked games are not counted in this bracket`
 const SCORE_TIP = 'Winners alone do not decide this spot; point differential or a coin toss does.'
 const change = (r, goal) => r.baseline?.[goal] == null ? null : (r.odds[goal] - r.baseline[goal]) * 100
 const delta = points => Number.isFinite(points) && Math.abs(points) >= 1 - 1e-9 ? `${points > 0 ? '↑' : '↓'} ${Math.round(Math.abs(points))} pp` : '—'
 
-function FinalSeeds({ conference, data, api }) {
-  const sorter = useSorter({ key: 'Seed', asc: true })
-  const cols = [
-    { label: 'Seed', desc: 'Final playoff seed.', text: r => String(r.seed), value: r => r.seed, z: '0' },
-    { label: 'Team', desc: 'Team name.', text: r => r.team.displayName, logo: r => r.team.abbrName, weight: () => 'bold' },
-    { label: 'Record', desc: 'Final regular-season record.', text: recordText, value: r => r.wins + r.ties / 2 },
-    { label: 'Details', desc: 'Tiebreak reasons and whether the seed depends on scores.', text: r => [...r.reasons, r.dependsOnScores ? SCORE_TIP : ''].filter(Boolean).join(' ') },
-  ]
-  const rows = sorter.apply(conference.seeds ?? [], Object.fromEntries(cols.map(c => [c.label, c.value ?? c.text])))
-  const spec = { name: `${conference.name} final seeds`, qualifier: seasonLabel(data.season), rows, guide: cols, context: [{ kind: 'summary', text: scenarioSummary(data) }], cols: [...cols.map(c => c.label === 'Details' ? { ...c, image: { text: () => '' }, badges: seedBadges } : c.label === 'Record' ? { ...c, value: undefined } : c), badgeStatusColumn({ label: 'Status', desc: 'Score-dependent seed.', badges: scoreBadges })], api: { ...api, fields: { Seed: 'seeds[].seed', Team: 'seeds[].team.displayName', Record: 'seeds[].wins, losses, ties', Details: 'seeds[].reasons, dependsOnScores' }, note: `${api.note} ${conference.name}; ${sorter.sort.key} ${sorter.sort.asc ? 'ascending' : 'descending'}.` } }
-  return <section aria-label={`${conference.name} final seeds`}><div className="flex items-center justify-between gap-2 mb-2"><h3 className="font-display font-bold uppercase text-xl leading-none">{conference.name}</h3><ExportMenu spec={spec} /></div>
-    <div className="overflow-x-auto border-y border-rule whitespace-nowrap"><table className="w-full text-sm num" aria-label={`${conference.name} final seeds`}><thead><tr className="border-b border-rule">{cols.map(c => <SortTh key={c.label} sortKey={c.label} state={sorter.sort} onSort={sorter.click} tip={c.desc} className="text-left">{c.label}</SortTh>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={r.team.teamId} className={`border-t border-line ${i % 2 ? 'bg-surface' : 'bg-bg'}`}>
-      <td className="px-2 py-1 num">{r.seed}</td><td className="px-2 py-1 [&_img]:!w-5 [&_img]:!h-5"><TeamLink team={r.team} season={data.season} rules={data.rules} /></td><td className="px-2 py-1 num">{recordText(r)}</td><td className="px-2 py-1"><div className="flex items-center gap-2">{r.reasons.length > 0 && <InfoTip text={r.reasons.join(' ')} label="Tiebreak reasons"><span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-rule text-[10px] font-semibold leading-none cursor-help">i</span></InfoTip>}{r.dependsOnScores && <InfoTip text={SCORE_TIP}><span className="text-xs border border-line rounded px-1">Depends on scores</span></InfoTip>}</div></td>
-    </tr>)}</tbody></table></div>
-  </section>
-}
-
-function Results({ data, picks }) {
-  const [view, setView] = useState('teams')
+function Results({ data, picks, baseline }) {
+  const [view, setView] = useState('bracket')
   const sorter = useSorter({ key: 'change', asc: false })
   const teams = data.conferences.flatMap(c => c.teams.map(r => ({ ...r, conference: c.name, dependsOnScores: r.dependsOnScores ?? c.seeds?.some(s => s.team.teamId === r.team.teamId && s.dependsOnScores) ?? false })))
   const cols = [
@@ -50,11 +33,11 @@ function Results({ data, picks }) {
   ]
   const rows = sorter.apply(teams, { ...Object.fromEntries(cols.map(c => [c.label, c.value ?? c.text])), change: r => Math.abs(change(r, 'playoffs') ?? 0) })
   const api = { path: '/playoffs/simulate', params: { season: data.season, rules: data.rules }, note: `POST with picks=${encodePicks(picks)}; simulations=${data.simulations}; ${sorter.sort.key} ${sorter.sort.asc ? 'ascending' : 'descending'}.`, fields: { Team: 'team.displayName', Conf: 'conferences[].name', Probability: 'odds; changes=(odds-baseline)×100' } }
-  const spec = { name: 'What-If probabilities', qualifier: seasonLabel(data.season), description: 'Picked outcomes are forced; all other games simulated.', rows, context: [{ kind: 'summary', text: scenarioSummary(data) }], cols: [...cols.flatMap(c => c.goal ? [c, { label: `${c.label} change`, desc: 'Change versus baseline in percentage points; changes under one point hidden.', text: r => delta(change(r, c.goal)), value: r => change(r, c.goal), z: '+0.0" pp";-0.0" pp";0" pp"' }] : [{ ...c, ...(c.label === 'Team' ? { badges: scoreBadges } : {}) }]), badgeStatusColumn({ label: 'Status', desc: SCORE_TIP, badges: scoreBadges })], api }
+  const spec = { name: 'What-If probabilities', qualifier: seasonLabel(data.season), description: 'Picked outcomes are forced; all other games simulated.', rows, context: [{ kind: 'summary', text: scenarioSummary(data) }, { kind: 'summary', text: `Teams view probabilities simulate the unpicked games (${data.simulations.toLocaleString()} seasons).` }], cols: [...cols.flatMap(c => c.goal ? [c, { label: `${c.label} change`, desc: 'Change versus baseline in percentage points; changes under one point hidden.', text: r => delta(change(r, c.goal)), value: r => change(r, c.goal), z: '+0.0" pp";-0.0" pp";0" pp"' }] : [{ ...c, ...(c.label === 'Team' ? { badges: scoreBadges } : {}) }]), badgeStatusColumn({ label: 'Status', desc: SCORE_TIP, badges: scoreBadges })], api }
   spec.guide = spec.cols.filter(c => c.label !== 'Status')
-  return <div className="space-y-3"><p className="text-sm text-muted">{data.picked} of {data.remaining} games picked, the rest simulated ({data.simulations.toLocaleString()} seasons)</p>
-    {data.exact && <div className="inline-flex border border-line rounded overflow-hidden" role="group" aria-label="Results view">{[['teams', 'Teams'], ['seeds', 'Final seeds']].map(([key, label]) => <button key={key} aria-pressed={view === key} className={`px-3 py-1 text-sm ${view === key ? 'bg-ink text-bg' : ''}`} onClick={() => setView(key)}>{label}</button>)}</div>}
-    {data.exact && view === 'seeds' ? data.conferences.map(c => <FinalSeeds key={c.name} conference={c} data={data} api={api} />) : <section aria-label="What-If teams"><div className="flex flex-wrap items-center justify-between gap-2 mb-2"><h2 className="font-display font-bold uppercase text-xl leading-none">Team probabilities</h2><ExportMenu spec={spec} /></div>
+  return <div className="space-y-3"><h2 className="font-display font-bold uppercase text-xl">Playoff picture based on your picks</h2><p className="text-sm text-muted">{data.picked} of {data.remaining} games picked · unpicked games are not counted in this bracket</p><p className="text-xs text-muted">Teams view probabilities simulate the unpicked games ({data.simulations.toLocaleString()} seasons).</p>
+    <div className="inline-flex border border-line rounded overflow-hidden" role="group" aria-label="Results view">{[['bracket', 'Bracket'], ['teams', 'Teams']].map(([key, label]) => <button key={key} aria-pressed={view === key} className={`px-3 py-1 text-sm ${view === key ? 'bg-ink text-bg' : ''}`} onClick={() => setView(key)}>{label}</button>)}</div>
+    {view === 'bracket' ? <Bracket data={data} baseline={baseline} scenario api={api} /> : <section aria-label="What-If teams"><div className="flex flex-wrap items-center justify-between gap-2 mb-2"><h2 className="font-display font-bold uppercase text-xl leading-none">Team probabilities</h2><ExportMenu spec={spec} /></div>
       <div className="overflow-x-auto border-y border-rule whitespace-nowrap"><table className="w-full text-sm num" aria-label="Scenario probabilities"><thead><tr className="border-b border-rule">{cols.map(c => <SortTh key={c.label} sortKey={c.label} state={sorter.sort} onSort={sorter.click} tip={c.desc} className={c.goal ? 'text-right' : 'text-left'}>{c.label}</SortTh>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={r.team.teamId} className={`border-t border-line ${i % 2 ? 'bg-surface' : 'bg-bg'}`}>
         <td className="px-2 py-1 [&_img]:!w-5 [&_img]:!h-5"><TeamLink team={r.team} season={data.season} rules={data.rules} />{r.dependsOnScores && <InfoTip text={SCORE_TIP} label="Depends on scores"><span className="ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full border border-rule text-[10px] font-semibold leading-none cursor-help">i</span></InfoTip>}</td><td className="px-2 py-1">{r.conference}</td>
         {cols.filter(c => c.goal).map(c => <td key={c.label} className="px-2 py-1 num text-right" style={{ background: c.color(r) }}>{c.text(r)} <span className="text-xs inline-block min-w-14"><InfoTip text="Change versus baseline">{delta(change(r, c.goal))}</InfoTip></span></td>)}
@@ -63,6 +46,7 @@ function Results({ data, picks }) {
   </div>
 }
 export default function WhatIfTab({ season, rules }) {
+  const picture = useLoad(`playoffs-picture-${season}-${rules}`, () => getPlayoffPicture(season, rules))
   const remaining = usePlayoffLoad(`playoffs-remaining-${season}`, () => getPlayoffRemaining(season))
   const [params, setParams] = useSearchParams()
   const games = remaining.data?.games ?? []
@@ -95,7 +79,7 @@ export default function WhatIfTab({ season, rules }) {
     let live = true
     const timer = setTimeout(() => {
       withBusyRetry(() => simulatePlayoffs({ season: remaining.data.season, rules: 'madden', picks: parsePicks(encoded, remaining.data.games) }, controller.signal), controller.signal)
-        .then(data => { if (live) setState({ key, data }) })
+        .then(data => { if (live) setState({ key, data, picks: parsePicks(encoded, remaining.data.games), season, rules }) })
         .catch(error => { if (live && !controller.signal.aborted) setState({ key, error }) })
     }, 400)
     return () => { live = false; clearTimeout(timer); controller.abort() }
@@ -133,6 +117,7 @@ export default function WhatIfTab({ season, rules }) {
   if (remaining.loading) return <p className="text-muted">Loading remaining games…</p>
   if (remaining.error) return <PlayoffError error={remaining.error} retry={remaining.retry}>Could not load remaining games.</PlayoffError>
   const ready = state?.key === key
+  const displayed = state?.data && state.season === season && state.rules === rules ? state : null
   return <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start pb-16 lg:pb-0" aria-label="What-If workspace">
     <div className="min-w-0 space-y-3">
     <div className="flex flex-wrap items-center gap-2 text-sm"><button className="field" onClick={() => pickGames(games, favorite)}>Pick favorites</button><label>Team <select aria-label="Wins out team" className="field" value={team} onChange={e => setTeam(e.target.value)}><option value="">Choose team</option>{teams.map(t => <option key={t.teamId} value={t.teamId}>{t.abbrName}</option>)}</select></label><button className="field" disabled={!team} onClick={() => pickGames(games.filter(g => [g.home.teamId, g.away.teamId].includes(Number(team))), g => g.home.teamId === Number(team) ? 'home' : 'away')}>{teams.find(t => t.teamId === Number(team))?.abbrName ?? 'Team'} wins out</button><button className="field" onClick={() => save([])}>Clear all</button><button className="field" onClick={copyLink}>Copy link</button><span role="status" className="text-sm">{copy}</span></div>
@@ -150,7 +135,7 @@ export default function WhatIfTab({ season, rules }) {
     })}</div></div>)}</details>)}
     </div>
     <div ref={resultsRef} tabIndex={-1} aria-label="Scenario results" className="min-w-0 scroll-mt-4 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
-    {!ready && <p className="text-muted">Simulating scenario…</p>}{ready && state.error && <div><p className="text-bad">{isBusy(state.error) ? 'The server is busy. Try again' : 'Could not simulate this scenario.'}</p><button className="field mt-2" onClick={() => setAttempt(a => a + 1)}>{isBusy(state.error) ? 'Retry' : 'Retry simulation'}</button></div>}{ready && state.data && <Results data={state.data} picks={picks} />}
+    {!ready && <p className="text-muted" role="status">{displayed ? 'Updating...' : 'Simulating scenario…'}</p>}{ready && state.error && <div><p className="text-bad">{isBusy(state.error) ? 'The server is busy. Try again' : 'Could not simulate this scenario.'}</p><button className="field mt-2" onClick={() => setAttempt(a => a + 1)}>{isBusy(state.error) ? 'Retry' : 'Retry simulation'}</button></div>}{displayed && <div className={!ready ? 'opacity-50' : ''} aria-busy={!ready}><Results data={displayed.data} picks={displayed.picks} baseline={picture.data} /></div>}
     </div>
     <div className="fixed inset-x-0 bottom-0 z-10 bg-surface border-t border-line p-2 lg:hidden"><button className="field w-full" onClick={() => { resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); resultsRef.current?.focus({ preventScroll: true }) }}>Results ↓{ready && state.data ? ` · ${state.data.conferences.flatMap(c => c.teams).filter(r => Math.abs(change(r, 'playoffs') ?? 0) >= 1 - 1e-9).length} teams changed` : ''}</button></div>
   </div>

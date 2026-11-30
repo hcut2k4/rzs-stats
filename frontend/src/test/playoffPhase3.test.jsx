@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, afterEach, expect, it, vi } from 'vitest'
@@ -81,24 +81,23 @@ it('debounces simulation with only known picks and the current rules', async () 
   expect(client.simulatePlayoffs).not.toHaveBeenCalled()
   await act(async () => vi.advanceTimersByTime(1))
   expect(client.simulatePlayoffs).toHaveBeenCalledWith({ season: 2, rules: 'madden', picks: [{ gameId: 252, result: 'home' }] }, expect.any(AbortSignal))
+  fireEvent.click(screen.getByRole('button', { name: 'Teams', exact: true }))
   const region = screen.getByRole('region', { name: 'What-If teams' })
   expect(region).toHaveTextContent('↑ 20 pp')
   expect(region).toHaveTextContent('↓ 10 pp')
   expect(region).not.toHaveTextContent('↑ 1 pp')
   formats(region)
 })
-it('shows exact final seeds, tiebreak reasons and scores explanation with exports', async () => {
+it('shows exact seeds, tiebreak reasons and score dependence in the bracket', async () => {
   const data = structuredClone(exactFixture)
-  data.conferences[0].seeds = [{ ...data.conferences[0].seeds[0], reasons: ['Point differential decides the order.'], dependsOnScores: true }]
+  const row = { ...data.conferences[0].seeds[0], reasons: ['Point differential decides the order.'], dependsOnScores: true }
+  data.conferences[0].scenarioSeeds = [row, ...data.conferences[0].seeds.slice(1)]
   client.simulatePlayoffs.mockResolvedValue(data)
   show('&picks=252h,258h,271h')
-  await userEvent.click(await screen.findByRole('button', { name: 'Final seeds' }))
-  const table = await screen.findByRole('table', { name: 'AFC final seeds' })
-  expect(table).toHaveTextContent('11-6')
-  expect(screen.getByText('Depends on scores').closest('[aria-describedby]')).toHaveAccessibleDescription( 'Winners alone do not decide this spot; point differential or a coin toss does.')
-  expect(within(table).getByLabelText('Tiebreak reasons')).toHaveAccessibleDescription( 'Point differential decides the order.')
-  expect(screen.getByText(/32 of 32 games picked.*100 seasons/)).toBeInTheDocument()
-  formats(screen.getByRole('region', { name: 'AFC final seeds' }))
+  const bracket = await screen.findByRole('region', { name: 'AFC bracket' })
+  expect(bracket).toHaveTextContent('Depends on scores')
+  expect(within(bracket).getByLabelText(`Tiebreak for ${row.team.abbrName}`)).toHaveAccessibleDescription('Point differential decides the order.')
+  expect(screen.getByText(/32 of 32 games picked/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Teams', exact: true }))
   expect(screen.getByRole('table', { name: 'Scenario probabilities' })).toBeInTheDocument()
 })
@@ -110,6 +109,7 @@ it('cancels an old simulation and ignores its late response', async () => {
   const signal = client.simulatePlayoffs.mock.calls[0][1]
   await userEvent.click(screen.getAllByRole('button', { name: 'Home BUF' })[0])
   expect(signal.aborted).toBe(true)
+  await userEvent.click(await screen.findByRole('button', { name: 'Teams', exact: true }))
   await screen.findByRole('table', { name: 'Scenario probabilities' })
   await act(async () => finish(result({ simulations: 123 })))
   expect(screen.queryByText(/123 seasons/)).not.toBeInTheDocument()
@@ -191,7 +191,7 @@ it('shows clinch markers and proven odds on Picture, Odds and the outlook card',
   client.getPlayoffClinch.mockResolvedValue({ ...clinchFixture, teams: clinchFixture.teams.map(row => row.team.teamId === A.teamId ? { ...row, playoffs: 'clinched', division: 'clinched' } : row) })
   client.getPlayoffOdds.mockResolvedValue(oddsFixture)
   client.getPlayoffPicture.mockResolvedValue(pictureFixture)
-  const view = render(<MemoryRouter><PlayoffsPage /></MemoryRouter>)
+  const view = render(<MemoryRouter initialEntries={['/playoffs?view=table']}><PlayoffsPage /></MemoryRouter>)
   const picture = await screen.findByRole('table', { name: 'AFC playoff picture' })
   expect(picture).toHaveTextContent('Clinched division')
   expect(picture).toHaveTextContent('100%')
@@ -211,7 +211,7 @@ it('keeps Picture usable without an error banner when clinch fails', async () =>
   client.getSeasons.mockResolvedValue([2])
   client.getPlayoffClinch.mockRejectedValue(new Error('unavailable'))
   client.getPlayoffPicture.mockResolvedValue(pictureFixture)
-  render(<MemoryRouter><PlayoffsPage /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={['/playoffs?view=table']}><PlayoffsPage /></MemoryRouter>)
   const table = await screen.findByRole('table', { name: 'AFC playoff picture' })
   expect(table).toHaveTextContent('80%')
   expect(table).not.toHaveTextContent('Clinched')
@@ -221,6 +221,7 @@ it('retries a failed simulation without changing the scenario', async () => {
   client.simulatePlayoffs.mockRejectedValueOnce(new Error())
   show('&picks=252h')
   await userEvent.click(await screen.findByRole('button', { name: 'Retry simulation' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Teams', exact: true }))
   await screen.findByRole('table', { name: 'Scenario probabilities' })
   expect(client.simulatePlayoffs).toHaveBeenCalledTimes(2)
   expect(client.simulatePlayoffs.mock.calls[1][0].picks).toEqual([{ gameId: 252, result: 'home' }])
@@ -239,6 +240,7 @@ it.each([undefined, false, true])('keeps fractional exact odds unproven for team
   data.conferences[0].teams = [{ ...data.conferences[0].teams[0], team: B, dependsOnScores: flag, odds: { playoffs: .001, division: .999, oneSeed: 0 }, baseline: odds }]
   client.simulatePlayoffs.mockResolvedValue(data)
   show()
+  await userEvent.click(await screen.findByRole('button', { name: 'Teams', exact: true }))
   const table = await screen.findByRole('table', { name: 'Scenario probabilities' })
   expect(table).toHaveTextContent('<1%')
   expect(table).toHaveTextContent('>99%')
@@ -254,6 +256,7 @@ it('shows proven exact endpoints only for teams not dependent on scores', async 
   data.conferences[0].teams = [false, true].map((flag, i) => ({ ...data.conferences[0].teams[0], team: i ? B : A, dependsOnScores: flag, odds: { playoffs: 1, division: 0, oneSeed: .4 }, baseline: odds }))
   client.simulatePlayoffs.mockResolvedValue(data)
   show()
+  await userEvent.click(await screen.findByRole('button', { name: 'Teams', exact: true }))
   const table = await screen.findByRole('table', { name: 'Scenario probabilities' })
   const rows = within(table).getAllByRole('row')
   const proven = rows.find(r => r.children[0].textContent.includes(A.displayName))

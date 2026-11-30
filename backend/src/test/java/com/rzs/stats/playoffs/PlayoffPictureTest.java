@@ -45,6 +45,7 @@ class PlayoffPictureTest {
     @Autowired CacheManager caches;
     @Autowired com.rzs.stats.config.PlayoffCacheInvalidation invalidation;
     @Autowired OddsService odds;
+    @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
     @Autowired com.rzs.stats.service.EloQueryService elo;
     private final ObjectMapper json = new ObjectMapper();
     private MockMvc http;
@@ -62,7 +63,7 @@ class PlayoffPictureTest {
     @Test
     void comparisonIsSkippedByDefaultAndExplicitNflStillWorks() throws Exception {
         seed(1, fixtures.get("104"));
-        var service = new PlayoffPictureService(loader, odds);
+        var service = new PlayoffPictureService(loader, odds, games);
         var state = loader.load(1);
         try (var seeding = org.mockito.Mockito.mockStatic(PlayoffSeeding.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             var result = service.picture(1, "madden");
@@ -101,6 +102,7 @@ class PlayoffPictureTest {
                 for (int i = 0; i < 7; i++) {
                     var row = conference.get("seeds").get(i);
                     assertThat(row.get("seed").asInt()).isEqualTo(i + 1);
+                    assertThat(row.get("seedSource").asText()).isEqualTo("engine");
                     assertThat(row.has("rank")).isFalse();
                     assertThat(row.get("divisionWinner").asBoolean()).isEqualTo(i < 4);
                     assertThat(row.get("team").get("teamId").isInt()).isTrue();
@@ -113,6 +115,141 @@ class PlayoffPictureTest {
             }
         }
         assertThat(picture("").get("season").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void regularSeasonPictureHasNoPlayoffGames() throws Exception {
+        var entities = seed(0, fixtures.get("103"));
+        save(1000, 0, 1, 17, 0, entities.get("BUF"), entities.get("NYG"), null, null);
+        assertThat(picture("?season=0").get("playoffGames").isEmpty()).isTrue();
+    }
+
+    @Test
+    void playoffGamesIncludeRoundPairingsAndHideUnfinishedScores() throws Exception {
+        var entities = seed(0, fixtures.get("103"));
+        var before = picture("?season=0");
+        save(1000, 0, 1, 18, 2, entities.get("BUF"), entities.get("MIA"), 24, 17);
+        save(1001, 0, 1, 19, 3, entities.get("NYG"), entities.get("DAL"), 30, 20);
+        save(1002, 0, 1, 20, 1, entities.get("BUF"), entities.get("MIA"), 7, 3);
+        save(1003, 0, 1, 22, 0, entities.get("BUF"), entities.get("NYG"), null, null);
+        save(1004, 0, 1, 18, 0, null, entities.get("MIA"), null, null);
+        save(1005, 0, 1, 18, 0, entities.get("BUF"), null, null, null);
+        var placeholder = new TeamEntity();
+        placeholder.setTeamId(1000); placeholder.setAbbrName("TBD"); placeholder.setDisplayName("TBD");
+        teams.saveAndFlush(placeholder);
+        save(1006, 0, 1, 19, 0, placeholder, entities.get("NYG"), null, null);
+        save(1007, 0, 1, 19, 0, entities.get("NYG"), placeholder, null, null);
+        save(1008, 0, 1, 21, 2, entities.get("BUF"), entities.get("NYG"), 24, 17);
+        save(1009, 0, 0, 18, 2, entities.get("BUF"), entities.get("NYG"), 24, 17);
+        save(1010, 1, 1, 18, 2, entities.get("BUF"), entities.get("NYG"), 24, 17);
+        var response = picture("?season=0");
+        var rows = response.get("playoffGames");
+        assertThat(rows.size()).isEqualTo(4);
+        assertThat(rows.get(0).get("round").asText()).isEqualTo("WILD_CARD");
+        assertThat(rows.get(1).get("round").asText()).isEqualTo("DIVISIONAL");
+        assertThat(rows.get(2).get("round").asText()).isEqualTo("CONFERENCE");
+        assertThat(rows.get(3).get("round").asText()).isEqualTo("SUPER_BOWL");
+        assertThat(rows.get(0).get("conference").asText()).isEqualTo("AFC");
+        assertThat(rows.get(1).get("conference").asText()).isEqualTo("NFC");
+        assertThat(rows.get(3).get("conference").isNull()).isTrue();
+        assertThat(rows.get(0).get("home")).isEqualTo(row(before, "BUF").get("team"));
+        assertThat(rows.get(0).get("away")).isEqualTo(row(before, "MIA").get("team"));
+        assertThat(rows.get(0).get("final").asBoolean()).isTrue();
+        assertThat(rows.get(0).get("homeScore").asInt()).isEqualTo(24);
+        assertThat(rows.get(0).get("awayScore").asInt()).isEqualTo(17);
+        assertThat(rows.get(1).get("final").asBoolean()).isTrue();
+        for (int i : List.of(2, 3)) {
+            assertThat(rows.get(i).get("final").asBoolean()).isFalse();
+            assertThat(rows.get(i).get("homeScore").isNull()).isTrue();
+            assertThat(rows.get(i).get("awayScore").isNull()).isTrue();
+        }
+    }
+
+    @Test
+    void actualPlayoffPairingsPromoteTeamsAndRenumberTheHunt() throws Exception {
+        var entities = seed(0, fixtures.get("103"));
+        var before = picture("?season=0");
+        var conference = before.get("conferences").get(0);
+        var engine = abbreviations(conference.get("seeds"));
+        var oldHunt = abbreviations(conference.get("hunt"));
+        String promoted = oldHunt.getFirst();
+        String displaced = engine.getLast();
+        save(1000, 0, 1, 18, 2, entities.get(engine.get(1)), entities.get(promoted), 24, 17);
+        save(1001, 0, 1, 18, 2, entities.get(engine.get(2)), entities.get(engine.get(5)), 24, 17);
+        save(1002, 0, 1, 18, 2, entities.get(engine.get(3)), entities.get(engine.get(4)), 24, 17);
+        save(1003, 0, 1, 19, 0, entities.get(engine.get(0)), entities.get(engine.get(3)), null, null);
+        save(1004, 0, 1, 19, 0, entities.get(engine.get(1)), entities.get(engine.get(2)), null, null);
+        var after = picture("?season=0");
+        var actual = after.get("conferences").get(0);
+        var expected = new ArrayList<>(engine);
+        expected.set(6, promoted);
+        assertThat(abbreviations(actual.get("seeds"))).isEqualTo(expected);
+        var expectedHunt = new ArrayList<>(oldHunt);
+        expectedHunt.remove(promoted);
+        expectedHunt.addFirst(displaced);
+        assertThat(abbreviations(actual.get("hunt"))).isEqualTo(expectedHunt);
+        for (var seed : actual.get("seeds")) assertThat(seed.get("seedSource").asText()).isEqualTo("confirmed");
+        for (int i = 0; i < actual.get("hunt").size(); i++) {
+            var hunt = actual.get("hunt").get(i);
+            assertThat(hunt.get("rank").asInt()).isEqualTo(i + 8);
+            assertThat(hunt.has("seedSource")).isFalse();
+        }
+        for (String team : List.of(promoted, displaced)) {
+            assertThat(row(after, team).get("otherRulesSeed").isNull()).isTrue();
+            assertThat(row(after, team).get("reasons").get(0).asText()).contains("actual playoff matchups");
+            assertThat(row(after, team).get("divisionWinner").asBoolean()).isFalse();
+        }
+        assertThat(row(after, oldHunt.get(1)).get("reasons")).isEqualTo(row(before, oldHunt.get(1)).get("reasons"));
+    }
+
+    @Test
+    void statusFourGamesProvidePairingEvidenceWithoutTreatingTheirScoresAsResults() throws Exception {
+        var entities = seed(0, fixtures.get("103"));
+        var before = picture("?season=0");
+        var engine = abbreviations(before.get("conferences").get(0).get("seeds"));
+        for (int i = 1; i <= 3; i++) {
+            save(1000 + i, 0, 1, 18, 4, entities.get(engine.get(i)), entities.get(engine.get(7 - i)), 24, 17);
+        }
+        var after = picture("?season=0");
+        for (var seed : after.get("conferences").get(0).get("seeds")) {
+            assertThat(seed.get("seedSource").asText()).isEqualTo("inferred");
+        }
+        for (var game : after.get("playoffGames")) {
+            assertThat(game.get("final").asBoolean()).isFalse();
+            assertThat(game.get("homeScore").isNull()).isTrue();
+            assertThat(game.get("awayScore").isNull()).isTrue();
+        }
+    }
+
+    @Test
+    void completedPlayoffGamesWithMissingScoresProvideOnlyPairingEvidence() throws Exception {
+        var entities = seed(0, fixtures.get("103"));
+        var engine = abbreviations(picture("?season=0").get("conferences").get(0).get("seeds"));
+        save(1001, 0, 1, 18, 2, entities.get(engine.get(1)), entities.get(engine.get(6)), null, 17);
+        save(1002, 0, 1, 18, 3, entities.get(engine.get(2)), entities.get(engine.get(5)), 24, null);
+        save(1003, 0, 1, 18, 2, entities.get(engine.get(3)), entities.get(engine.get(4)), null, null);
+        var after = picture("?season=0");
+        for (var game : after.get("playoffGames")) {
+            assertThat(game.get("final").asBoolean()).isFalse();
+            assertThat(game.get("homeScore").isNull()).isTrue();
+            assertThat(game.get("awayScore").isNull()).isTrue();
+        }
+        for (var row : after.get("conferences").get(0).get("seeds")) {
+            assertThat(row.get("seedSource").asText()).isEqualTo("inferred");
+        }
+    }
+
+    @Test
+    void playoffSyncInvalidationClearsTheCachedPictureAfterCommit() throws Exception {
+        seed(0, fixtures.get("103"));
+        odds.odds(0, "madden");
+        picture("?season=0");
+        var cache = caches.getCache("playoffPicture");
+        assertThat(((com.github.benmanes.caffeine.cache.Cache<?, ?>) cache.getNativeCache()).estimatedSize()).isPositive();
+        var transaction = new org.springframework.transaction.support.TransactionTemplate(transactions);
+        transaction.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        transaction.executeWithoutResult(status -> invalidation.changed());
+        assertThat(((com.github.benmanes.caffeine.cache.Cache<?, ?>) cache.getNativeCache()).estimatedSize()).isZero();
     }
 
     @Test
@@ -268,7 +405,7 @@ class PlayoffPictureTest {
                     return null;
                 }
             };
-            var service = new PlayoffPictureService(loader, unavailable);
+            var service = new PlayoffPictureService(loader, unavailable, games);
             var endpoint = new PlayoffsController(service, unavailable, null);
             var response = MockMvcBuilders.standaloneSetup(endpoint).build().perform(get("/api/playoffs/picture?season=0"))
                     .andExpect(status().isOk()).andReturn();

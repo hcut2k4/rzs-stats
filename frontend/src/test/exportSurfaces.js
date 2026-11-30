@@ -1,10 +1,11 @@
 export const exportSurfaces = [
+  { name: 'Bracket', file: 'components/playoffs/Bracket.jsx', specs: { 'playoff-bracket': 'test/bracket.test.jsx' } },
   { name: 'SeasonHistoryTab', file: 'components/SeasonHistoryTab.jsx', specs: { 'season-history': 'test/exportCoreTables.test.jsx' } },
   { name: 'WeeklyTab', file: 'components/WeeklyTab.jsx', specs: { 'weekly-trends': 'test/exportCharts.test.jsx' } },
   { name: 'LeverageTab', file: 'components/playoffs/LeverageTab.jsx', specs: { 'leverage-swings': 'test/exportPlayoffs.test.jsx', 'leverage-games': 'test/exportPlayoffs.test.jsx' } },
   { name: 'OddsHistory', file: 'components/playoffs/OddsHistory.jsx', specs: { 'odds-history': 'test/exportCharts.test.jsx' } },
   { name: 'OddsTab', file: 'components/playoffs/OddsTab.jsx', specs: { 'odds-calibration': 'test/exportPlayoffs.test.jsx', 'odds-conference': 'test/exportPlayoffs.test.jsx' } },
-  { name: 'WhatIfTab', file: 'components/playoffs/WhatIfTab.jsx', specs: { 'whatif-seeds': 'test/exportPlayoffs.test.jsx', 'whatif-probabilities': 'test/exportPlayoffs.test.jsx', 'whatif-picks': 'test/exportPlayoffs.test.jsx' } },
+  { name: 'WhatIfTab', file: 'components/playoffs/WhatIfTab.jsx', specs: { 'whatif-probabilities': 'test/exportPlayoffs.test.jsx', 'whatif-picks': 'test/exportPlayoffs.test.jsx' } },
   { name: 'Fingerprint', file: 'components/team/Fingerprint.jsx', specs: { 'team-fingerprint': 'test/exportTeamPath.test.jsx' } },
   { name: 'FranchiseHistory', file: 'components/team/FranchiseHistory.jsx', specs: { 'team-franchise': 'test/exportTeamPath.test.jsx' } },
   { name: 'LeagueLandscape', file: 'components/team/LeagueLandscape.jsx', specs: { 'team-landscape': 'test/exportTeamPath.test.jsx' } },

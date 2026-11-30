@@ -6,6 +6,7 @@ import PlayoffsPage from '../pages/PlayoffsPage'
 import { clearLoadCache } from '../utils/useLoad'
 import { expectExportParity, recordingCanvas } from './exportParity'
 import { toRows, aiText, csvText, buildWorkbook } from '../utils/exportTable'
+import { layoutTable } from '../utils/tableImage'
 import { SEED_COLORS, probShade, swingShade, swingPoints } from '../utils/playoffOdds'
 import * as client from '../api/client'
 import picture from './fixtures/playoffs/picture.json'
@@ -42,7 +43,7 @@ beforeEach(() => {
 })
 
 function mount(tab, query = '') {
-  return render(<MemoryRouter initialEntries={[`/playoffs?tab=${tab}${query}`]}><PlayoffsPage /></MemoryRouter>)
+  return render(<MemoryRouter initialEntries={[`/playoffs?view=table&tab=${tab}${query}`]}><PlayoffsPage /></MemoryRouter>)
 }
 const specFor = name => specs.get(name)
 const contextText = spec => spec.context.map(block => block.text ?? block.items.map(item => item.label).join(' ')).join(' ')
@@ -94,7 +95,7 @@ it.each([true, false])('exports Picture tiebreaks, hunt positions, shaded odds a
   data.conferences[0].seeds[0].reasons = ['Head-to-head winner.']
   if (!hasOdds) data.conferences.forEach(c => [...c.seeds, ...c.hunt].forEach(r => delete r.odds))
   client.getPlayoffPicture.mockResolvedValue(data)
-  mount('picture')
+  mount('picture', '&view=table')
   await screen.findByRole('table', { name: 'AFC playoff picture' })
   for (const conference of data.conferences) {
     const spec = specFor(`Playoffs — ${conference.name}`)
@@ -128,6 +129,7 @@ it.each([false, true])('exports What-If score badges, numeric changes and summar
   data.picked = picked ? 1 : 0
   client.simulatePlayoffs.mockResolvedValue(data)
   mount('whatif', picked ? `&picks=${remaining.games[0].gameId}h&v=1` : '')
+  await userEvent.click(await screen.findByRole('button', { name: 'Teams', exact: true }))
   const table = await screen.findByRole('table', { name: 'Scenario probabilities' })
   const spec = specFor('What-If probabilities')
   await expectExportParity({ surface: 'whatif-probabilities', container: document.body, spec, scope: splitScenarioCells(table) })
@@ -135,9 +137,9 @@ it.each([false, true])('exports What-If score badges, numeric changes and summar
   const row = spec.rows.find(r => r.dependsOnScores)
   expect(spec.cols.find(c => c.label === 'Team').badges(row)).toEqual([{ kind: 'chip', text: 'Depends on scores' }])
   expect(csvText(spec)).toContain('Depends on scores')
-  expect(aiText(spec)).toContain(contextText(spec))
+  for (const block of spec.context) expect(aiText(spec)).toContain(block.text)
   expect(buildWorkbook(spec).Sheets.Notes).toBeDefined()
-  expect(contextText(spec)).toContain(screen.getByText(/games picked, the rest simulated/).textContent)
+  expect(contextText(spec)).toContain(`${data.picked} of ${data.remaining} games picked`)
   for (const col of spec.cols.filter(c => c.value)) expect(col.z).toBeTruthy()
   for (const week of new Set(remaining.games.map(g => g.week))) {
     const name = [...specs.keys()].find(name => name.startsWith('What-If picks') && specFor(name).rows[0].week === week)
@@ -148,28 +150,6 @@ it.each([false, true])('exports What-If score badges, numeric changes and summar
     expect(picksSpec.rows).toHaveLength(remaining.games.filter(g => g.week === week).length)
     const pick = picksSpec.cols.find(c => c.label === 'Pick')
     for (const game of picksSpec.rows) expect(pick.text(game)).toBe(picked && game.gameId === remaining.games[0].gameId ? 'home' : '')
-  }
-})
-
-it('exports final seed score and tiebreak chips along with their reasons', async () => {
-  const data = structuredClone(exact)
-  data.conferences[0].seeds[0].dependsOnScores = true
-  data.conferences[0].seeds[0].reasons = ['Point differential decides this seed.']
-  client.simulatePlayoffs.mockResolvedValue(data)
-  mount('whatif')
-  await screen.findByRole('table', { name: 'Scenario probabilities' })
-  await userEvent.click(screen.getByRole('button', { name: 'Final seeds' }))
-  for (const conference of data.conferences) {
-    const spec = specFor(`${conference.name} final seeds`)
-    await expectExportParity({ surface: 'whatif-seeds', container: document.body, spec, scope: screen.getByRole('region', { name: spec.name }), ignore: [{ pattern: 'i', reason: 'The icon marks a tiebreak; the reason text is the Details column.' }] })
-    expect(spec.cols.find(c => c.label === 'Team').weight(spec.rows[0])).toBe('bold')
-    const col = spec.cols.find(c => c.label === 'Details')
-    for (const row of spec.rows) {
-      expect(col.badges(row).some(b => b.text === 'Depends on scores')).toBe(row.dependsOnScores)
-      expect(col.badges(row).some(b => b.text === 'i')).toBe(row.reasons.length > 0)
-      for (const reason of row.reasons) expect(csvText(spec)).toContain(reason)
-    }
-    expect(contextText(spec)).toContain('games picked, the rest simulated')
   }
 })
 
@@ -223,4 +203,24 @@ it('exports the empty swing explanation and shows the no-games state without an 
   mount('leverage')
   await screen.findByText('No remaining games this week.')
   expect(specs.size).toBe(0)
+})
+
+it('keeps inferred seed marks in Table PNGs while exporting typed seeds and seed sources', async () => {
+  client.getPlayoffClinch.mockResolvedValue({ teams: [] })
+  const data = structuredClone(picture)
+  data.conferences[0].seeds[0].seedSource = 'inferred'
+  client.getPlayoffPicture.mockResolvedValue(data)
+  mount('picture', '&view=table')
+  await screen.findByRole('table', { name: 'AFC playoff picture' })
+  const spec = specFor('Playoffs — AFC')
+  const row = spec.rows.find(r => r.seed === 1)
+  const seed = spec.cols.find(c => c.label === 'Seed')
+  expect(seed.value(row)).toBe(1)
+  expect(seed.z).toBe('0')
+  const ctx = recordingCanvas()
+  const table = await layoutTable(spec, ctx)
+  table.draw(ctx)
+  expect(ctx.log).toContainEqual(expect.objectContaining({ type: 'text', text: '1*' }))
+  expect(csvText(spec)).toContain('inferred')
+  expect(aiText(spec)).toContain('Seed inferred')
 })

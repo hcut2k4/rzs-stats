@@ -53,7 +53,7 @@ it('shows accessible compact standings icons, mobile abbreviations and a shared 
   expect(screen.getAllByLabelText('Clinch key')).toHaveLength(1)
 })
 
-it.each(['/standings', '/playoffs?tab=picture', '/playoffs?tab=probability'])('shows a key only with visible markers on %s', async route => {
+it.each(['/standings', '/playoffs?tab=picture&view=table', '/playoffs?tab=probability'])('shows a key only with visible markers on %s', async route => {
   show(route)
   expect(await screen.findByLabelText('Clinch key')).toBeInTheDocument()
   for (const text of ['Clinched division', 'Eliminated from the No. 1 seed']) {
@@ -63,7 +63,7 @@ it.each(['/standings', '/playoffs?tab=picture', '/playoffs?tab=probability'])('s
   }
 })
 
-it.each(['/standings', '/playoffs?tab=picture', '/playoffs?tab=probability'])('omits the key and icons without settled goals on %s', async route => {
+it.each(['/standings', '/playoffs?tab=picture&view=table', '/playoffs?tab=probability'])('omits the key and icons without settled goals on %s', async route => {
   client.getPlayoffClinch.mockResolvedValue({ teams: [{ team, playoffs: null, division: null, oneSeed: null }] })
   show(route)
   await screen.findAllByRole('table')
@@ -82,7 +82,7 @@ it('keeps standings usable without a key when clinch data fails', async () => {
   expect(screen.queryByRole('button', { name: 'Eliminated from the No. 1 seed' })).not.toBeInTheDocument()
 })
 
-it.each(['/standings', '/playoffs?tab=picture', '/playoffs?tab=probability'])('waits for clinch markers before showing the key on %s', async route => {
+it.each(['/standings', '/playoffs?tab=picture&view=table', '/playoffs?tab=probability'])('waits for clinch markers before showing the key on %s', async route => {
   let resolveClinch
   client.getPlayoffClinch.mockReturnValue(new Promise(resolve => { resolveClinch = resolve }))
   show(route)

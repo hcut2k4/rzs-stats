@@ -16,7 +16,7 @@ const response = (extra = {}) => ({ ...structuredClone(pictureFixture), ...extra
 function Where() {
   return <div data-testid="where">{useLocation().search}</div>
 }
-const show = (url = '/playoffs') => render(<MemoryRouter initialEntries={[url]}><PlayoffsPage /><Where /></MemoryRouter>)
+const show = (url = '/playoffs') => render(<MemoryRouter initialEntries={[`${url}${url.includes('?') ? '&' : '?'}view=table`]}><PlayoffsPage /><Where /></MemoryRouter>)
 const afc = () => within(screen.getByRole('region', { name: 'AFC' }))
 beforeEach(() => {
   vi.resetAllMocks()
@@ -42,7 +42,7 @@ describe('Playoff picture', () => {
       expect(conference.getByRole('link', { name: pictureFixture.conferences.find(c => c.name === name).hunt[0].team.displayName })).toBeInTheDocument()
     }
     expect(screen.getByRole('tab', { name: 'Picture', selected: true })).toBeInTheDocument()
-    expect(screen.getByTestId('where')).toHaveTextContent('?tab=picture')
+    expect(screen.getByTestId('where')).toHaveTextContent('tab=picture')
   })
 
   it('ignores old rules parameters and hides the comparison UI', async () => {
@@ -92,7 +92,7 @@ describe('Playoff picture', () => {
       expect(spec.api).toMatchObject({ path: '/playoffs/picture', params: { season: 1, rules: 'madden' } })
       expect(spec.cols.every(col => col.desc)).toBe(true)
       const hunt = pictureFixture.conferences.find(c => c.name === name).hunt[0]
-      expect(exports.toRows(spec)[8]).toEqual(['', '8', hunt.team.displayName, `${hunt.wins}-${hunt.losses}`, 'In the hunt', hunt.reasons.join(' '), String(hunt.odds.playoffs)])
+      expect(exports.toRows(spec)[8]).toEqual(['', '8', hunt.team.displayName, '', `${hunt.wins}-${hunt.losses}`, 'In the hunt', hunt.reasons.join(' '), String(hunt.odds.playoffs)])
     }
     csv.mockRestore()
   })
@@ -161,10 +161,53 @@ describe('Playoff picture', () => {
   })
 
   it('registers the page and adds the navigation entry without a Beta label', async () => {
-    render(<MemoryRouter initialEntries={['/playoffs']}><App /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/playoffs?view=table']}><App /></MemoryRouter>)
     await screen.findByRole('region', { name: 'AFC' })
     const link = within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: /Playoffs/ })
     expect(link).toHaveAttribute('href', '/playoffs')
     expect(within(link).queryByText('Beta')).not.toBeInTheDocument()
   })
+})
+
+it.each([17, null])('shows the bracket clinch key only while regular-season games remain (nextWeek %s)', async nextWeek => {
+  const data = response({ nextWeek })
+  const row = data.conferences[0].seeds[0]
+  client.getPlayoffPicture.mockResolvedValue(data)
+  client.getPlayoffClinch.mockResolvedValue({ teams: [{ team: row.team, playoffs: 'clinched' }] })
+  render(<MemoryRouter initialEntries={['/playoffs']}><PlayoffsPage /></MemoryRouter>)
+  await screen.findByRole('region', { name: 'AFC bracket' })
+  if (nextWeek != null) {
+    expect(await screen.findByLabelText('Clinch key')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Clinched playoffs' })).toBeInTheDocument()
+  } else {
+    expect(screen.queryByLabelText('Clinch key')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Clinched playoffs' })).not.toBeInTheDocument()
+  }
+  await userEvent.click(screen.getByRole('button', { name: 'Table', exact: true }))
+  expect(await screen.findByLabelText('Clinch key')).toBeInTheDocument()
+  expect(within(screen.getByRole('table', { name: 'AFC playoff picture' })).getByRole('button', { name: 'Clinched playoffs' })).toBeInTheDocument()
+})
+
+it('defaults to the bracket and preserves identical seeds and inferred marks in the URL table view', async () => {
+  const data = response()
+  data.conferences.forEach(c => { c.seeds[0].seedSource = 'inferred' })
+  client.getPlayoffPicture.mockResolvedValue(data)
+  render(<MemoryRouter initialEntries={['/playoffs']}><PlayoffsPage /><Where /></MemoryRouter>)
+  await screen.findByRole('region', { name: 'AFC bracket' })
+  for (const c of data.conferences) {
+    const bracket = screen.getByRole('region', { name: `${c.name} bracket` })
+    for (const row of c.seeds) expect(within(bracket).getByRole('link', { name: row.team.abbrName })).toHaveAttribute('href', `/teams/${row.team.abbrName}?season=105`)
+    expect(within(bracket).getByText('1*')).toBeInTheDocument()
+    expect(within(bracket).queryByText('inferred')).not.toBeInTheDocument()
+  }
+  await userEvent.click(screen.getByRole('button', { name: 'Table', exact: true }))
+  expect(screen.getByTestId('where')).toHaveTextContent('view=table')
+  for (const c of data.conferences) {
+    const table = screen.getByRole('table', { name: `${c.name} playoff picture` })
+    for (const row of c.seeds) expect(within(table).getByRole('link', { name: row.team.displayName }).closest('tr').children[0]).toHaveTextContent(String(row.seed))
+    const seedCell = within(table).getByRole('link', { name: c.seeds[0].team.displayName }).closest('tr').children[0]
+    expect(seedCell).toHaveTextContent('1*')
+    expect(within(table).queryByText('inferred')).not.toBeInTheDocument()
+  }
+  expect(client.getPlayoffPicture).toHaveBeenCalledTimes(1)
 })

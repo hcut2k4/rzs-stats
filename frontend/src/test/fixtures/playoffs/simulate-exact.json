@@ -326,6 +326,7 @@
       "ties" : 0,
       "otherRulesSeed" : null,
       "reasons" : [ "Better division record: BUF ahead of CLE." ],
+      "seedSource" : "engine",
       "odds" : {
         "playoffs" : 1.0,
         "division" : 1.0,
@@ -346,6 +347,7 @@
       "ties" : 0,
       "otherRulesSeed" : null,
       "reasons" : [ "Better division record: BUF ahead of CLE." ],
+      "seedSource" : "engine",
       "odds" : {
         "playoffs" : 1.0,
         "division" : 1.0,
@@ -366,6 +368,7 @@
       "ties" : 0,
       "otherRulesSeed" : null,
       "reasons" : [ "Better division record: LV ahead of LAC.", "Better record against common opponents: LV ahead of IND." ],
+      "seedSource" : "engine",
       "odds" : {
         "playoffs" : 1.0,
         "division" : 1.0,
@@ -386,6 +389,7 @@
       "ties" : 0,
       "otherRulesSeed" : null,
       "reasons" : [ "Better record against common opponents: LV ahead of IND." ],
+      "seedSource" : "engine",
       "odds" : {
         "playoffs" : 1.0,
         "division" : 1.0,
@@ -406,6 +410,7 @@
       "ties" : 0,
       "otherRulesSeed" : null,
       "reasons" : [ "Better division record: LV ahead of LAC.", "BAL, CIN, LAC and PIT finished ahead of NE: among the 5 teams tied on winning percentage, they belong to the largest groups with the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "BAL and LAC finished ahead of CIN and PIT: among the 4 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "Won the head-to-head: LAC ahead of BAL." ],
+      "seedSource" : "engine",
       "odds" : {
         "playoffs" : 1.0,
         "division" : 0.0,
@@ -426,6 +431,7 @@
       "ties" : 0,
       "otherRulesSeed" : null,
       "reasons" : [ "PIT had the most wins against the other tied teams (BAL 1, CIN 2, PIT 3), ahead of BAL and CIN.", "BAL, CIN, LAC and PIT finished ahead of NE: among the 5 teams tied on winning percentage, they belong to the largest groups with the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "BAL and LAC finished ahead of CIN and PIT: among the 4 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "Won the head-to-head: LAC ahead of BAL." ],
+      "seedSource" : "engine",
       "odds" : {
         "playoffs" : 1.0,
         "division" : 0.0,
@@ -446,6 +452,155 @@
       "ties" : 0,
       "otherRulesSeed" : null,
       "reasons" : [ "PIT had the most wins against the other tied teams (BAL 1, CIN 2, PIT 3), ahead of BAL and CIN.", "BAL, CIN, LAC and PIT finished ahead of NE: among the 5 teams tied on winning percentage, they belong to the largest groups with the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "BAL and LAC finished ahead of CIN and PIT: among the 4 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first." ],
+      "seedSource" : "engine",
+      "odds" : {
+        "playoffs" : 1.0,
+        "division" : 0.0,
+        "oneSeed" : 0.0
+      },
+      "dependsOnScores" : false
+    } ],
+    "scenarioSeeds" : [ {
+      "seed" : 1,
+      "team" : {
+        "teamId" : 1,
+        "abbrName" : "BUF",
+        "displayName" : "BUF"
+      },
+      "division" : "AFC East",
+      "divisionWinner" : true,
+      "wins" : 11,
+      "losses" : 6,
+      "ties" : 0,
+      "otherRulesSeed" : null,
+      "reasons" : [ "Better division record: BUF ahead of CLE." ],
+      "seedSource" : "engine",
+      "odds" : {
+        "playoffs" : 1.0,
+        "division" : 1.0,
+        "oneSeed" : 1.0
+      },
+      "dependsOnScores" : false
+    }, {
+      "seed" : 2,
+      "team" : {
+        "teamId" : 7,
+        "abbrName" : "CLE",
+        "displayName" : "CLE"
+      },
+      "division" : "AFC North",
+      "divisionWinner" : true,
+      "wins" : 11,
+      "losses" : 6,
+      "ties" : 0,
+      "otherRulesSeed" : null,
+      "reasons" : [ "Better division record: BUF ahead of CLE." ],
+      "seedSource" : "engine",
+      "odds" : {
+        "playoffs" : 1.0,
+        "division" : 1.0,
+        "oneSeed" : 0.0
+      },
+      "dependsOnScores" : false
+    }, {
+      "seed" : 3,
+      "team" : {
+        "teamId" : 15,
+        "abbrName" : "LV",
+        "displayName" : "LV"
+      },
+      "division" : "AFC West",
+      "divisionWinner" : true,
+      "wins" : 10,
+      "losses" : 7,
+      "ties" : 0,
+      "otherRulesSeed" : null,
+      "reasons" : [ "Better division record: LV ahead of LAC.", "Better record against common opponents: LV ahead of IND." ],
+      "seedSource" : "engine",
+      "odds" : {
+        "playoffs" : 1.0,
+        "division" : 1.0,
+        "oneSeed" : 0.0
+      },
+      "dependsOnScores" : false
+    }, {
+      "seed" : 4,
+      "team" : {
+        "teamId" : 10,
+        "abbrName" : "IND",
+        "displayName" : "IND"
+      },
+      "division" : "AFC South",
+      "divisionWinner" : true,
+      "wins" : 10,
+      "losses" : 7,
+      "ties" : 0,
+      "otherRulesSeed" : null,
+      "reasons" : [ "Better record against common opponents: LV ahead of IND." ],
+      "seedSource" : "engine",
+      "odds" : {
+        "playoffs" : 1.0,
+        "division" : 1.0,
+        "oneSeed" : 0.0
+      },
+      "dependsOnScores" : false
+    }, {
+      "seed" : 5,
+      "team" : {
+        "teamId" : 16,
+        "abbrName" : "LAC",
+        "displayName" : "LAC"
+      },
+      "division" : "AFC West",
+      "divisionWinner" : false,
+      "wins" : 10,
+      "losses" : 7,
+      "ties" : 0,
+      "otherRulesSeed" : null,
+      "reasons" : [ "Better division record: LV ahead of LAC.", "BAL, CIN, LAC and PIT finished ahead of NE: among the 5 teams tied on winning percentage, they belong to the largest groups with the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "BAL and LAC finished ahead of CIN and PIT: among the 4 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "Won the head-to-head: LAC ahead of BAL." ],
+      "seedSource" : "engine",
+      "odds" : {
+        "playoffs" : 1.0,
+        "division" : 0.0,
+        "oneSeed" : 0.0
+      },
+      "dependsOnScores" : false
+    }, {
+      "seed" : 6,
+      "team" : {
+        "teamId" : 5,
+        "abbrName" : "BAL",
+        "displayName" : "BAL"
+      },
+      "division" : "AFC North",
+      "divisionWinner" : false,
+      "wins" : 10,
+      "losses" : 7,
+      "ties" : 0,
+      "otherRulesSeed" : null,
+      "reasons" : [ "PIT had the most wins against the other tied teams (BAL 1, CIN 2, PIT 3), ahead of BAL and CIN.", "BAL, CIN, LAC and PIT finished ahead of NE: among the 5 teams tied on winning percentage, they belong to the largest groups with the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "BAL and LAC finished ahead of CIN and PIT: among the 4 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "Won the head-to-head: LAC ahead of BAL." ],
+      "seedSource" : "engine",
+      "odds" : {
+        "playoffs" : 1.0,
+        "division" : 0.0,
+        "oneSeed" : 0.0
+      },
+      "dependsOnScores" : false
+    }, {
+      "seed" : 7,
+      "team" : {
+        "teamId" : 8,
+        "abbrName" : "PIT",
+        "displayName" : "PIT"
+      },
+      "division" : "AFC North",
+      "divisionWinner" : false,
+      "wins" : 10,
+      "losses" : 7,
+      "ties" : 0,
+      "otherRulesSeed" : null,
+      "reasons" : [ "PIT had the most wins against the other tied teams (BAL 1, CIN 2, PIT 3), ahead of BAL and CIN.", "BAL, CIN, LAC and PIT finished ahead of NE: among the 5 teams tied on winning percentage, they belong to the largest groups with the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "BAL and LAC finished ahead of CIN and PIT: among the 4 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first." ],
+      "seedSource" : "engine",
       "odds" : {
         "playoffs" : 1.0,
         "division" : 0.0,
@@ -774,6 +929,7 @@
       "ties" : 0,
       "otherRulesSeed" : null,
       "reasons" : [ "DET and PHI finished ahead of LAR: among the 3 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "Better division record: DET ahead of PHI." ],
+      "seedSource" : "engine",
       "odds" : {
         "playoffs" : 1.0,
         "division" : 1.0,
@@ -794,6 +950,7 @@
       "ties" : 0,
       "otherRulesSeed" : null,
       "reasons" : [ "DET and PHI finished ahead of LAR: among the 3 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "Better division record: DET ahead of PHI." ],
+      "seedSource" : "engine",
       "odds" : {
         "playoffs" : 1.0,
         "division" : 1.0,
@@ -814,6 +971,7 @@
       "ties" : 0,
       "otherRulesSeed" : null,
       "reasons" : [ "Won the head-to-head: LAR ahead of SEA.", "DET and PHI finished ahead of LAR: among the 3 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first." ],
+      "seedSource" : "engine",
       "odds" : {
         "playoffs" : 1.0,
         "division" : 1.0,
@@ -834,6 +992,7 @@
       "ties" : 0,
       "otherRulesSeed" : null,
       "reasons" : [ ],
+      "seedSource" : "engine",
       "odds" : {
         "playoffs" : 1.0,
         "division" : 1.0,
@@ -854,6 +1013,7 @@
       "ties" : 0,
       "otherRulesSeed" : null,
       "reasons" : [ "Won the head-to-head: LAR ahead of SEA." ],
+      "seedSource" : "engine",
       "odds" : {
         "playoffs" : 1.0,
         "division" : 0.0,
@@ -874,6 +1034,7 @@
       "ties" : 0,
       "otherRulesSeed" : null,
       "reasons" : [ ],
+      "seedSource" : "engine",
       "odds" : {
         "playoffs" : 1.0,
         "division" : 0.0,
@@ -894,6 +1055,155 @@
       "ties" : 0,
       "otherRulesSeed" : null,
       "reasons" : [ "Better division record: WAS ahead of GB." ],
+      "seedSource" : "engine",
+      "odds" : {
+        "playoffs" : 1.0,
+        "division" : 0.0,
+        "oneSeed" : 0.0
+      },
+      "dependsOnScores" : false
+    } ],
+    "scenarioSeeds" : [ {
+      "seed" : 1,
+      "team" : {
+        "teamId" : 22,
+        "abbrName" : "DET",
+        "displayName" : "DET"
+      },
+      "division" : "NFC North",
+      "divisionWinner" : true,
+      "wins" : 11,
+      "losses" : 6,
+      "ties" : 0,
+      "otherRulesSeed" : null,
+      "reasons" : [ "DET and PHI finished ahead of LAR: among the 3 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "Better division record: DET ahead of PHI." ],
+      "seedSource" : "engine",
+      "odds" : {
+        "playoffs" : 1.0,
+        "division" : 1.0,
+        "oneSeed" : 1.0
+      },
+      "dependsOnScores" : false
+    }, {
+      "seed" : 2,
+      "team" : {
+        "teamId" : 19,
+        "abbrName" : "PHI",
+        "displayName" : "PHI"
+      },
+      "division" : "NFC East",
+      "divisionWinner" : true,
+      "wins" : 11,
+      "losses" : 6,
+      "ties" : 0,
+      "otherRulesSeed" : null,
+      "reasons" : [ "DET and PHI finished ahead of LAR: among the 3 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "Better division record: DET ahead of PHI." ],
+      "seedSource" : "engine",
+      "odds" : {
+        "playoffs" : 1.0,
+        "division" : 1.0,
+        "oneSeed" : 0.0
+      },
+      "dependsOnScores" : false
+    }, {
+      "seed" : 3,
+      "team" : {
+        "teamId" : 30,
+        "abbrName" : "LAR",
+        "displayName" : "LAR"
+      },
+      "division" : "NFC West",
+      "divisionWinner" : true,
+      "wins" : 11,
+      "losses" : 6,
+      "ties" : 0,
+      "otherRulesSeed" : null,
+      "reasons" : [ "Won the head-to-head: LAR ahead of SEA.", "DET and PHI finished ahead of LAR: among the 3 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first." ],
+      "seedSource" : "engine",
+      "odds" : {
+        "playoffs" : 1.0,
+        "division" : 1.0,
+        "oneSeed" : 0.0
+      },
+      "dependsOnScores" : false
+    }, {
+      "seed" : 4,
+      "team" : {
+        "teamId" : 26,
+        "abbrName" : "CAR",
+        "displayName" : "CAR"
+      },
+      "division" : "NFC South",
+      "divisionWinner" : true,
+      "wins" : 8,
+      "losses" : 9,
+      "ties" : 0,
+      "otherRulesSeed" : null,
+      "reasons" : [ ],
+      "seedSource" : "engine",
+      "odds" : {
+        "playoffs" : 1.0,
+        "division" : 1.0,
+        "oneSeed" : 0.0
+      },
+      "dependsOnScores" : false
+    }, {
+      "seed" : 5,
+      "team" : {
+        "teamId" : 32,
+        "abbrName" : "SEA",
+        "displayName" : "SEA"
+      },
+      "division" : "NFC West",
+      "divisionWinner" : false,
+      "wins" : 11,
+      "losses" : 6,
+      "ties" : 0,
+      "otherRulesSeed" : null,
+      "reasons" : [ "Won the head-to-head: LAR ahead of SEA." ],
+      "seedSource" : "engine",
+      "odds" : {
+        "playoffs" : 1.0,
+        "division" : 0.0,
+        "oneSeed" : 0.0
+      },
+      "dependsOnScores" : false
+    }, {
+      "seed" : 6,
+      "team" : {
+        "teamId" : 31,
+        "abbrName" : "SF",
+        "displayName" : "SF"
+      },
+      "division" : "NFC West",
+      "divisionWinner" : false,
+      "wins" : 10,
+      "losses" : 7,
+      "ties" : 0,
+      "otherRulesSeed" : null,
+      "reasons" : [ ],
+      "seedSource" : "engine",
+      "odds" : {
+        "playoffs" : 1.0,
+        "division" : 0.0,
+        "oneSeed" : 0.0
+      },
+      "dependsOnScores" : false
+    }, {
+      "seed" : 7,
+      "team" : {
+        "teamId" : 20,
+        "abbrName" : "WAS",
+        "displayName" : "WAS"
+      },
+      "division" : "NFC East",
+      "divisionWinner" : false,
+      "wins" : 9,
+      "losses" : 8,
+      "ties" : 0,
+      "otherRulesSeed" : null,
+      "reasons" : [ "Better division record: WAS ahead of GB." ],
+      "seedSource" : "engine",
       "odds" : {
         "playoffs" : 1.0,
         "division" : 0.0,

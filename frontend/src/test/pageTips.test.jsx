@@ -83,7 +83,7 @@ it.each(routes)('allows only named control titles and no nested tip triggers on 
 
 it('keeps column header descriptions in the corresponding table Guide', async () => {
   const user = userEvent.setup()
-  for (const route of ['/standings', '/standings?tab=history', '/elo', '/elo?tab=games', '/playoffs', '/playoffs?tab=probability', '/qb', '/efficiency', `/teams/${team.abbrName}`]) {
+  for (const route of ['/standings', '/standings?tab=history', '/elo', '/elo?tab=games', '/playoffs?view=table', '/playoffs?tab=probability', '/qb', '/efficiency', `/teams/${team.abbrName}`]) {
     const view = render(<MemoryRouter initialEntries={[route]}><App /></MemoryRouter>)
     await act(async () => {})
     await waitFor(() => expect(screen.queryAllByText('Loading…', { exact: true })).toHaveLength(0))

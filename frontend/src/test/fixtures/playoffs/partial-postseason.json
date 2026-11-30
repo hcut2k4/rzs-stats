@@ -1,0 +1,505 @@
+{
+  "conference" : "AFC",
+  "pictureSeeds" : [ {
+    "seed" : 1,
+    "team" : {
+      "teamId" : 13,
+      "abbrName" : "DEN",
+      "displayName" : "DEN"
+    },
+    "division" : "AFC West",
+    "divisionWinner" : true,
+    "wins" : 11,
+    "losses" : 6,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "Won the head-to-head: DEN ahead of LAC.", "DEN and NE finished ahead of IND: among the 3 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "Better record against common opponents: DEN ahead of NE." ],
+    "seedSource" : "confirmed",
+    "odds" : {
+      "playoffs" : 1.0,
+      "division" : 1.0,
+      "oneSeed" : 1.0
+    }
+  }, {
+    "seed" : 2,
+    "team" : {
+      "teamId" : 3,
+      "abbrName" : "NE",
+      "displayName" : "NE"
+    },
+    "division" : "AFC East",
+    "divisionWinner" : true,
+    "wins" : 11,
+    "losses" : 6,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "DEN and NE finished ahead of IND: among the 3 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "Better record against common opponents: DEN ahead of NE." ],
+    "seedSource" : "inferred",
+    "odds" : {
+      "playoffs" : 1.0,
+      "division" : 1.0,
+      "oneSeed" : 0.0
+    }
+  }, {
+    "seed" : 3,
+    "team" : {
+      "teamId" : 10,
+      "abbrName" : "IND",
+      "displayName" : "IND"
+    },
+    "division" : "AFC South",
+    "divisionWinner" : true,
+    "wins" : 11,
+    "losses" : 6,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "DEN and NE finished ahead of IND: among the 3 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first." ],
+    "seedSource" : "inferred",
+    "odds" : {
+      "playoffs" : 1.0,
+      "division" : 1.0,
+      "oneSeed" : 0.0
+    }
+  }, {
+    "seed" : 4,
+    "team" : {
+      "teamId" : 8,
+      "abbrName" : "PIT",
+      "displayName" : "PIT"
+    },
+    "division" : "AFC North",
+    "divisionWinner" : true,
+    "wins" : 10,
+    "losses" : 7,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "Won the head-to-head: PIT ahead of CLE." ],
+    "seedSource" : "inferred",
+    "odds" : {
+      "playoffs" : 1.0,
+      "division" : 1.0,
+      "oneSeed" : 0.0
+    }
+  }, {
+    "seed" : 5,
+    "team" : {
+      "teamId" : 16,
+      "abbrName" : "LAC",
+      "displayName" : "LAC"
+    },
+    "division" : "AFC West",
+    "divisionWinner" : false,
+    "wins" : 11,
+    "losses" : 6,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "Won the head-to-head: DEN ahead of LAC." ],
+    "seedSource" : "engine",
+    "odds" : {
+      "playoffs" : 1.0,
+      "division" : 0.0,
+      "oneSeed" : 0.0
+    }
+  }, {
+    "seed" : 6,
+    "team" : {
+      "teamId" : 1,
+      "abbrName" : "BUF",
+      "displayName" : "BUF"
+    },
+    "division" : "AFC East",
+    "divisionWinner" : false,
+    "wins" : 10,
+    "losses" : 7,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "BUF and LV finished ahead of CLE: among the 3 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "Better division record: BUF ahead of LV." ],
+    "seedSource" : "inferred",
+    "odds" : {
+      "playoffs" : 1.0,
+      "division" : 0.0,
+      "oneSeed" : 0.0
+    }
+  }, {
+    "seed" : 7,
+    "team" : {
+      "teamId" : 7,
+      "abbrName" : "CLE",
+      "displayName" : "CLE"
+    },
+    "division" : "AFC North",
+    "divisionWinner" : false,
+    "wins" : 10,
+    "losses" : 7,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "This team's seed comes from the actual playoff matchups." ],
+    "seedSource" : "inferred",
+    "odds" : {
+      "playoffs" : 0.0,
+      "division" : 0.0,
+      "oneSeed" : 0.0
+    }
+  } ],
+  "playoffGames" : [ {
+    "round" : "WILD_CARD",
+    "conference" : "AFC",
+    "home" : {
+      "teamId" : 3,
+      "abbrName" : "NE",
+      "displayName" : "NE"
+    },
+    "away" : {
+      "teamId" : 7,
+      "abbrName" : "CLE",
+      "displayName" : "CLE"
+    },
+    "homeScore" : null,
+    "awayScore" : null,
+    "final" : false
+  }, {
+    "round" : "WILD_CARD",
+    "conference" : "AFC",
+    "home" : {
+      "teamId" : 10,
+      "abbrName" : "IND",
+      "displayName" : "IND"
+    },
+    "away" : {
+      "teamId" : 1,
+      "abbrName" : "BUF",
+      "displayName" : "BUF"
+    },
+    "homeScore" : null,
+    "awayScore" : null,
+    "final" : false
+  }, {
+    "round" : "DIVISIONAL",
+    "conference" : "AFC",
+    "home" : {
+      "teamId" : 13,
+      "abbrName" : "DEN",
+      "displayName" : "DEN"
+    },
+    "away" : {
+      "teamId" : 8,
+      "abbrName" : "PIT",
+      "displayName" : "PIT"
+    },
+    "homeScore" : null,
+    "awayScore" : null,
+    "final" : false
+  }, {
+    "round" : "DIVISIONAL",
+    "conference" : "AFC",
+    "home" : {
+      "teamId" : 3,
+      "abbrName" : "NE",
+      "displayName" : "NE"
+    },
+    "away" : {
+      "teamId" : 10,
+      "abbrName" : "IND",
+      "displayName" : "IND"
+    },
+    "homeScore" : null,
+    "awayScore" : null,
+    "final" : false
+  } ],
+  "scenarioSeeds" : [ {
+    "seed" : 1,
+    "team" : {
+      "teamId" : 13,
+      "abbrName" : "DEN",
+      "displayName" : "DEN"
+    },
+    "division" : "AFC West",
+    "divisionWinner" : true,
+    "wins" : 11,
+    "losses" : 6,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "Won the head-to-head: DEN ahead of LAC.", "DEN and NE finished ahead of IND: among the 3 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "Better record against common opponents: DEN ahead of NE." ],
+    "seedSource" : "confirmed",
+    "odds" : {
+      "playoffs" : 1.0,
+      "division" : 1.0,
+      "oneSeed" : 1.0
+    },
+    "dependsOnScores" : false
+  }, {
+    "seed" : 2,
+    "team" : {
+      "teamId" : 3,
+      "abbrName" : "NE",
+      "displayName" : "NE"
+    },
+    "division" : "AFC East",
+    "divisionWinner" : true,
+    "wins" : 11,
+    "losses" : 6,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "DEN and NE finished ahead of IND: among the 3 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "Better record against common opponents: DEN ahead of NE." ],
+    "seedSource" : "inferred",
+    "odds" : {
+      "playoffs" : 1.0,
+      "division" : 1.0,
+      "oneSeed" : 0.0
+    },
+    "dependsOnScores" : false
+  }, {
+    "seed" : 3,
+    "team" : {
+      "teamId" : 10,
+      "abbrName" : "IND",
+      "displayName" : "IND"
+    },
+    "division" : "AFC South",
+    "divisionWinner" : true,
+    "wins" : 11,
+    "losses" : 6,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "DEN and NE finished ahead of IND: among the 3 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first." ],
+    "seedSource" : "inferred",
+    "odds" : {
+      "playoffs" : 1.0,
+      "division" : 1.0,
+      "oneSeed" : 0.0
+    },
+    "dependsOnScores" : false
+  }, {
+    "seed" : 4,
+    "team" : {
+      "teamId" : 8,
+      "abbrName" : "PIT",
+      "displayName" : "PIT"
+    },
+    "division" : "AFC North",
+    "divisionWinner" : true,
+    "wins" : 10,
+    "losses" : 7,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "Won the head-to-head: PIT ahead of CLE." ],
+    "seedSource" : "inferred",
+    "odds" : {
+      "playoffs" : 1.0,
+      "division" : 1.0,
+      "oneSeed" : 0.0
+    },
+    "dependsOnScores" : false
+  }, {
+    "seed" : 5,
+    "team" : {
+      "teamId" : 16,
+      "abbrName" : "LAC",
+      "displayName" : "LAC"
+    },
+    "division" : "AFC West",
+    "divisionWinner" : false,
+    "wins" : 11,
+    "losses" : 6,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "Won the head-to-head: DEN ahead of LAC." ],
+    "seedSource" : "engine",
+    "odds" : {
+      "playoffs" : 1.0,
+      "division" : 0.0,
+      "oneSeed" : 0.0
+    },
+    "dependsOnScores" : false
+  }, {
+    "seed" : 6,
+    "team" : {
+      "teamId" : 1,
+      "abbrName" : "BUF",
+      "displayName" : "BUF"
+    },
+    "division" : "AFC East",
+    "divisionWinner" : false,
+    "wins" : 10,
+    "losses" : 7,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "BUF and LV finished ahead of CLE: among the 3 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "Better division record: BUF ahead of LV." ],
+    "seedSource" : "inferred",
+    "odds" : {
+      "playoffs" : 1.0,
+      "division" : 0.0,
+      "oneSeed" : 0.0
+    },
+    "dependsOnScores" : false
+  }, {
+    "seed" : 7,
+    "team" : {
+      "teamId" : 7,
+      "abbrName" : "CLE",
+      "displayName" : "CLE"
+    },
+    "division" : "AFC North",
+    "divisionWinner" : false,
+    "wins" : 10,
+    "losses" : 7,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "This team's seed comes from the actual playoff matchups." ],
+    "seedSource" : "inferred",
+    "odds" : {
+      "playoffs" : 0.0,
+      "division" : 0.0,
+      "oneSeed" : 0.0
+    },
+    "dependsOnScores" : false
+  } ],
+  "exactSeeds" : [ {
+    "seed" : 1,
+    "team" : {
+      "teamId" : 13,
+      "abbrName" : "DEN",
+      "displayName" : "DEN"
+    },
+    "division" : "AFC West",
+    "divisionWinner" : true,
+    "wins" : 11,
+    "losses" : 6,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "Won the head-to-head: DEN ahead of LAC.", "DEN and NE finished ahead of IND: among the 3 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "Better record against common opponents: DEN ahead of NE." ],
+    "seedSource" : "confirmed",
+    "odds" : {
+      "playoffs" : 1.0,
+      "division" : 1.0,
+      "oneSeed" : 1.0
+    },
+    "dependsOnScores" : false
+  }, {
+    "seed" : 2,
+    "team" : {
+      "teamId" : 3,
+      "abbrName" : "NE",
+      "displayName" : "NE"
+    },
+    "division" : "AFC East",
+    "divisionWinner" : true,
+    "wins" : 11,
+    "losses" : 6,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "DEN and NE finished ahead of IND: among the 3 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "Better record against common opponents: DEN ahead of NE." ],
+    "seedSource" : "inferred",
+    "odds" : {
+      "playoffs" : 1.0,
+      "division" : 1.0,
+      "oneSeed" : 0.0
+    },
+    "dependsOnScores" : false
+  }, {
+    "seed" : 3,
+    "team" : {
+      "teamId" : 10,
+      "abbrName" : "IND",
+      "displayName" : "IND"
+    },
+    "division" : "AFC South",
+    "divisionWinner" : true,
+    "wins" : 11,
+    "losses" : 6,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "DEN and NE finished ahead of IND: among the 3 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first." ],
+    "seedSource" : "inferred",
+    "odds" : {
+      "playoffs" : 1.0,
+      "division" : 1.0,
+      "oneSeed" : 0.0
+    },
+    "dependsOnScores" : false
+  }, {
+    "seed" : 4,
+    "team" : {
+      "teamId" : 8,
+      "abbrName" : "PIT",
+      "displayName" : "PIT"
+    },
+    "division" : "AFC North",
+    "divisionWinner" : true,
+    "wins" : 10,
+    "losses" : 7,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "Won the head-to-head: PIT ahead of CLE." ],
+    "seedSource" : "inferred",
+    "odds" : {
+      "playoffs" : 1.0,
+      "division" : 1.0,
+      "oneSeed" : 0.0
+    },
+    "dependsOnScores" : false
+  }, {
+    "seed" : 5,
+    "team" : {
+      "teamId" : 16,
+      "abbrName" : "LAC",
+      "displayName" : "LAC"
+    },
+    "division" : "AFC West",
+    "divisionWinner" : false,
+    "wins" : 11,
+    "losses" : 6,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "Won the head-to-head: DEN ahead of LAC." ],
+    "seedSource" : "engine",
+    "odds" : {
+      "playoffs" : 1.0,
+      "division" : 0.0,
+      "oneSeed" : 0.0
+    },
+    "dependsOnScores" : false
+  }, {
+    "seed" : 6,
+    "team" : {
+      "teamId" : 1,
+      "abbrName" : "BUF",
+      "displayName" : "BUF"
+    },
+    "division" : "AFC East",
+    "divisionWinner" : false,
+    "wins" : 10,
+    "losses" : 7,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "BUF and LV finished ahead of CLE: among the 3 teams tied on winning percentage, they share the same head-to-head win count, and Madden puts the biggest group of teams with the same count first.", "Better division record: BUF ahead of LV." ],
+    "seedSource" : "inferred",
+    "odds" : {
+      "playoffs" : 1.0,
+      "division" : 0.0,
+      "oneSeed" : 0.0
+    },
+    "dependsOnScores" : false
+  }, {
+    "seed" : 7,
+    "team" : {
+      "teamId" : 7,
+      "abbrName" : "CLE",
+      "displayName" : "CLE"
+    },
+    "division" : "AFC North",
+    "divisionWinner" : false,
+    "wins" : 10,
+    "losses" : 7,
+    "ties" : 0,
+    "otherRulesSeed" : null,
+    "reasons" : [ "This team's seed comes from the actual playoff matchups." ],
+    "seedSource" : "inferred",
+    "odds" : {
+      "playoffs" : 0.0,
+      "division" : 0.0,
+      "oneSeed" : 0.0
+    },
+    "dependsOnScores" : false
+  } ]
+}

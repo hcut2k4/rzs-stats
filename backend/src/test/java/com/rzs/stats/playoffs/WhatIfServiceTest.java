@@ -83,6 +83,35 @@ class WhatIfServiceTest {
         return fixture;
     }
 
+    @Test
+    void zeroPostseasonPicksKeepTheReconciledPictureField() throws Exception {
+        populate("104", false);
+        var before = picture.picture(1, "madden").conferences().getFirst();
+        var field = new ArrayList<>(before.seeds().stream().map(r -> r.team().abbrName()).toList());
+        String promoted = before.hunt().getFirst().team().abbrName();
+        field.set(6, promoted);
+        var entities = new HashMap<String, TeamEntity>();
+        teams.findAll().forEach(t -> entities.put(t.getAbbrName(), t));
+        for (int i = 1; i <= 3; i++) {
+            var game = new GameEntity();
+            game.setGameId(1000 + i); game.setSeasonIndex(1); game.setStageIndex(1); game.setWeekIndex(18);
+            game.setStatus(2); game.setHomeScore(24); game.setAwayScore(17);
+            game.setHomeTeam(entities.get(field.get(i))); game.setAwayTeam(entities.get(field.get(7 - i)));
+            games.save(game);
+        }
+        games.flush();
+        var reconciled = picture.picture(1, "madden");
+        assertThat(reconciled.conferences().getFirst().seeds()).extracting(r -> r.team().abbrName()).contains(promoted);
+        var response = service.simulate(new WhatIfService.Request(1, "madden", List.of(), 1));
+        assertThat(response.exact()).isTrue();
+        var expected = picture.picture(1, "madden");
+        for (var conference : response.conferences()) {
+            var seeds = expected.conferences().stream().filter(c -> c.name().equals(conference.name())).findFirst().orElseThrow().seeds();
+            assertThat(conference.scenarioSeeds()).extracting(WhatIfService.Seed::row).containsExactlyElementsOf(seeds);
+            assertThat(conference.seeds()).isEqualTo(conference.scenarioSeeds());
+        }
+    }
+
     JsonNode postBody(Object body, int statusCode) throws Exception {
         var response = http.perform(post("/api/playoffs/simulate").contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(body))).andExpect(status().is(statusCode)).andReturn().getResponse();
@@ -114,7 +143,7 @@ class WhatIfServiceTest {
             invalidation.changed();
             invalidated.countDown();
         });
-        var candidate = new WhatIfService(loader, elo, new SimulationService(), delayed, caches, new ComputeGate(2, 100));
+        var candidate = new WhatIfService(loader, elo, new SimulationService(), delayed, caches, new ComputeGate(2, 100), picture);
         candidate.simulate(new WhatIfService.Request(1, "madden", List.of(), 50));
         worker.get(10, java.util.concurrent.TimeUnit.SECONDS);
         assertThat(odds.available(1, "madden")).isNull();
@@ -127,7 +156,7 @@ class WhatIfServiceTest {
         odds.odds(1, "madden");
         for (boolean comparison : List.of(false, true)) {
             caches.getCache("playoffWhatIf").clear();
-            var candidate = new WhatIfService(loader, elo, new SimulationService(), odds, caches, new ComputeGate(2, 100));
+            var candidate = new WhatIfService(loader, elo, new SimulationService(), odds, caches, new ComputeGate(2, 100), picture);
             org.springframework.test.util.ReflectionTestUtils.setField(candidate, "nflComparison", comparison);
             SimulationService.resetSeedings();
             var response = candidate.simulate(new WhatIfService.Request(1, "madden", List.of(), 50));
@@ -199,6 +228,14 @@ class WhatIfServiceTest {
             assertThat(response.exact()).isFalse();
             for (var conference : response.conferences()) {
                 assertThat(conference.seeds()).isNull();
+                var pictureSeeds = picture.picture(1, rules).conferences().stream()
+                        .filter(c -> c.name().equals(conference.name())).findFirst().orElseThrow().seeds();
+                assertThat(conference.scenarioSeeds()).hasSize(pictureSeeds.size());
+                for (int i = 0; i < pictureSeeds.size(); i++) {
+                    var seed = conference.scenarioSeeds().get(i);
+                    assertThat(seed.row()).usingRecursiveComparison().ignoringFields("odds").isEqualTo(pictureSeeds.get(i));
+                    assertThat(seed.odds()).isEqualTo(expected.get(seed.row().team().abbrName()).odds());
+                }
                 for (var row : conference.teams()) {
                     assertThat(row.odds()).isEqualTo(expected.get(row.team().abbrName()).odds());
                     assertThat(row.baseline()).isEqualTo(row.odds());
@@ -236,10 +273,11 @@ class WhatIfServiceTest {
         for (var response : responses) {
             var expected = picture.picture(1, response.rules());
             for (var conference : response.conferences()) {
+                assertThat(conference.scenarioSeeds()).isEqualTo(conference.seeds());
                 assertThat(conference.seeds().stream().map(WhatIfService.Seed::row).toList())
                         .isEqualTo(expected.conferences().stream().filter(c -> c.name().equals(conference.name())).findFirst().orElseThrow().seeds().stream()
                                 .map(r -> new PlayoffPictureService.Row(r.seed(), r.rank(), r.team(), r.division(), r.divisionWinner(),
-                                        r.wins(), r.losses(), r.ties(), r.otherRulesSeed(), r.reasons(), null)).toList());
+                                        r.wins(), r.losses(), r.ties(), r.otherRulesSeed(), r.reasons(), r.seedSource(), null)).toList());
             }
         }
         var wire = postBody(Map.of("season", 1, "simulations", 1), 200);
@@ -247,6 +285,35 @@ class WhatIfServiceTest {
         assertThat(seed.has("team")).isTrue();
         assertThat(seed.has("row")).isFalse();
         assertThat(seed.has("dependsOnScores")).isTrue();
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"home,A,1,0,1", "away,B,1,0,1", "tie,A,0,0,2"})
+    void scenarioSeedsApplyOnlyPickedGamesAndUpdateRecords(String pick, String first, int wins, int losses, int ties) {
+        smallSchedule(false);
+        var before = picture.picture(1, "madden").conferences().getFirst().seeds();
+        assertThat(before.getFirst().team().abbrName()).isEqualTo("A");
+        var response = service.simulate(new WhatIfService.Request(1, "madden", List.of(new WhatIfService.Pick(1, pick)), 50));
+        assertThat(response.exact()).isFalse();
+        var conference = response.conferences().getFirst();
+        assertThat(conference.seeds()).isNull();
+        var seed = conference.scenarioSeeds().getFirst();
+        assertThat(seed.row().team().abbrName()).isEqualTo(first);
+        assertThat(seed.row().wins()).isEqualTo(wins);
+        assertThat(seed.row().losses()).isEqualTo(losses);
+        assertThat(seed.row().ties()).isEqualTo(ties);
+        assertThat(conference.scenarioSeeds()).allSatisfy(s -> {
+            assertThat(s.row().wins() + s.row().losses() + s.row().ties()).isEqualTo(2);
+            assertThat(s.odds()).isEqualTo(conference.teams().stream()
+                    .filter(t -> t.team().equals(s.row().team())).findFirst().orElseThrow().odds());
+        });
+        var state = loader.load(1);
+        var result = SimulationService.seed(state.teams(), WhatIfService.syntheticGames(state,
+                Map.of(1, SimulationService.Outcome.valueOf(pick.toUpperCase(Locale.ROOT)))), SimulationService.Rules.MADDEN);
+        var uncertain = WhatIfService.dependsOnScores(result);
+        assertThat(conference.scenarioSeeds()).allSatisfy(s ->
+                assertThat(s.dependsOnScores()).isEqualTo(uncertain.contains(s.row().team().abbrName())));
+        if (pick.equals("tie")) assertThat(seed.row().reasons()).isNotEmpty();
     }
 
     @Test
@@ -358,7 +425,7 @@ class WhatIfServiceTest {
                 return super.simulate(input, probabilities, forced, count, seed, rules, margins);
             }
         };
-        var whatIf = new WhatIfService(snapshot, elo, simulator, odds, caches, new ComputeGate(1, 0));
+        var whatIf = new WhatIfService(snapshot, elo, simulator, odds, caches, new ComputeGate(1, 0), picture);
         var request = new WhatIfService.Request(1, "madden", List.of(new WhatIfService.Pick(1, "home")), 10);
         assertThatThrownBy(() -> whatIf.simulate(request)).isInstanceOf(IllegalArgumentException.class);
         assertThat(whatIf.simulate(request)).isNotNull();
@@ -386,7 +453,7 @@ class WhatIfServiceTest {
         var snapshot = new SeasonStateLoader(games) {
             @Override public State load(Integer season) { return state; }
         };
-        var whatIf = new WhatIfService(snapshot, elo, simulator, odds, caches, new com.rzs.stats.playoffs.ComputeGate(2, 100));
+        var whatIf = new WhatIfService(snapshot, elo, simulator, odds, caches, new com.rzs.stats.playoffs.ComputeGate(2, 100), picture);
         var cachedRequest = new WhatIfService.Request(1, "madden", List.of(), 1);
         var cached = whatIf.simulate(cachedRequest);
         var picks = List.of(new WhatIfService.Pick(1, "home"), new WhatIfService.Pick(2, "away"));
@@ -449,7 +516,7 @@ class WhatIfServiceTest {
             }
         };
         var baseline = new OddsService(loaded, elo, simulator, 50, caches, new com.rzs.stats.playoffs.ComputeGate(2, 100), invalidation);
-        var whatIf = new WhatIfService(loaded, elo, simulator, baseline, caches, new com.rzs.stats.playoffs.ComputeGate(2, 100));
+        var whatIf = new WhatIfService(loaded, elo, simulator, baseline, caches, new com.rzs.stats.playoffs.ComputeGate(2, 100), picture);
         whatIf.simulate(new WhatIfService.Request(null, "madden", List.of(new WhatIfService.Pick(1, "home")), 10));
         assertThat(loads).hasSize(1);
         assertThat(simulated).hasSize(2).allSatisfy(state -> assertThat(state).isSameAs(loads.getFirst()));
@@ -471,7 +538,7 @@ class WhatIfServiceTest {
                 return super.simulate(state, probabilities, forced, count, seed, rules, margins);
             }
         };
-        var whatIf = new WhatIfService(loader, elo, simulator, new OddsService(loader, elo, simulator, 50, caches, new com.rzs.stats.playoffs.ComputeGate(2, 100), invalidation), caches, new com.rzs.stats.playoffs.ComputeGate(2, 100));
+        var whatIf = new WhatIfService(loader, elo, simulator, new OddsService(loader, elo, simulator, 50, caches, new com.rzs.stats.playoffs.ComputeGate(2, 100), invalidation), caches, new com.rzs.stats.playoffs.ComputeGate(2, 100), picture);
         var response = whatIf.simulate(new WhatIfService.Request(1, "madden", List.of(
                 new WhatIfService.Pick(1, "home"), new WhatIfService.Pick(2, "home"), new WhatIfService.Pick(3, "home")), 100));
         assertThat(calls).containsExactly(Map.of());

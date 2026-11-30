@@ -33,7 +33,7 @@ const latestSpec = (route, conference) => {
   return () => specs.filter(s => s.name.includes(conference)).at(-1)
 }
 
-it.each(['/playoffs?tab=picture', '/playoffs?tab=probability'])('exports the clinch icons, status text and key shown on %s', async route => {
+it.each(['/playoffs?tab=picture&view=table', '/playoffs?tab=probability'])('exports the clinch icons, status text and key shown on %s', async route => {
   const conference = picture.conferences[0].name
   const spec = latestSpec(route, conference)
   await waitFor(() => expect(spec()?.context?.length).toBeDefined())
@@ -51,7 +51,7 @@ it.each(['/playoffs?tab=picture', '/playoffs?tab=probability'])('exports the cli
 
 it('omits the clinch column and key from a conference export with no markers', async () => {
   const other = picture.conferences[1].name
-  const spec = latestSpec('/playoffs?tab=picture', other)
+  const spec = latestSpec('/playoffs?tab=picture&view=table', other)
   await waitFor(() => expect(client.getPlayoffClinch).toHaveBeenCalled())
   await waitFor(() => expect(spec()).toBeDefined())
   await new Promise(r => setTimeout(r, 50))

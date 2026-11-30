@@ -22,7 +22,7 @@ public class WhatIfService {
     public record Row(EloService.Team team, String division, OddsService.Odds odds, OddsService.Odds baseline,
                       List<Double> seedOdds, boolean dependsOnScores) {}
     public record Seed(@JsonUnwrapped PlayoffPictureService.Row row, OddsService.Odds odds, boolean dependsOnScores) {}
-    public record Conference(String name, List<Row> teams, List<Seed> seeds) {}
+    public record Conference(String name, List<Row> teams, List<Seed> seeds, List<Seed> scenarioSeeds) {}
     public record Response(int season, String rules, int picked, int remaining, int simulations, boolean exact,
                            List<Conference> conferences) {}
 
@@ -35,15 +35,17 @@ public class WhatIfService {
     private final SimulationService simulator;
     private final OddsService baseline;
     private final CacheManager caches;
+    private final PlayoffPictureService picture;
     private record Key(int season, String rules, List<Pick> picks, int simulations, long generation) {}
 
-    public WhatIfService(SeasonStateLoader loader, EloQueryService elo, SimulationService simulator, OddsService baseline, CacheManager caches, ComputeGate gate) {
+    public WhatIfService(SeasonStateLoader loader, EloQueryService elo, SimulationService simulator, OddsService baseline, CacheManager caches, ComputeGate gate, PlayoffPictureService picture) {
         this.gate = gate;
         this.loader = loader;
         this.elo = elo;
         this.simulator = simulator;
         this.baseline = baseline;
         this.caches = caches;
+        this.picture = picture;
     }
 
     public Remaining remaining(Integer season) {
@@ -105,9 +107,12 @@ public class WhatIfService {
         }
         var base = new HashMap<String, OddsService.Row>();
         baselineResponse.conferences().forEach(c -> c.teams().forEach(r -> base.put(r.team().abbrName(), r)));
+        var playoffSchedule = state.remainingGames().isEmpty() ? picture.playoffGames(state) : null;
         return gate.execute(() -> {
             boolean exact = forced.size() == state.remainingGames().size();
-            var exactResult = exact ? SimulationService.seed(state.teams(), syntheticGames(state, forced), selected) : null;
+            var scenarioGames = syntheticGames(state, forced);
+            var scenarioResult = SimulationService.seed(state.teams(), scenarioGames, selected);
+            var exactResult = exact ? scenarioResult : null;
             var uncertain = new HashSet<>(exact ? dependsOnScores(exactResult) : Set.<String>of());
             var result = !forced.isEmpty() && (!exact || !uncertain.isEmpty())
                     ? simulator.simulate(state, probabilities, forced, simulations, seed, selected, true) : null;
@@ -139,14 +144,21 @@ public class WhatIfService {
                     seedOdds.put(abbr, count.seedCounts().stream().map(n -> n / denominator).toList());
                 }
             }
-            var exactRows = exact ? exactRows(state, rules, forced, exactResult, uncertain, odds) : Map.<String, List<Seed>>of();
+            var scenarioRows = new TreeMap<String, List<Seed>>();
+            if (state.remainingGames().isEmpty()) {
+                picture.picture(state, rules, scenarioResult, playoffSchedule, nflComparison).conferences().forEach(c -> scenarioRows.put(c.name(),
+                        c.seeds().stream().map(row -> new Seed(row, odds.get(row.team().abbrName()), false)).toList()));
+            } else {
+                scenarioRows.putAll(seedRows(state, rules, scenarioGames, scenarioResult,
+                        exact ? uncertain : dependsOnScores(scenarioResult), odds));
+            }
             var conferences = new TreeMap<String, List<Row>>();
             for (var team : state.teams()) conferences.computeIfAbsent(team.conference(), k -> new ArrayList<>())
                     .add(new Row(state.identities().get(team.abbr()), team.division(), odds.get(team.abbr()), base.get(team.abbr()).odds(), seedOdds.get(team.abbr()), exact && uncertain.contains(team.abbr())));
             return new Response(state.season(), rules, forced.size(), state.remainingGames().size(), state.remainingGames().isEmpty() ? 0 : simulations, exact,
                     conferences.entrySet().stream().map(e -> new Conference(e.getKey(), e.getValue().stream()
                             .sorted(Comparator.comparingDouble((Row r) -> r.odds().playoffs()).reversed().thenComparing(r -> r.team().abbrName()))
-                            .toList(), exactRows.get(e.getKey()))).toList());
+                            .toList(), exact ? scenarioRows.get(e.getKey()) : null, scenarioRows.get(e.getKey()))).toList());
         });
     }
 
@@ -156,6 +168,7 @@ public class WhatIfService {
         var games = new ArrayList<>(state.completedGames());
         for (var g : state.remainingGames()) {
             var outcome = forced.get(g.gameId());
+            if (outcome == null) continue;
             games.add(new PlayoffSeeding.Game(g.week(), g.home(), g.away(),
                     outcome == SimulationService.Outcome.TIE ? 20 : outcome == SimulationService.Outcome.HOME ? 24 : 17,
                     outcome == SimulationService.Outcome.TIE ? 20 : outcome == SimulationService.Outcome.AWAY ? 24 : 17));
@@ -181,12 +194,12 @@ public class WhatIfService {
         return Set.copyOf(uncertain);
     }
 
-    private Map<String, List<Seed>> exactRows(SeasonStateLoader.State state, String rules,
-                                             Map<Integer, SimulationService.Outcome> forced, PlayoffSeeding.Result result,
-                                             Set<String> uncertain, Map<String, OddsService.Odds> odds) {
+    private Map<String, List<Seed>> seedRows(SeasonStateLoader.State state, String rules,
+                                              List<PlayoffSeeding.Game> games, PlayoffSeeding.Result result,
+                                              Set<String> uncertain, Map<String, OddsService.Odds> odds) {
         var otherSeeds = new HashMap<String, Integer>();
         if (nflComparison) {
-            var other = SimulationService.seed(state.teams(), syntheticGames(state, forced),
+            var other = SimulationService.seed(state.teams(), games,
                     rules.equals("madden") ? SimulationService.Rules.NFL : SimulationService.Rules.MADDEN);
             other.conferences().values().stream().flatMap(Collection::stream)
                     .filter(r -> r.position() <= 7 && r.teams().size() == 1)
@@ -204,7 +217,7 @@ public class WhatIfService {
                 var record = result.records().get(abbr);
                 var row = new PlayoffPictureService.Row(rank.position(), null, state.identities().get(abbr), divisions.get(abbr),
                         result.divisionRanks().get(abbr).position() == 1, record.wins(), record.losses(), record.ties(),
-                        otherSeeds.get(abbr), reasons.getOrDefault(abbr, List.of()), null);
+                        otherSeeds.get(abbr), reasons.getOrDefault(abbr, List.of()), PlayoffPictureService.Source.ENGINE, null);
                 rows.add(new Seed(row, odds.get(abbr), uncertain.contains(abbr)));
             }
             conferences.put(name, List.copyOf(rows));

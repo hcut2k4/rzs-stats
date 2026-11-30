@@ -1,3 +1,4 @@
+import Bracket, { SeedSource, InferredSeedLegend, INFERRED_LEGEND } from '../components/playoffs/Bracket'
 import { Fragment, useEffect } from 'react'
 import { SortTh, useSorter } from '../components/SortTh'
 import { probShade } from '../utils/playoffOdds'
@@ -50,12 +51,14 @@ function Conference({ conference, data, clinch }) {
     qualifier: pictureLabel(data),
     description: 'Playoff seeds and every team in the hunt, using completed regular-season games only and end-of-season tiebreakers.',
     rows,
-    context: [{ kind: 'summary', text: pictureLabel(data) }],
+    context: [{ kind: 'summary', text: pictureLabel(data) }, ...(rows.some(r => r.seedSource === 'inferred') ? [{ kind: 'footnote', text: INFERRED_LEGEND }] : [])],
+    notes: rows.some(r => r.seedSource === 'inferred') ? [INFERRED_LEGEND] : [],
     guide: headers.map(([, label, desc]) => ({ label, desc })),
     cols: [
-      { label: 'Seed', desc: 'Playoff seed, 1–7; empty for teams outside the field.', text: r => String(r.seed ?? ''), value: r => r.seed ?? null, z: '0', tone: () => 'muted' },
+      { label: 'Seed', desc: 'Playoff seed, 1–7; empty for teams outside the field.', text: r => String(r.seed ?? ''), image: { text: r => `${r.seed ?? '—'}${r.seedSource === 'inferred' ? '*' : ''}` }, value: r => r.seed ?? null, z: '0', tone: () => 'muted' },
       { label: 'Rank', desc: 'Conference position, including teams outside the playoff field.', text: r => String(r.seed ?? r.rank), value: r => r.seed ?? r.rank, z: '0', imageHidden: true },
       { label: 'Team', desc: 'Team name.', text: r => r.team.displayName, logo: r => r.team.abbrName, weight: () => 'bold' },
+      { label: 'Seed source', desc: 'Engine, confirmed by actual playoff matchups, or inferred when matchups leave ambiguity.', text: r => r.seed == null ? '' : r.seedSource ?? 'engine' },
       { label: 'Record', desc: 'Completed regular-season wins, losses and ties.', text: recordText },
       { label: 'Position', desc: 'Division leader, wild card or in the hunt.', text: status, tone: () => 'muted' },
       { label: 'Tiebreak', desc: 'Reasons a tiebreak determined this position.', text: r => r.reasons.join(' '), image: { text: () => '' }, badges: tiebreakBadges },
@@ -76,7 +79,7 @@ function Conference({ conference, data, clinch }) {
       <tbody>{rows.map((row, i) => <Fragment key={row.team.teamId}>
         {showHunt && row.seed == null && (i === 0 || rows[i - 1].seed != null) && <tr><th colSpan={headers.length} className="text-left px-2 py-1 border-y border-rule bg-surface text-xs uppercase tracking-wide">In the hunt</th></tr>}
         <tr className={`border-t border-line ${i % 2 ? 'bg-surface' : 'bg-bg'}`}>
-          <td className="px-2 py-1.5 num text-muted">{row.seed ?? '—'}</td>
+          <td className="px-2 py-1.5 num text-muted">{row.seed ?? '—'}<SeedSource row={row} /></td>
           <td className="px-2 py-1.5"><span className="inline-flex items-center gap-1.5"><TeamLogo abbr={row.team.abbrName} size={20} /><Link to={`/teams/${row.team.abbrName}?season=${seasonNumber(data.season)}`} className="font-semibold hover:text-accent hover:underline">{row.team.displayName}</Link><ClinchBadge markers={row.markers} compact /></span></td>
           <td className="px-2 num text-right">{recordText(row)}</td>
           <td className="px-2 text-xs text-muted">{status(row)}</td>
@@ -93,6 +96,7 @@ export default function PlayoffsPage() {
   const requestedTab = params.get('tab') === 'odds' ? 'probability' : params.get('tab')
   const tab = TABS.some(t => t.value === requestedTab) ? requestedTab : 'picture'
   const rules = 'madden'
+  const view = params.get('view') === 'table' ? 'table' : 'bracket'
   const seasons = useLoad('seasons', getSeasons)
   const requestedSeason = params.get('season')
   const season = requestedSeason != null && seasons.data?.includes(Number(requestedSeason))
@@ -134,8 +138,11 @@ export default function PlayoffsPage() {
       {(seasons.error || picture.error) && <p className="text-bad">Could not load playoff picture. Try again in a moment.</p>}
       {(seasons.loading || picture.loading) && <p className="text-muted">Loading…</p>}
       {((seasons.data?.length === 0) || (data && (data.throughWeek == null || !hasRows))) && <p className="text-muted">No playoff picture yet. Completed regular-season games will appear here.</p>}
-      {data?.throughWeek != null && hasRows && data.conferences.some(c => [...c.seeds, ...c.hunt].some(r => clinchIcons(teamMarker(clinch, r.team.teamId)).length)) && <div className="mb-3"><ClinchKey /></div>}
-      {data?.throughWeek != null && hasRows && <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">{data.conferences.map(conference => <Conference key={conference.name} conference={conference} data={data} clinch={clinch} />)}</div>}
+      {data?.throughWeek != null && hasRows && <div className="inline-flex border border-line rounded overflow-hidden mb-3" role="group" aria-label="Picture view">{[['bracket', 'Bracket'], ['table', 'Table']].map(([key, label]) => <button key={key} aria-pressed={view === key} className={`px-3 py-1 text-sm ${view === key ? 'bg-ink text-bg' : ''}`} onClick={() => updateParam('view', key)}>{label}</button>)}</div>}
+      {data?.throughWeek != null && hasRows && (view === 'table' || data.nextWeek != null) && data.conferences.some(c => (view === 'table' ? [...c.seeds, ...c.hunt] : c.seeds).some(r => clinchIcons(teamMarker(clinch, r.team.teamId)).length)) && <div className="mb-3"><ClinchKey /></div>}
+      {data?.throughWeek != null && hasRows && view === 'bracket' && <Bracket data={data} clinch={clinch} />}
+      {data?.throughWeek != null && hasRows && view === 'table' && <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">{data.conferences.map(conference => <Conference key={conference.name} conference={conference} data={data} clinch={clinch} />)}</div>}
+      {data?.throughWeek != null && hasRows && view === 'table' && data.conferences.some(c => c.seeds.some(r => r.seedSource === 'inferred')) && <div className="mt-3"><InferredSeedLegend /></div>}
       </>}
     </div>
   )
