@@ -125,7 +125,7 @@ function drawCard(ctx, { slot, match, index, x, y, width, height, size, mirrored
   }
   if (slot.reasons?.length) tipIcon(ctx, mirrored ? cursor - 14 : cursor, line + 7)
   line += 16
-  for (const items of [slot.dependsOnScores ? ['Depends on scores'] : [], marks].filter(row => row.length)) {
+  for (const items of [marks, slot.dependsOnScores ? ['Depends on scores'] : []].filter(row => row.length)) {
     let left = textEdge
     for (const item of items) left += dir * (chip(ctx, item, left, line + 2, align) + 4)
     line += 18

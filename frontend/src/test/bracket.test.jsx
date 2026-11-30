@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest'
 import Bracket, { bracketExportSpec, INFERRED_LEGEND, INFERRED_TIP } from '../components/playoffs/Bracket'
 import { buildBrackets, seedChanges } from '../components/playoffs/bracketUtils'
 import { aiText, buildWorkbook, csvText } from '../utils/exportTable'
-import { expectExportParity, semanticExportScope } from './exportParity'
+import { expectExportParity, recordingCanvas, semanticExportScope } from './exportParity'
 import picture from './fixtures/playoffs/picture.json'
 import simulate from './fixtures/playoffs/simulate.json'
 
@@ -246,4 +246,17 @@ it('lays What-If change badges in the card flow so they never cover the team', (
   conference.scenarioSeeds = [{ ...second, seed: 1 }, { ...first, seed: 2 }, ...conference.scenarioSeeds.slice(2)]
   render(<MemoryRouter><Bracket data={data} baseline={baseline} scenario /></MemoryRouter>)
   for (const badge of [screen.getByText('−BYE'), screen.getByText('+BYE')]) expect(badge.closest('.absolute')).toBeNull()
+})
+it('draws What-If change badges above Depends on scores in the PNG, as on screen', async () => {
+  const data = structuredClone(simulate)
+  const conference = data.conferences[0]
+  const [first, second] = conference.scenarioSeeds
+  conference.scenarioSeeds = [{ ...second, seed: 1, dependsOnScores: true }, { ...first, seed: 2 }, ...conference.scenarioSeeds.slice(2)]
+  const changes = seedChanges(picture.conferences[0].seeds, conference.scenarioSeeds)
+  const spec = bracketExportSpec(buildBrackets(data.conferences, [], true), data, null, changes, true)
+  const ctx = recordingCanvas()
+  const panel = await spec.image.draw(ctx, spec.image.width)
+  panel.draw(ctx)
+  const y = text => ctx.log.find(call => call.type === 'text' && call.text === text).y
+  expect(y('+BYE')).toBeLessThan(y('Depends on scores'))
 })
