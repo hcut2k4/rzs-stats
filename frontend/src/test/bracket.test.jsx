@@ -6,6 +6,7 @@ import { buildBrackets, seedChanges } from '../components/playoffs/bracketUtils'
 import { aiText, buildWorkbook, csvText } from '../utils/exportTable'
 import { expectExportParity, semanticExportScope } from './exportParity'
 import picture from './fixtures/playoffs/picture.json'
+import simulate from './fixtures/playoffs/simulate.json'
 
 it('renders all seven seeds with team links and seed asterisks and one inferred legend', () => {
   const data = structuredClone(picture)
@@ -33,11 +34,12 @@ it('uses a CSS circled i beside the team link for tiebreak explanations', () => 
   const tip = screen.getByRole('button', { name: `Tiebreak for ${row.team.abbrName}` })
   expect(within(tip).getByText('i')).toHaveClass('inline-flex', 'h-4', 'w-4', 'items-center', 'justify-center', 'rounded-full', 'border', 'border-rule', 'text-[10px]', 'font-semibold', 'leading-none', 'cursor-help')
   expect(tip.closest('a')).toBeNull()
-  expect(tip.parentElement).toContainElement(screen.getByRole('link', { name: row.team.abbrName }))
+  expect(tip.closest('[data-slot]')).toContainElement(screen.getByRole('link', { name: row.team.abbrName }))
+  expect(tip.closest('a')).toBeNull()
   expect(screen.queryByText('ⓘ')).not.toBeInTheDocument()
 })
 
-it('keeps clinch icons beside the abbreviation before the record during the regular season', () => {
+it('puts clinch icons on the record line under the abbreviation during the regular season', () => {
   const data = structuredClone(picture)
   data.nextWeek = 17
   const row = data.conferences[0].seeds[6]
@@ -45,14 +47,11 @@ it('keeps clinch icons beside the abbreviation before the record during the regu
   render(<MemoryRouter><Bracket data={data} clinch={clinch} /></MemoryRouter>)
   const link = screen.getByRole('link', { name: row.team.abbrName })
   const icon = screen.getByRole('button', { name: 'Clinched playoffs' })
-  expect(link.parentElement).toHaveClass('inline-flex', 'items-center', 'gap-1.5', 'shrink-0')
-  expect(link.parentElement).toContainElement(icon)
-  const line = link.parentElement.parentElement
-  expect(line).not.toHaveClass('flex-wrap')
-  expect(line).toContainElement(icon)
-  expect(line.textContent).toContain(`${row.team.abbrName}Clinched playoffs`)
-  expect(line.lastElementChild.textContent).toBe(`${row.wins}-${row.losses}${row.ties ? `-${row.ties}` : ''}`)
-  expect(line.nextElementSibling).not.toContainElement(icon)
+  const meta = link.nextElementSibling
+  expect(link).not.toContainElement(icon)
+  expect(meta).toContainElement(icon)
+  expect(meta.firstElementChild.textContent).toBe(`${row.wins}-${row.losses}${row.ties ? `-${row.ties}` : ''}`)
+  expect(meta.textContent).toContain('Clinched playoffs')
 })
 
 it.each([null, undefined])('omits clinch icons and export marks after the regular season (nextWeek %s)', nextWeek => {
@@ -218,4 +217,33 @@ it('exports completed scores and emphasizes the winner while muting the loser', 
   expect(spec.cols.find(c => c.label === 'Higher seed').tone(row)).toBe('muted')
   expect(spec.cols.find(c => c.label === 'Lower seed').weight(row)).toBe('bold')
   expect(csvText(spec)).toContain(`${home.abbrName} 17–24 ${away.abbrName}`)
+})
+
+it('exports the Super Bowl champion that the bracket shows', () => {
+  const data = structuredClone(picture)
+  const afc = data.conferences.find(c => c.name === 'AFC').seeds[0].team
+  const nfc = data.conferences.find(c => c.name === 'NFC').seeds[0].team
+  data.nextWeek = null
+  data.playoffGames = [{ round: 'SUPER_BOWL', conference: null, home: afc, away: nfc, homeScore: 31, awayScore: 28, final: true }]
+  render(<MemoryRouter><Bracket data={data} clinch={null} /></MemoryRouter>)
+  expect(screen.getByText('Champion')).toBeInTheDocument()
+  const spec = bracketExportSpec(buildBrackets(data.conferences, data.playoffGames), data, null, {}, false)
+  const col = spec.cols.find(c => c.label === 'Champion')
+  expect(spec.rows.map(r => col.text(r)).filter(Boolean)).toEqual([`${afc.abbrName}: Champion`])
+})
+
+it('keeps the Super Bowl reachable by heading and explains undetermined conference-final slots', () => {
+  render(<MemoryRouter><Bracket data={picture} clinch={null} /></MemoryRouter>)
+  expect(screen.getByRole('heading', { name: 'Super Bowl' })).toBeInTheDocument()
+  expect(screen.getAllByRole('button', { name: /Filled by a Divisional winner/ })).toHaveLength(4)
+})
+
+it('lays What-If change badges in the card flow so they never cover the team', () => {
+  const data = structuredClone(simulate)
+  const baseline = structuredClone(picture)
+  const conference = data.conferences[0]
+  const [first, second] = conference.scenarioSeeds
+  conference.scenarioSeeds = [{ ...second, seed: 1 }, { ...first, seed: 2 }, ...conference.scenarioSeeds.slice(2)]
+  render(<MemoryRouter><Bracket data={data} baseline={baseline} scenario /></MemoryRouter>)
+  for (const badge of [screen.getByText('−BYE'), screen.getByText('+BYE')]) expect(badge.closest('.absolute')).toBeNull()
 })

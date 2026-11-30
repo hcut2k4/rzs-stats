@@ -67,7 +67,8 @@ export function buildBrackets(conferences, playoffGames = [], scenario = false) 
   const slot = team => teamSlot(seeds.find(r => id(r) === team.teamId) ?? { team })
   const champion = name => {
     const model = models.find(m => m.conference === name)
-    return model ? winnerSlot(model.rounds[2][0]) : placeholder(`${name} champion`)
+    const result = model && winnerSlot(model.rounds[2][0])
+    return result && result.label !== 'TBD' ? result : { ...result, ...placeholder(`${name} champion`) }
   }
   const superBowl = final ? matchup('SUPER_BOWL', slot(final.home), slot(final.away), final) : matchup('SUPER_BOWL', champion('AFC'), champion('NFC'))
   return models.map(m => ({ ...m, superBowl }))
