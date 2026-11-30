@@ -91,6 +91,8 @@ it('shows all teams by absolute playoff change in a sticky two-column workspace 
 it('shows exact seeds in the bracket and jumps to results from the mobile bar', async () => {
   client.simulatePlayoffs.mockResolvedValue(structuredClone(exact))
   render(<MemoryRouter><WhatIfTab season={2} rules="madden" /></MemoryRouter>)
+  expect(await screen.findByRole('table', { name: 'Scenario probabilities' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Bracket', exact: true }))
   await screen.findByRole('region', { name: 'AFC bracket' })
   expect(screen.queryByRole('button', { name: 'Final seeds' })).not.toBeInTheDocument()
   const results = screen.getByLabelText('Scenario results')
@@ -109,6 +111,7 @@ it('keeps the displayed bracket and caption while the next pick is being simulat
   let finish
   client.simulatePlayoffs.mockResolvedValueOnce(initial).mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
   render(<MemoryRouter><WhatIfTab season={2} rules="madden" /></MemoryRouter>)
+  await userEvent.click(await screen.findByRole('button', { name: 'Bracket', exact: true }))
   const bracket = await screen.findByRole('region', { name: 'AFC bracket' })
   expect(screen.getByText(`0 of ${initial.remaining} games picked · unpicked games are not counted in this bracket`)).toBeInTheDocument()
   const oldOne = initial.conferences[0].scenarioSeeds[0]

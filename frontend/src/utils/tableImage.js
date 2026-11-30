@@ -76,7 +76,7 @@ export function imageFrame(spec, width, contentHeight, canvas = document.createE
   } }
 }
 
-function drawMark(ctx, mark, x, y) {
+export function drawMark(ctx, mark, x, y) {
   ctx.save()
   ctx.translate(x, y)
   ctx.scale(14 / 16, 14 / 16)

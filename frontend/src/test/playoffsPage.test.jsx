@@ -1,3 +1,4 @@
+import { INFERRED_LEGEND } from '../components/playoffs/Bracket'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
@@ -60,8 +61,8 @@ describe('Playoff picture', () => {
     data.conferences[0].seeds[4].reasons = ['Philadelphia and Detroit won the tiebreak.', 'Washington missed the field.']
     client.getPlayoffPicture.mockResolvedValue(data)
     show()
-    const icon = await screen.findByLabelText(`Tiebreak for ${data.conferences[0].seeds[4].team.displayName}`)
-    expect(icon).toHaveAccessibleDescription( 'Philadelphia and Detroit won the tiebreak. Washington missed the field.')
+    const icons = await screen.findAllByLabelText(`Tiebreak for ${data.conferences[0].seeds[4].team.displayName}`)
+    for (const icon of icons) expect(icon).toHaveAccessibleDescription('Philadelphia and Detroit won the tiebreak. Washington missed the field.')
     expect(screen.queryByText('Tiebreak details')).not.toBeInTheDocument()
   })
 
@@ -169,45 +170,38 @@ describe('Playoff picture', () => {
   })
 })
 
-it.each([17, null])('shows the bracket clinch key only while regular-season games remain (nextWeek %s)', async nextWeek => {
+it.each([17, null])('shows one clinch key for the table and bracket icons only while regular-season games remain (nextWeek %s)', async nextWeek => {
   const data = response({ nextWeek })
   const row = data.conferences[0].seeds[0]
   client.getPlayoffPicture.mockResolvedValue(data)
   client.getPlayoffClinch.mockResolvedValue({ teams: [{ team: row.team, playoffs: 'clinched' }] })
   render(<MemoryRouter initialEntries={['/playoffs']}><PlayoffsPage /></MemoryRouter>)
-  await screen.findByRole('region', { name: 'AFC bracket' })
-  if (nextWeek != null) {
-    expect(await screen.findByLabelText('Clinch key')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Clinched playoffs' })).toBeInTheDocument()
-  } else {
-    expect(screen.queryByLabelText('Clinch key')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Clinched playoffs' })).not.toBeInTheDocument()
-  }
-  await userEvent.click(screen.getByRole('button', { name: 'Table', exact: true }))
-  expect(await screen.findByLabelText('Clinch key')).toBeInTheDocument()
+  const bracket = await screen.findByRole('region', { name: 'AFC bracket' })
+  expect(await screen.findAllByLabelText('Clinch key')).toHaveLength(1)
   expect(within(screen.getByRole('table', { name: 'AFC playoff picture' })).getByRole('button', { name: 'Clinched playoffs' })).toBeInTheDocument()
+  if (nextWeek != null) expect(within(bracket).getByRole('button', { name: 'Clinched playoffs' })).toBeInTheDocument()
+  else expect(within(bracket).queryByRole('button', { name: 'Clinched playoffs' })).not.toBeInTheDocument()
 })
 
-it('defaults to the bracket and preserves identical seeds and inferred marks in the URL table view', async () => {
+it('shows the picture table above the bracket with identical seeds and inferred marks and no view switch', async () => {
   const data = response()
   data.conferences.forEach(c => { c.seeds[0].seedSource = 'inferred' })
   client.getPlayoffPicture.mockResolvedValue(data)
-  render(<MemoryRouter initialEntries={['/playoffs']}><PlayoffsPage /><Where /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={['/playoffs']}><PlayoffsPage /></MemoryRouter>)
   await screen.findByRole('region', { name: 'AFC bracket' })
+  expect(screen.queryByRole('group', { name: 'Picture view' })).not.toBeInTheDocument()
+  const firstTable = screen.getByRole('table', { name: 'AFC playoff picture' })
+  expect(firstTable.compareDocumentPosition(screen.getByRole('region', { name: 'AFC bracket' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   for (const c of data.conferences) {
     const bracket = screen.getByRole('region', { name: `${c.name} bracket` })
-    for (const row of c.seeds) expect(within(bracket).getByRole('link', { name: row.team.abbrName })).toHaveAttribute('href', `/teams/${row.team.abbrName}?season=105`)
-    expect(within(bracket).getByText('1*')).toBeInTheDocument()
-    expect(within(bracket).queryByText('inferred')).not.toBeInTheDocument()
-  }
-  await userEvent.click(screen.getByRole('button', { name: 'Table', exact: true }))
-  expect(screen.getByTestId('where')).toHaveTextContent('view=table')
-  for (const c of data.conferences) {
     const table = screen.getByRole('table', { name: `${c.name} playoff picture` })
-    for (const row of c.seeds) expect(within(table).getByRole('link', { name: row.team.displayName }).closest('tr').children[0]).toHaveTextContent(String(row.seed))
-    const seedCell = within(table).getByRole('link', { name: c.seeds[0].team.displayName }).closest('tr').children[0]
-    expect(seedCell).toHaveTextContent('1*')
-    expect(within(table).queryByText('inferred')).not.toBeInTheDocument()
+    for (const row of c.seeds) {
+      expect(within(bracket).getByRole('link', { name: row.team.abbrName })).toHaveAttribute('href', `/teams/${row.team.abbrName}?season=105`)
+      expect(within(table).getByRole('link', { name: row.team.displayName }).closest('tr').children[0]).toHaveTextContent(String(row.seed))
+    }
+    expect(within(bracket).getByText('1*')).toBeInTheDocument()
+    expect(within(table).getByRole('link', { name: c.seeds[0].team.displayName }).closest('tr').children[0]).toHaveTextContent('1*')
   }
+  expect(screen.getAllByText(INFERRED_LEGEND)).toHaveLength(1)
   expect(client.getPlayoffPicture).toHaveBeenCalledTimes(1)
 })

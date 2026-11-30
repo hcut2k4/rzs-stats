@@ -94,6 +94,7 @@ it('shows exact seeds, tiebreak reasons and score dependence in the bracket', as
   data.conferences[0].scenarioSeeds = [row, ...data.conferences[0].seeds.slice(1)]
   client.simulatePlayoffs.mockResolvedValue(data)
   show('&picks=252h,258h,271h')
+  await userEvent.click(await screen.findByRole('button', { name: 'Bracket', exact: true }))
   const bracket = await screen.findByRole('region', { name: 'AFC bracket' })
   expect(bracket).toHaveTextContent('Depends on scores')
   expect(within(bracket).getByLabelText(`Tiebreak for ${row.team.abbrName}`)).toHaveAccessibleDescription('Point differential decides the order.')

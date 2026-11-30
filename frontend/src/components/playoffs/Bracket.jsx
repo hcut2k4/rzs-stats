@@ -7,6 +7,7 @@ import { seasonNumber, seasonLabel } from '../../utils/seasons'
 import { recordText } from '../../utils/teamProfile'
 import { TeamLogo } from '../TeamLogo'
 import { leagueLogoUrl } from '../../utils/teamLogo'
+import { bracketPanel } from './bracketImage'
 import InfoTip from '../InfoTip'
 import ExportMenu from '../ExportMenu'
 
@@ -20,6 +21,12 @@ export function InferredSeedLegend() {
 }
 
 export function bracketExportSpec(models, data, clinch, changes, scenario, api, fieldChanges = '') {
+  const marks = slot => scenario || data.nextWeek == null || !slot.team ? [] : clinchIcons(teamMarker(clinch, slot.team.teamId))
+  const spec = exportSpec(models, data, clinch, changes, scenario, api, fieldChanges)
+  return { ...spec, image: { width: 1240, draw: (ctx, width) => bracketPanel(ctx, width, models, { scenario, changes, marks }) } }
+}
+
+function exportSpec(models, data, clinch, changes, scenario, api, fieldChanges) {
   const rows = models.flatMap(m => [...m.rounds.flat(), ...(m.conference === 'AFC' ? [m.superBowl] : [])].map(match => ({ ...match, conference: match.round === 'SUPER_BOWL' ? '' : m.conference })))
   const slotText = s => s.type === 'team' ? `(${s.seed ?? '?'}${s.seedSource === 'inferred' ? '*' : ''}) ${s.team.abbrName} ${s.wins == null ? '' : recordText(s)}` : s.label
   const slots = r => [r.home, r.away]
@@ -123,7 +130,7 @@ function TeamCard({ slot, index, match, size, mirrored, season, clinch, changes,
     <span className={`absolute top-1 ${mirrored ? 'right-1.5' : 'left-1.5'} text-[11px] leading-none font-semibold text-muted num`}>{slot.seed ?? '—'}<SeedSource row={slot} /></span>
     <span className={`shrink-0 dark:drop-shadow-[0_0_1.5px_rgba(255,255,255,0.7)] ${lost ? 'opacity-35 grayscale' : ''}`}><TeamLogo abbr={slot.team.abbrName} size={logo} /></span>
     <div className="min-w-0 flex-1">
-      {eyebrow && <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-accent leading-none mb-1">{eyebrow}</div>}
+      {eyebrow && <div data-export-display={eyebrow.toUpperCase()} className="text-[10px] font-semibold uppercase tracking-[0.14em] text-accent leading-none mb-1">{eyebrow}</div>}
       <Link className={`block font-display font-bold uppercase leading-none tracking-wide hover:text-accent ${text}`} to={`/teams/${slot.team.abbrName}?season=${seasonNumber(season)}`}>{slot.team.abbrName}</Link>
       <div className={`flex items-center gap-1 mt-1 min-h-4 ${mirrored ? 'justify-end' : ''}`}>
         {slot.wins != null && <span className="text-[11px] text-muted num leading-none whitespace-nowrap">{recordText(slot)}</span>}
@@ -173,12 +180,12 @@ function SuperBowl({ match, size, stretch, ...props }) {
   const label = `Super Bowl: ${describe(match.home)} vs ${describe(match.away)}`
   return <ul className={stretch ? 'flex-1 flex' : ''}><li aria-label={label} className={`w-full rounded-md border border-line bg-surface px-3 py-4 flex flex-col ${stretch ? 'justify-between' : 'gap-4'}`}>
     <TeamCard slot={match.home} index={0} match={match} size={size} {...props} />
-    <div className="flex flex-col items-center gap-1.5 py-2"><Trophy /><h3 className="font-display font-bold uppercase tracking-[0.2em] text-lg leading-none">Super Bowl</h3></div>
+    <div className="flex flex-col items-center gap-1.5 py-2"><Trophy /><h3 data-export-display="SUPER BOWL" className="font-display font-bold uppercase tracking-[0.2em] text-lg leading-none">Super Bowl</h3></div>
     <TeamCard slot={match.away} index={1} match={match} size={size} {...props} />
   </li></ul>
 }
 
-export default function Bracket({ data, clinch, baseline, scenario = false, api }) {
+export default function Bracket({ data, clinch, baseline, scenario = false, api, legend = true }) {
   const container = useRef(null)
   const [width, setWidth] = useState(1200)
   const [active, setActive] = useState('AFC')
@@ -219,7 +226,7 @@ export default function Bracket({ data, clinch, baseline, scenario = false, api 
     {wide
       ? <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,1.25fr)_minmax(0,3fr)] gap-x-6">{visible[0] && conference(visible[0], false)}{superBowl}{visible[1] && conference(visible[1], true)}</div>
       : <div className="space-y-8">{visible.map(m => <div key={m.conference} className={narrow ? '' : 'max-w-[700px] mx-auto'}>{conference(m, false)}</div>)}{superBowl}</div>}
-    {models.some(m => m.rounds.flat().some(match => [match.home, match.away].some(s => s.seedSource === 'inferred'))) && <InferredSeedLegend />}
+    {legend && models.some(m => m.rounds.flat().some(match => [match.home, match.away].some(s => s.seedSource === 'inferred'))) && <InferredSeedLegend />}
     {scenario && fieldChanges && <p className="text-xs text-muted">In / Out: {fieldChanges}</p>}
   </div>
 }

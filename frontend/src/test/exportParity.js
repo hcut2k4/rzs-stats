@@ -88,8 +88,10 @@ export function semanticExportScope(source, adapt = text => [text], headers = {}
   const parts = node => {
     if (node.nodeType !== 3 && node.children.length) return [...node.childNodes].flatMap(parts)
     const display = normalize(node.textContent)
-    const color = (node.nodeType === 3 ? node.parentElement : node).closest('td')?.style.backgroundColor
-    return adapt(display).filter(Boolean).map(text => ({ text, display, color }))
+    const element = node.nodeType === 3 ? node.parentElement : node
+    const color = element.closest('td')?.style.backgroundColor
+    const alias = element.closest('[data-export-display]')?.dataset.exportDisplay
+    return adapt(display).filter(Boolean).map(text => ({ text, display: alias ?? display, color }))
   }
   const row = node => {
     const tr = document.createElement('tr')

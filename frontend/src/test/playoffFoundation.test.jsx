@@ -112,6 +112,7 @@ it.each([
 it('keeps exact What-If seeds free of comparison copy', async () => {
   client.simulatePlayoffs.mockResolvedValue(exact)
   const { container } = render(<MemoryRouter initialEntries={['/playoffs?tab=whatif']}><PlayoffsPage /></MemoryRouter>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Bracket', exact: true }))
   await screen.findByRole('region', { name: 'AFC bracket' })
   expect(screen.queryByRole('button', { name: 'Final seeds' })).not.toBeInTheDocument()
   assertLanguage(container)
