@@ -18,7 +18,7 @@ import calibration from './fixtures/playoffs/calibration.json'
 
 vi.mock('../api/client')
 vi.mock('recharts', async original => ({ ...await original(), ResponsiveContainer: ({ children }) => cloneElement(children, { width: 800, height: 288 }) }))
-const show = tab => render(<MemoryRouter initialEntries={[`/playoffs?tab=${tab}`]}><PlayoffsPage /></MemoryRouter>)
+const show = tab => render(<MemoryRouter initialEntries={[`/playoffs?view=table&tab=${tab}`]}><PlayoffsPage /></MemoryRouter>)
 const bodyRows = table => within(table).getAllByRole('row').filter(r => within(r).queryAllByRole('cell').length)
 const displayedTeams = table => bodyRows(table).map(r => within(r).getByRole('link').textContent)
 const tableRegion = table => within(table.closest('section'))

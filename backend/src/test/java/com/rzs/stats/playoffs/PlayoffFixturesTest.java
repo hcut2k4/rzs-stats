@@ -132,6 +132,39 @@ class PlayoffFixturesTest {
     }
 
     @Test
+    void partialPostseasonPictureAndZeroPickSeedsShareTheFrontendContract() throws Exception {
+        populate(0);
+        var before = read("/api/playoffs/picture?season=2").at("/conferences/0");
+        var field = new ArrayList<String>();
+        before.get("seeds").forEach(row -> field.add(row.at("/team/abbrName").asText()));
+        field.set(6, before.at("/hunt/0/team/abbrName").asText());
+        var members = new HashMap<String, TeamEntity>();
+        teams.findAll().forEach(team -> members.put(team.getAbbrName(), team));
+        int[][] pairings = {{18, 1, 6}, {18, 2, 5}, {19, 0, 3}, {19, 1, 2}};
+        int id = 1000;
+        for (var pairing : pairings) {
+            var game = new GameEntity();
+            game.setGameId(++id); game.setSeasonIndex(2); game.setStageIndex(1); game.setWeekIndex(pairing[0]);
+            game.setHomeTeam(members.get(field.get(pairing[1]))); game.setAwayTeam(members.get(field.get(pairing[2])));
+            game.setStatus(0); games.save(game);
+        }
+        games.flush(); clear();
+        var scenario = simulate("{\"season\":2,\"simulations\":1,\"picks\":[]}");
+        var picture = read("/api/playoffs/picture?season=2");
+        var seeds = picture.at("/conferences/0/seeds");
+        assertThat(seeds.findValuesAsText("abbrName")).contains(field.get(6));
+        assertThat(scenario.at("/conferences/0/scenarioSeeds").findValuesAsText("abbrName"))
+                .isEqualTo(seeds.findValuesAsText("abbrName"));
+        var contract = json.createObjectNode();
+        contract.put("conference", picture.at("/conferences/0/name").asText());
+        contract.set("pictureSeeds", seeds);
+        contract.set("playoffGames", picture.get("playoffGames"));
+        contract.set("scenarioSeeds", scenario.at("/conferences/0/scenarioSeeds"));
+        contract.set("exactSeeds", scenario.at("/conferences/0/seeds"));
+        fixture("partial-postseason", contract);
+    }
+
+    @Test
     void postseasonResultsDoNotMoveFrozenChampionshipProjection() throws Exception {
         populate(0);
         var before = championshipService.championship(2, "madden");

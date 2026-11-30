@@ -1,4 +1,4 @@
-import { render, screen, within, waitFor } from '@testing-library/react'
+import { act, render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, expect, it, vi } from 'vitest'
@@ -11,12 +11,14 @@ import * as exports from '../utils/exportTable'
 import leverage from './fixtures/playoffs/leverage.json'
 import remaining from './fixtures/playoffs/remaining.json'
 import scenario from './fixtures/playoffs/simulate.json'
+import picture from './fixtures/playoffs/picture.json'
 import exact from './fixtures/playoffs/simulate-exact.json'
 
 vi.mock('../api/client')
 beforeEach(() => {
   vi.resetAllMocks()
   clearLoadCache()
+  client.getPlayoffPicture.mockResolvedValue(structuredClone(picture))
   client.getPlayoffLeverage.mockResolvedValue(structuredClone(leverage))
   client.getPlayoffRemaining.mockResolvedValue(structuredClone(remaining))
   client.simulatePlayoffs.mockResolvedValue(structuredClone(scenario))
@@ -63,6 +65,7 @@ it('shows all teams by absolute playoff change in a sticky two-column workspace 
   client.simulatePlayoffs.mockResolvedValue(data)
   const csv = vi.spyOn(exports, 'exportCsv').mockReturnValue('saved')
   render(<MemoryRouter><WhatIfTab season={2} rules="madden" /></MemoryRouter>)
+  await userEvent.click(await screen.findByRole('button', { name: 'Teams', exact: true }))
   const table = await screen.findByRole('table', { name: 'Scenario probabilities' })
   const teams = data.conferences.flatMap(c => c.teams.map(r => ({ ...r, conference: c.name })))
   expect(bodyRows(table)).toHaveLength(32)
@@ -85,31 +88,41 @@ it('shows all teams by absolute playoff change in a sticky two-column workspace 
   csv.mockRestore()
 })
 
-it('toggles exact seeds, sorts seed tables and jumps to results from the mobile bar', async () => {
+it('shows exact seeds in the bracket and jumps to results from the mobile bar', async () => {
   client.simulatePlayoffs.mockResolvedValue(structuredClone(exact))
-  const csv = vi.spyOn(exports, 'exportCsv').mockReturnValue('saved')
   render(<MemoryRouter><WhatIfTab season={2} rules="madden" /></MemoryRouter>)
-  await screen.findByRole('table', { name: 'Scenario probabilities' })
-  expect(screen.queryByRole('table', { name: 'AFC final seeds' })).not.toBeInTheDocument()
+  await screen.findByRole('region', { name: 'AFC bracket' })
+  expect(screen.queryByRole('button', { name: 'Final seeds' })).not.toBeInTheDocument()
   const results = screen.getByLabelText('Scenario results')
   results.scrollIntoView = vi.fn()
   await userEvent.click(screen.getByRole('button', { name: /^Results ↓/ }))
   expect(results.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
   expect(results).toHaveFocus()
-  await userEvent.click(screen.getByRole('button', { name: 'Final seeds' }))
-  expect(screen.queryByRole('table', { name: 'Scenario probabilities' })).not.toBeInTheDocument()
-  for (const conference of exact.conferences) {
-    const table = screen.getByRole('table', { name: `${conference.name} final seeds` })
-    const getters = { Seed: r => r.seed, Team: r => r.team.displayName, Record: r => r.wins + r.ties / 2, Details: r => [...r.reasons, r.dependsOnScores ? 'Winners alone do not decide this spot; point differential or a coin toss does.' : ''].filter(Boolean).join(' ') }
-    for (const [label, get] of Object.entries(getters)) {
-      await userEvent.click(within(table).getByRole('columnheader', { name: new RegExp(`^${label}`) }))
-      const expected = [...conference.seeds].sort((a, b) => compare(get(a), get(b)))
-      expect(bodyRows(table).map(r => r.children[1].textContent)).toEqual(expected.map(r => r.team.displayName))
-      await userEvent.click(within(table.closest('section')).getByTitle('Download every row of the table, in its current sort and columns, as CSV'))
-      expect(csv.mock.lastCall[0].rows.map(r => r.team.teamId)).toEqual(expected.map(r => r.team.teamId))
-    }
-  }
   await userEvent.click(screen.getByRole('button', { name: 'Teams', exact: true }))
   expect(screen.getByRole('table', { name: 'Scenario probabilities' })).toBeInTheDocument()
-  csv.mockRestore()
+})
+
+it('keeps the displayed bracket and caption while the next pick is being simulated', async () => {
+  const initial = structuredClone(scenario)
+  initial.picked = 0
+  initial.conferences.forEach((c, i) => { c.scenarioSeeds = structuredClone(picture.conferences[i].seeds) })
+  let finish
+  client.simulatePlayoffs.mockResolvedValueOnce(initial).mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  render(<MemoryRouter><WhatIfTab season={2} rules="madden" /></MemoryRouter>)
+  const bracket = await screen.findByRole('region', { name: 'AFC bracket' })
+  expect(screen.getByText(`0 of ${initial.remaining} games picked · unpicked games are not counted in this bracket`)).toBeInTheDocument()
+  const oldOne = initial.conferences[0].scenarioSeeds[0]
+  await userEvent.click(screen.getAllByRole('button', { name: `Home ${remaining.games[0].home.abbrName}` })[0])
+  await waitFor(() => expect(client.simulatePlayoffs).toHaveBeenCalledTimes(2))
+  expect(screen.getByText('Updating...')).toBeInTheDocument()
+  expect(within(bracket).getByRole('link', { name: oldOne.team.abbrName })).toBeInTheDocument()
+  expect(screen.getByText(`0 of ${initial.remaining} games picked · unpicked games are not counted in this bracket`)).toBeInTheDocument()
+  const updated = structuredClone(initial)
+  updated.picked = 1
+  const seeds = updated.conferences[0].scenarioSeeds
+  ;[seeds[0].seed, seeds[1].seed] = [2, 1]
+  await act(async () => finish(updated))
+  expect(screen.getByText(`1 of ${updated.remaining} games picked · unpicked games are not counted in this bracket`)).toBeInTheDocument()
+  expect(screen.getByText('+BYE')).toBeInTheDocument()
+  expect(screen.queryByText('Updating...')).not.toBeInTheDocument()
 })

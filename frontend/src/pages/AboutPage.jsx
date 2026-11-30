@@ -150,7 +150,8 @@ const PAGES = [
       'Picture — “If the season ended today” applies end-of-season tiebreakers to completed regular-season games only. Unplayed games do not count; this is the current field, not a forecast.',
       'The top four seeds in each conference are division leaders; seeds five through seven are wild cards. Every remaining team is shown in the hunt.',
       "Seeds follow Madden 27's tiebreaker rules.",
-      'Picture uses compact sortable conference tables, with tiebreak explanations under the info icon. The hunt divider appears only in ascending seed order. Each conference exports the displayed order to Excel, CSV, an image or an AI-ready text block.',
+      "Actual postseason matchups override engine pairings. Only completed results with both scores advance teams; later-round participants help settle earlier slots. Confirmed seeds agree across every consistent bracket; inferred seeds use engine order when actual games cannot settle the exact position.",
+      'Picture defaults to a compact bracket, with a Table switch for sortable conference standings. Seed 1 has a bye; Wild Card pairs 2–7, 3–6 and 4–5. The Divisional round reseeds: seed 1 hosts the lowest remaining seed, and the other two winners meet. Tiebreak explanations appear under the info icon. The hunt divider appears only in ascending seed order. Each conference exports the displayed order to Excel, CSV, an image or an AI-ready text block. Bracket exports name the team owning each clinch status and use Home/Away designations for the neutral-site Super Bowl.',
     ],
   },
   {
@@ -192,7 +193,7 @@ const PAGES = [
     name: 'What-If',
     bullets: [
       'Pick home wins, away wins or ties. Picked games are forced; every other remaining game is simulated. Changes compare the scenario with the same simulation’s unpicked baseline.',
-      'Share the URL to share your picks. Pick every remaining game for final seeds. Winners alone can leave a spot dependent on scores: point differential or a coin toss can still decide the order. Those spots carry a Depends on scores badge and their probabilities can remain fractional.',
+      'The bracket uses completed games plus your picks only; unpicked games do not count toward these scenario seeds. The Teams view probabilities simulate the unpicked games. Once the regular season ends, scenario seeds use the reconciled Picture field, so clearing picks shows no seed changes. Card arrows and bye changes compare with Picture; NEW and OUT mark teams entering or leaving the field. Share the URL to share your picks. Pick every remaining game for final seeds. Winners alone can leave a spot dependent on scores: point differential or a coin toss can still decide the order. Those spots carry a Depends on scores badge and their probabilities can remain fractional.',
     ],
   },
   {

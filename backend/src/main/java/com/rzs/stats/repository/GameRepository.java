@@ -32,6 +32,9 @@ public interface GameRepository extends JpaRepository<GameEntity, Long> {
     @Query("SELECT g FROM GameEntity g LEFT JOIN FETCH g.homeTeam LEFT JOIN FETCH g.awayTeam WHERE g.seasonIndex = :seasonIndex")
     List<GameEntity> findBySeasonIndex(Integer seasonIndex);
 
+    @Query("SELECT g FROM GameEntity g LEFT JOIN FETCH g.homeTeam LEFT JOIN FETCH g.awayTeam WHERE g.seasonIndex = :season AND g.stageIndex = 1 AND g.weekIndex >= :minWeek ORDER BY g.weekIndex, g.gameId")
+    List<GameEntity> findPlayoffGames(@Param("season") int season, @Param("minWeek") int minWeek);
+
     @Query("SELECT g FROM GameEntity g LEFT JOIN FETCH g.homeTeam LEFT JOIN FETCH g.awayTeam WHERE g.nsPk IN :pks")
     List<GameEntity> findByNsPkIn(List<Integer> pks);
 

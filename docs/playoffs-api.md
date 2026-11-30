@@ -18,12 +18,14 @@ Unknown `rules` -> 400. Season with no data -> 404.
   "nextWeek": 11,
   "gamesPlayed": 176,
   "gamesRemaining": 80,
+  "playoffGames": [],
   "conferences": [
     {
       "name": "AFC",
       "seeds": [
         {
           "seed": 1,
+          "seedSource": "engine",
           "team": { "teamId": 1, "abbrName": "BUF", "displayName": "Bills" },
           "division": "AFC East",
           "divisionWinner": true,
@@ -43,10 +45,13 @@ Unknown `rules` -> 400. Season with no data -> 404.
 - `seeds` has exactly 7 entries per conference (when at least 7 teams exist), seeds 1-4 are division winners.
 - `hunt` is every remaining team in order (`rank` 8...).
 - Unresolved NFL ties use alphabetical order within each tied rank, including division ties, so both conferences still render. Affected teams receive a reason explaining that the displayed order is arbitrary and the NFL uses a coin toss.
-- `otherRulesSeed`: null by default. Set `playoffs.nfl-comparison=true` to compute the other rule set (`nfl` when `rules=madden`, and the reverse); then this is its seed (1–7), or null when it would miss the playoffs. The default `false` skips the extra seeding pass in Picture and exact What-If. Explicit `rules=nfl` requests still compute NFL seeding, with no comparison pass unless enabled. The frontend always requests `madden` and ignores old `rules` URL parameters.
+- `otherRulesSeed`: null by default. Set `playoffs.nfl-comparison=true` to compute the other rule set (`nfl` when `rules=madden`, and the reverse); then this is its seed (1–7), or null when it would miss the playoffs. The default `false` skips the extra seeding pass in Picture and What-If seed rows. Explicit `rules=nfl` requests still compute NFL seeding, with no comparison pass unless enabled. The frontend always requests `madden` and ignores old `rules` URL parameters.
 - `reasons` is empty when no tiebreaker was needed. Sentences are plain English with team names, no internal jargon.
 - `throughWeek` is the last week with a completed regular-season game (null if none); `nextWeek` is the earliest week with an unplayed regular-season game (null once the regular season is complete).
 - Phase 2 adds `odds` (`{ "playoffs": 0.64, "division": 0.31, "oneSeed": 0.03 }`, fractions) to each seed/hunt row; the UI renders it when present.
+- `playoffGames` lists scheduled and completed postseason pairings for the season (stageIndex 1, weekIndex >= 18), ordered by week then game ID; empty when none exist. Each row is `{ "round": "WILD_CARD", "conference": "AFC", "home": { "teamId": 1, "abbrName": "BUF", "displayName": "Bills" }, "away": { "teamId": 2, "abbrName": "MIA", "displayName": "Dolphins" }, "homeScore": 24, "awayScore": 17, "final": true }`. Rounds map weeks 18, 19, 20, 22 to `WILD_CARD`, `DIVISIONAL`, `CONFERENCE`, `SUPER_BOWL`; week 21 is skipped. Conference is `AFC` or `NFC`, or null for the Super Bowl. A usable result requires `status >= 2`, `status != 4`, and two non-null scores. Every other game has `final: false` and null scores, providing pairing evidence only; reconciliation and response rows share this rule. Null or placeholder participants are omitted.
+
+Actual postseason pairings reconcile the engine's seven seeds, promote playoff participants, and move displaced teams into `hunt`, ranked from 8 in engine order. Seed rows include `seedSource`: `engine` when no matchup evidence fixes their place, `confirmed` when every consistent bracket agrees, or `inferred` when the engine chooses among consistent possibilities; hunt rows omit it, and changed seeds clear `otherRulesSeed` and explain that actual playoff matchups determine their place. Three Wild Card pairings alone leave all seven seeds inferred; Divisional pairings confirm all seven when every Wild Card host wins or every away team wins, while mixed winners leave three possible orders and only seed 1 confirmed, even after the Conference Championship and Super Bowl. Unfinished games and status 4 provide pairing evidence only, and contradictory evidence falls back to the engine order.
 
 ## GET /api/playoffs/odds
 
@@ -163,9 +168,15 @@ Response:
                    "odds": { "playoffs": 0.99, "division": 0.93, "oneSeed": 0.41 },
                    "baseline": { "playoffs": 0.97, "division": 0.9, "oneSeed": 0.35 },
                    "seedOdds": [0.41, 0.2, 0.15, 0.1, 0.07, 0.04, 0.02] } ],
-      "seeds": null } ] }
+      "seeds": null,
+      "scenarioSeeds": [ { "seed": 1, "team": {}, "division": "AFC East", "divisionWinner": true,
+                           "wins": 10, "losses": 2, "ties": 0, "otherRulesSeed": null, "reasons": [],
+                           "odds": { "playoffs": 0.99, "division": 0.93, "oneSeed": 0.41 },
+                           "dependsOnScores": false } ] } ] }
 ```
 When every remaining game is picked (`exact: true`) there is one outcome: `seeds` is the final seeding (same row shape as the Picture endpoint `seeds`, including `reasons`) and each row additionally has `dependsOnScores` (boolean): true when a tiebreak that decided that team's position used point differential, a coin toss or the arbitrary alphabetical fallback, because picks specify winners but not scores. `odds` are then exactly 0 or 1 for rows not marked `dependsOnScores`; score-dependent cascades are also flagged when margin simulations produce fractional playoff, division or one-seed odds. If no teams are flagged, the forced simulation is skipped. For flagged rows the odds come from simulating margins (so they may be fractional). `seeds` is null when `exact` is false. Exact seed rows return `otherRulesSeed: null` unless `playoffs.nfl-comparison=true`. Each `teams[]` row also exposes `dependsOnScores`, flagging exact-mode odds that depend on unresolved scores or fractional simulated counts, including teams outside `seeds[]`.
+
+Every conference also has `scenarioSeeds`: seeding under the requested `rules` from completed regular-season games plus only the picked games, with unpicked games skipped. Picks use synthetic scores of 24–17 for the winner or 20–20 for ties. Rows have the same shape as exact `seeds`, including records reflecting picks, tiebreak `reasons`, `dependsOnScores` and the team's odds from the simulation response (nullable if unavailable). When no regular-season games remain, both `scenarioSeeds` and exact `seeds` use the same reconciled Picture rows, including postseason promotions and seed sources; clearing picks therefore shows no field or seed changes. With remaining regular-season games, hypothetical picks keep the completed-plus-picked seeding behavior. With no picks, seed order, records and reasons match Picture; with `exact: true`, `scenarioSeeds` equals `seeds`. This adds a seeding pass inside the existing compute gate, no simulation pass, and uses the existing What-If cache.
 
 ## Odds on the Picture endpoint
 

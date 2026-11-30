@@ -34,6 +34,7 @@ public class PlayoffCacheInvalidation {
 
     private synchronized void evict() {
         generation++;
+        caches.getCache("playoffPicture").clear();
         CacheNames.PLAYOFF.forEach(name -> caches.getCache(name).clear());
     }
 }
