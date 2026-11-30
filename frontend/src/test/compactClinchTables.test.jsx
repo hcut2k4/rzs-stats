@@ -57,7 +57,7 @@ it.each(['/standings', '/playoffs?tab=picture&view=table', '/playoffs?tab=probab
   show(route)
   expect(await screen.findByLabelText('Clinch key')).toBeInTheDocument()
   for (const text of ['Clinched division', 'Eliminated from the No. 1 seed']) {
-    const label = screen.getByRole('button', { name: text })
+    const label = screen.getAllByRole('button', { name: text })[0]
     expect(label).toHaveAccessibleDescription(expect.stringContaining(text))
     expect(label.querySelector('svg')).toBeInTheDocument()
   }

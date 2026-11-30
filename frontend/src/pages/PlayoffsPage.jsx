@@ -96,7 +96,6 @@ export default function PlayoffsPage() {
   const requestedTab = params.get('tab') === 'odds' ? 'probability' : params.get('tab')
   const tab = TABS.some(t => t.value === requestedTab) ? requestedTab : 'picture'
   const rules = 'madden'
-  const view = params.get('view') === 'table' ? 'table' : 'bracket'
   const seasons = useLoad('seasons', getSeasons)
   const requestedSeason = params.get('season')
   const season = requestedSeason != null && seasons.data?.includes(Number(requestedSeason))
@@ -138,12 +137,10 @@ export default function PlayoffsPage() {
       {(seasons.error || picture.error) && <p className="text-bad">Could not load playoff picture. Try again in a moment.</p>}
       {(seasons.loading || picture.loading) && <p className="text-muted">Loading…</p>}
       {((seasons.data?.length === 0) || (data && (data.throughWeek == null || !hasRows))) && <p className="text-muted">No playoff picture yet. Completed regular-season games will appear here.</p>}
-      {data?.throughWeek != null && hasRows && <div className="inline-flex border border-line rounded overflow-hidden mb-3" role="group" aria-label="Picture view">{[['bracket', 'Bracket'], ['table', 'Table']].map(([key, label]) => <button key={key} aria-pressed={view === key} className={`px-3 py-1 text-sm ${view === key ? 'bg-ink text-bg' : ''}`} onClick={() => updateParam('view', key)}>{label}</button>)}</div>}
-      {data?.throughWeek != null && hasRows && view === 'table' && data.conferences.some(c => [...c.seeds, ...c.hunt].some(r => clinchIcons(teamMarker(clinch, r.team.teamId)).length)) && <div className="mb-3"><ClinchKey /></div>}
-      {data?.throughWeek != null && hasRows && view === 'bracket' && <Bracket data={data} clinch={clinch} />}
-      {data?.throughWeek != null && hasRows && view === 'bracket' && data.nextWeek != null && data.conferences.some(c => c.seeds.some(r => clinchIcons(teamMarker(clinch, r.team.teamId)).length)) && <div className="mt-3"><ClinchKey /></div>}
-      {data?.throughWeek != null && hasRows && view === 'table' && <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">{data.conferences.map(conference => <Conference key={conference.name} conference={conference} data={data} clinch={clinch} />)}</div>}
-      {data?.throughWeek != null && hasRows && view === 'table' && data.conferences.some(c => c.seeds.some(r => r.seedSource === 'inferred')) && <div className="mt-3"><InferredSeedLegend /></div>}
+      {data?.throughWeek != null && hasRows && data.conferences.some(c => [...c.seeds, ...c.hunt].some(r => clinchIcons(teamMarker(clinch, r.team.teamId)).length)) && <div className="mb-3"><ClinchKey /></div>}
+      {data?.throughWeek != null && hasRows && <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">{data.conferences.map(conference => <Conference key={conference.name} conference={conference} data={data} clinch={clinch} />)}</div>}
+      {data?.throughWeek != null && hasRows && data.conferences.some(c => c.seeds.some(r => r.seedSource === 'inferred')) && <div className="mt-3"><InferredSeedLegend /></div>}
+      {data?.throughWeek != null && hasRows && <div className="mt-10"><Bracket data={data} clinch={clinch} legend={false} /></div>}
       </>}
     </div>
   )

@@ -5,11 +5,19 @@ export function teamLogoUrl(abbrName) {
   return `https://a.espncdn.com/i/teamlogos/nfl/500/${abbr}.png`
 }
 
+export function leagueLogoUrl(key) {
+  return key === 'NFL' ? 'https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png' : `https://a.espncdn.com/i/teamlogos/nfl/500/${key.toLowerCase()}.png`
+}
+
 const logos = new Map()
 
 export function loadLogo(abbr) {
-  if (!abbr) return Promise.resolve(null)
-  if (logos.has(abbr)) return logos.get(abbr)
+  return abbr ? loadImage(teamLogoUrl(abbr)) : Promise.resolve(null)
+}
+
+export function loadImage(url) {
+  if (!url) return Promise.resolve(null)
+  if (logos.has(url)) return logos.get(url)
   const promise = new Promise(resolve => {
     const image = new Image()
     const finish = value => {
@@ -21,8 +29,8 @@ export function loadLogo(abbr) {
     image.onload = () => finish(image)
     image.onerror = () => finish(null)
     image.crossOrigin = 'anonymous'
-    image.src = teamLogoUrl(abbr)
+    image.src = url
   })
-  logos.set(abbr, promise)
+  logos.set(url, promise)
   return promise
 }
