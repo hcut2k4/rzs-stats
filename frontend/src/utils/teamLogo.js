@@ -5,6 +5,10 @@ export function teamLogoUrl(abbrName) {
   return `https://a.espncdn.com/i/teamlogos/nfl/500/${abbr}.png`
 }
 
+export function leagueLogoUrl(key) {
+  return key === 'NFL' ? 'https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png' : `https://a.espncdn.com/i/teamlogos/nfl/500/${key.toLowerCase()}.png`
+}
+
 const logos = new Map()
 
 export function loadLogo(abbr) {

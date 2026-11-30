@@ -6,6 +6,7 @@ import { CLINCH_LEGEND, CLINCH_NOTE } from '../../utils/clinchMarks'
 import { seasonNumber, seasonLabel } from '../../utils/seasons'
 import { recordText } from '../../utils/teamProfile'
 import { TeamLogo } from '../TeamLogo'
+import { leagueLogoUrl } from '../../utils/teamLogo'
 import InfoTip from '../InfoTip'
 import ExportMenu from '../ExportMenu'
 
@@ -91,12 +92,11 @@ const ROUND_WIDTH = [0.92, 1, 1.08]
 const OVERHEAD = { WILD_CARD: 92, DIVISIONAL: 102, CONFERENCE: 112, SUPER_BOWL: 118 }
 const MATCH_GAP = 20
 
+const HALO = 'dark:drop-shadow-[0_0_1.5px_rgba(255,255,255,0.7)]'
+const Mark = ({ src, size, className = '' }) => <img src={src} alt="" width={size} height={size} style={{ width: size, height: size }} className={`object-contain shrink-0 ${HALO} ${className}`} onError={e => { e.target.style.visibility = 'hidden' }} />
+
 function Trophy() {
-  return <svg aria-hidden="true" viewBox="0 0 48 64" className="w-14 h-[74px] text-ink" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
-    <path d="M14 6h20v12c0 7.5-4.5 13-10 13s-10-5.5-10-13Z" fill="currentColor" fillOpacity=".12" />
-    <path d="M14 10H8c0 7 3 11 7 12M34 10h6c0 7-3 11-7 12M24 31v11M18 42h12l2 7H16Z" />
-    <path d="M12 52h24v5H12Z" fill="currentColor" fillOpacity=".12" />
-  </svg>
+  return <img src="/img/lombardi-trophy.png" alt="" width={36} height={106} className="h-[106px] w-auto drop-shadow-[0_2px_3px_rgba(0,0,0,0.25)]" />
 }
 
 const CONFERENCE_SOURCE = 'Filled by a Divisional winner: the two Divisional winners meet here and the higher seed hosts.'
@@ -147,17 +147,23 @@ function Matchup({ match, matchKey, size, mirrored, ...props }) {
   </li>
 }
 
-const RoundLabel = ({ children, className = '' }) => <h4 className={`text-center uppercase text-[11px] font-semibold tracking-[0.14em] text-muted ${className}`}>{children}</h4>
+function RoundLabel({ round, conference, className = '' }) {
+  const championship = round === 2
+  return <h4 className={`flex flex-col items-center gap-1 text-center uppercase text-[11px] font-semibold tracking-[0.14em] text-muted ${className}`}>
+    <Mark src={leagueLogoUrl(championship ? conference : 'NFL')} size={championship ? 28 : 26} />
+    <span className="leading-none">{championship ? <><span className="sr-only">{conference} </span>Championship</> : BRACKET_ROUNDS[round].label}</span>
+  </h4>
+}
 
 function ConferenceRounds({ model, layout, mirrored, sizes, body, ...props }) {
   const order = mirrored ? [2, 1, 0] : [0, 1, 2]
   if (layout === 'narrow') return <div className="space-y-5">
-    {model.rounds.map((matches, r) => <div key={r}><RoundLabel className="mb-2">{BRACKET_ROUNDS[r].label}</RoundLabel>
+    {model.rounds.map((matches, r) => <div key={r}><RoundLabel round={r} conference={model.conference} className="mb-2" />
       <ul className="space-y-4">{matches.map((match, i) => <Matchup key={i} matchKey={`${r}-${i}`} match={match} size={sizes[BRACKET_ROUNDS[r].key]} {...props} />)}</ul></div>)}
   </div>
   return <div className={`grid gap-3 ${mirrored ? 'grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)_minmax(0,0.92fr)]' : 'grid-cols-[minmax(0,0.92fr)_minmax(0,1fr)_minmax(0,1.08fr)]'}`}>
     {order.map(r => <div key={r} className="min-w-0 flex flex-col">
-      <RoundLabel className="h-4 mb-3">{BRACKET_ROUNDS[r].label}</RoundLabel>
+      <RoundLabel round={r} conference={model.conference} className="h-11 mb-3" />
       <ul className="flex-1 flex flex-col justify-around" style={{ minHeight: body, gap: MATCH_GAP }}>{model.rounds[r].map((match, i) => <Matchup key={i} matchKey={`${r}-${i}`} match={match} size={sizes[BRACKET_ROUNDS[r].key]} mirrored={mirrored} {...props} />)}</ul>
     </div>)}
   </div>
@@ -199,11 +205,11 @@ export default function Bracket({ data, clinch, baseline, scenario = false, api 
   const props = { season: data.season, clinch: data.nextWeek != null ? clinch : null, changes, scenario }
   const spec = bracketExportSpec(models, data, clinch, changes, scenario, api ?? { path: '/playoffs/picture', params: { season: data.season, rules: data.rules } }, fieldChanges)
   const conference = (m, mirrored) => <section key={m.conference} aria-label={`${m.conference} bracket`} className="min-w-0">
-    <h3 className="text-center font-display uppercase font-bold text-2xl tracking-wide leading-none h-7 mb-3">{m.conference}</h3>
+    <h3 className="flex items-center justify-center gap-2 font-display uppercase font-bold text-2xl tracking-wide leading-none h-9 mb-3"><Mark src={leagueLogoUrl(m.conference)} size={34} />{m.conference}</h3>
     <ConferenceRounds model={m} layout={layout} mirrored={mirrored} sizes={sizes} body={body} {...props} />
   </section>
   const superBowl = sb && <section aria-label="Super Bowl" className={wide ? 'min-w-0 flex flex-col' : 'w-full max-w-xs mx-auto'}>
-    {wide && <div className="h-7 mb-3" />}{wide && <div className="h-4 mb-3" />}
+    {wide && <div className="h-9 mb-3" />}{wide && <div className="h-11 mb-3" />}
     <SuperBowl match={sb} size={sizes.SUPER_BOWL} stretch={wide} {...props} />
   </section>
   const visible = models.filter(m => !narrow || m.conference === active)
