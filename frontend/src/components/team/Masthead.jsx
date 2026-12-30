@@ -39,7 +39,7 @@ export default function Masthead({ team, season, seasons, onSeason, kpis }) {
   const probability = row?.odds?.playoffs
   const available = Number.isFinite(probability)
   const standing = picture.data?.conferences?.flatMap(c => [...c.seeds, ...c.hunt]).find(r => r.team.teamId === team.teamId)
-  const seed = standing ? standing.seed ? `${ordinal(standing.seed)} seed · ${standing.divisionWinner ? 'Division winner' : 'Wild card'}` : 'Outside the field' : null
+  const seed = standing ? standing.seed ? `${ordinal(standing.seed)} seed · ${standing.divisionWinner ? 'Division winner' : 'Wild card'}` : markers?.playoffs === 'eliminated' ? null : 'Outside the field' : null
   const values = [...kpis, {
     label: 'Playoffs', rawValue: available ? markerValue(probability, markers?.playoffs) : null, value: available ? markerOdds(probability, markers?.playoffs) : '—',
     note: available ? [seed, ...clinchTexts(markers)].filter(Boolean).join(' · ') : null,

@@ -44,8 +44,14 @@ Release 3: Games hub.
 
 New ideas land here and are sorted at each release.
 
+- NeonSportz sometimes changes a player's roster ID in old seasons (seen in Season 103). A full QB re-sync would then split one quarterback's all-time record in two. Match returning QBs by name and team, or keep the first ID.
+- The Super Bowl is a neutral site, but game predictions would give the listed home team home-field advantage. No effect while the Elo home advantage setting is 0.
+- Between the first and third wild card game appearing in a conference, the picture can already show an actual matchup that the clinch marks do not reflect. Check whether NeonSportz ever posts them separately.
+- The live Elo margin cap setting is 21, but the docs and changelog say 28. Decide which is right.
+
 ## Done
 
+- Release 1 reviewed before deploy; judgment calls are in [Release 1 decisions](release-1-decisions.md) (Dec 30, 2026)
 - Season 103 efficiency numbers: NeonSportz has lost many player lines, so drive numbers are blank for that season and per-play numbers skip incomplete games (Dec 30, 2026)
 - Playoff simulator (using Madden logic)
 - Team overview page

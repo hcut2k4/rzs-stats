@@ -65,6 +65,19 @@ it('shows final seeding and the frozen title projection without requesting lever
   expect(screen.queryByText(/Next game/)).not.toBeInTheDocument()
 })
 
+it('shows a team proven out before the season ends as 0% everywhere and 100% out', async () => {
+  const team = oddsFixture.conferences.flatMap(c => c.teams).find(r => r.team.teamId === 1).team
+  const odds = structuredClone(oddsFixture)
+  const row = odds.conferences.flatMap(c => c.teams).find(r => r.team.teamId === 1)
+  Object.assign(row, { odds: { playoffs: 0, division: 0, oneSeed: 0 }, seedOdds: [0, 0, 0, 0, 0, 0, 0] })
+  client.getPlayoffOdds.mockResolvedValue(odds)
+  client.getPlayoffClinch.mockResolvedValue({ ...clinchFixture, teams: [{ team, playoffs: 'eliminated', division: 'eliminated', oneSeed: 'eliminated' }] })
+  showHero()
+  expect(await screen.findByText('Out: 100%')).toBeInTheDocument()
+  const funnel = screen.getByLabelText('Title probability funnel')
+  for (const label of ['Make playoffs', 'Reach round 2', 'Conference final', 'Super Bowl', 'Champion']) await waitFor(() => expect(funnel).toHaveTextContent(`${label}0%`))
+})
+
 it.each([{ snapshots: [] }, { snapshots: historyFixture.snapshots }])('hides momentum until two snapshots exist: $snapshots.length', async ({ snapshots }) => {
   client.getPlayoffOddsHistory.mockResolvedValue({ ...historyFixture, snapshots })
   showHero()

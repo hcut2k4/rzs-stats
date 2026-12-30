@@ -98,9 +98,13 @@ public class QbStatsSyncService {
                     weeksSynced++;
                 }
             }
-            for (var entry : flagBackfill.entrySet()) {
-                if (syncWeek(entry.getKey(), byAbbr, entry.getValue(), true)) { changed++; committedChanges++; }
-                weeksSynced++;
+            try {
+                for (var entry : flagBackfill.entrySet()) {
+                    if (syncWeek(entry.getKey(), byAbbr, entry.getValue(), true)) { changed++; committedChanges++; }
+                    weeksSynced++;
+                }
+            } catch (RuntimeException e) {
+                log.warn("Player-line flag backfill stopped; the next sync retries it", e);
             }
             success = true;
         } catch (Exception e) {
@@ -123,7 +127,7 @@ public class QbStatsSyncService {
         var rushing = client.fetchRushingStats(season, 1, week);
         var teamStats = client.fetchTeamsStats(season, 1, week);
         var kicking = client.fetchKickingStats(season, 1, week);
-        var punting = client.fetchPuntingStats(season, 1, week);
+        var punting = flagsOnly ? List.<NsPuntingStat>of() : client.fetchPuntingStats(season, 1, week);
         var teamRows = buildTeamRows(season, week, passing, rushing, teamStats, kicking, punting, teams, completedTeams);
         return flagsOnly ? writer.backfillPlayerLinesMissing(season, week, teamRows)
                 : writer.replaceWeek(season, 1, week, buildRows(season, week, passing, rushing, teamStats, teams, completedTeams), teamRows);

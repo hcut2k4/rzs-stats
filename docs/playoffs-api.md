@@ -132,7 +132,7 @@ Proven markers only; `null` means "not established", never "no". Computed after 
   ]
 }
 ```
-Marker values: `"clinched"`, `"eliminated"`, or null. `exhaustive` is true when the full outcome search ran (false = record math only). Every team in the league has a row. Once the regular season is complete, a conference with three Wild Card pairings follows the reconciled Picture seeds. Seeds 1–7 clinch playoffs, 1–4 clinch the division, and seed 1 clinches the first seed. All other teams in that conference are eliminated for the corresponding goal. Contradictory matchup evidence leaves the engine-based markers in place.
+Marker values: `"clinched"`, `"eliminated"`, or null. `exhaustive` is true when the full outcome search ran (false = record math only). Every team in the league has a row. Once the regular season is complete, a conference with three Wild Card pairings follows the reconciled Picture seeds. Seeds 1–7 clinch playoffs, 1–4 clinch the division, and seed 1 clinches the first seed. All other teams in that conference are eliminated for the corresponding goal. Contradictory matchup evidence leaves the engine-based markers in place. Odds, seed odds, Path, What-If and the title projection use the same reconciled seeds.
 
 ## GET /api/playoffs/remaining
 

@@ -58,6 +58,34 @@ it('combines participant probabilities into one table sorted by swing with match
   csv.mockRestore()
 })
 
+it('shows proven outcomes as exact percentages in the leverage table', async () => {
+  const data = structuredClone(leverage)
+  const row = data.games[0].teams[0]
+  for (const key of ['ifLoss', 'current', 'ifWin']) row[key].playoffs = 1
+  client.getPlayoffLeverage.mockResolvedValue(data)
+  client.getPlayoffClinch.mockResolvedValue({ teams: [{ team: row.team, playoffs: 'clinched', division: null, oneSeed: null }] })
+  render(<MemoryRouter><LeverageTab season={2} rules="madden" params={new URLSearchParams('small=true')} updateParam={() => {}} /></MemoryRouter>)
+  const table = await screen.findByRole('table', { name: 'Game swings' })
+  const cells = () => bodyRows(table).find(r => r.children[0].textContent === row.team.displayName).children
+  await waitFor(() => expect(cells()[2]).toHaveTextContent(/^100%$/))
+  expect(cells()[4]).toHaveTextContent(/^100%$/)
+})
+
+it('sorts proven scenario results beyond simulated ones that round to the same value', async () => {
+  const data = structuredClone(exact)
+  const [first, second] = data.conferences[0].teams
+  data.conferences = [{ ...data.conferences[0], teams: [first, second] }]
+  for (const [r, simulated] of [[first, true], [second, false]]) Object.assign(r, { dependsOnScores: simulated, odds: { playoffs: 1, division: 1, oneSeed: 1 } })
+  client.simulatePlayoffs.mockResolvedValue(data)
+  render(<MemoryRouter><WhatIfTab season={2} rules="madden" /></MemoryRouter>)
+  await userEvent.click(await screen.findByRole('button', { name: 'Teams', exact: true }))
+  const table = await screen.findByRole('table', { name: 'Scenario probabilities' })
+  await userEvent.click(within(table).getByRole('columnheader', { name: /^Playoffs/ }))
+  expect(bodyRows(table)[0]).toHaveTextContent(second.team.displayName)
+  expect(bodyRows(table)[0]).toHaveTextContent('100%')
+  expect(bodyRows(table)[1]).toHaveTextContent('>99%')
+})
+
 it('shows all teams by absolute playoff change in a sticky two-column workspace and sorts every result column', async () => {
   const data = structuredClone(scenario)
   data.conferences[0].teams[0].odds.playoffs = .1

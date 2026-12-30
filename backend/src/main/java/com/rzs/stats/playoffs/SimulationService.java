@@ -30,7 +30,13 @@ public class SimulationService {
 
     public Championship championship(SeasonStateLoader.State state, Map<Integer, Double> probs,
                                      int sims, long seed, Rules rules, PlayoffProbability playoffProbability) {
-        return run(state, probs, Map.of(), sims, seed, rules, false, null, Objects.requireNonNull(playoffProbability), null, true);
+        return championship(state, probs, sims, seed, rules, playoffProbability, null);
+    }
+
+    public Championship championship(SeasonStateLoader.State state, Map<Integer, Double> probs,
+                                     int sims, long seed, Rules rules, PlayoffProbability playoffProbability,
+                                     PlayoffSeeding.Result settled) {
+        return run(state, probs, Map.of(), sims, seed, rules, false, null, Objects.requireNonNull(playoffProbability), null, true, settled);
     }
 
     public Simulation simulate(SeasonStateLoader.State state, Map<Integer, Double> probs,
@@ -47,27 +53,27 @@ public class SimulationService {
     public Simulation simulate(SeasonStateLoader.State state, Map<Integer, Double> probs,
                                Map<Integer, Outcome> forced, int sims, long seed, Rules rules,
                                boolean varyForcedMargins, String trackTeam) {
-        return run(state, probs, forced, sims, seed, rules, varyForcedMargins, trackTeam, null, null, trackTeam != null).baseline();
+        return run(state, probs, forced, sims, seed, rules, varyForcedMargins, trackTeam, null, null, trackTeam != null, null).baseline();
     }
 
     public Simulation baseline(SeasonStateLoader.State state, Map<Integer, Double> probs,
                                int sims, long seed, Rules rules) {
-        return run(state, probs, Map.of(), sims, seed, rules, false, null, null, null, true).baseline();
+        return run(state, probs, Map.of(), sims, seed, rules, false, null, null, null, true, null).baseline();
     }
 
     private Championship run(SeasonStateLoader.State state, Map<Integer, Double> probs,
                              Map<Integer, Outcome> forced, int sims, long seed, Rules rules,
                              boolean varyForcedMargins, String trackTeam, PlayoffProbability playoffProbability,
-                             BiConsumer<PlayoffSeeding.Result, List<PlayoffSeeding.Game>> observer, boolean collectWins) {
+                             BiConsumer<PlayoffSeeding.Result, List<PlayoffSeeding.Game>> observer, boolean collectWins, PlayoffSeeding.Result settled) {
         if (gate != null) return gate.execute(() -> runDirect(state, probs, forced, sims, seed, rules,
-                varyForcedMargins, trackTeam, playoffProbability, observer, collectWins));
-        return runDirect(state, probs, forced, sims, seed, rules, varyForcedMargins, trackTeam, playoffProbability, observer, collectWins);
+                varyForcedMargins, trackTeam, playoffProbability, observer, collectWins, settled));
+        return runDirect(state, probs, forced, sims, seed, rules, varyForcedMargins, trackTeam, playoffProbability, observer, collectWins, settled);
     }
 
     private Championship runDirect(SeasonStateLoader.State state, Map<Integer, Double> probs,
                              Map<Integer, Outcome> forced, int sims, long seed, Rules rules,
                              boolean varyForcedMargins, String trackTeam, PlayoffProbability playoffProbability,
-                             BiConsumer<PlayoffSeeding.Result, List<PlayoffSeeding.Game>> observer, boolean collectWins) {
+                             BiConsumer<PlayoffSeeding.Result, List<PlayoffSeeding.Game>> observer, boolean collectWins, PlayoffSeeding.Result settled) {
         if (sims <= 0) throw new IllegalArgumentException("Simulations must be positive");
         var ids = new HashSet<Integer>();
         for (var game : state.remainingGames()) {
@@ -87,7 +93,7 @@ public class SimulationService {
         var winTotals = new long[state.teams().size()][buckets][4];
         boolean bracket = playoffProbability != null;
         int runs = state.remainingGames().isEmpty() && !bracket ? 1 : sims;
-        var exact = state.remainingGames().isEmpty() ? seed(state.teams(), state.completedGames(), rules) : null;
+        var exact = settled != null ? settled : state.remainingGames().isEmpty() ? seed(state.teams(), state.completedGames(), rules) : null;
         var totals = new long[state.teams().size()][bracket ? 14 : 10];
         for (int simulation = 0; simulation < runs; simulation++) {
             ComputeGate.checkpoint();
@@ -154,7 +160,7 @@ public class SimulationService {
                 count[side]++;
                 if (in) count[side + 1]++;
             }
-        }, true);
+        }, true, null);
         var swings = new HashMap<Integer, Double>();
         counts.forEach((id, c) -> {
             if (Math.min(c[0], c[2]) >= 50) swings.put(id, c[1] / (double) c[0] - c[3] / (double) c[2]);

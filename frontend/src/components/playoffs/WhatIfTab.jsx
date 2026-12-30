@@ -15,6 +15,7 @@ import { badgeStatusColumn } from '../../utils/exportTable'
 import ExportMenu from '../ExportMenu'
 import InfoTip from '../InfoTip'
 import { TeamLogo } from '../TeamLogo'
+import { markerSort } from './ClinchBadge'
 
 const scoreBadges = r => r.dependsOnScores ? [{ kind: 'chip', text: 'Depends on scores' }] : []
 const scenarioSummary = data => `${data.picked} of ${data.remaining} games picked · unpicked games are not counted in this bracket`
@@ -26,12 +27,13 @@ function Results({ data, picks, baseline }) {
   const [view, setView] = useState('teams')
   const sorter = useSorter({ key: 'change', asc: false })
   const teams = data.conferences.flatMap(c => c.teams.map(r => ({ ...r, conference: c.name, dependsOnScores: r.dependsOnScores ?? c.seeds?.some(s => s.team.teamId === r.team.teamId && s.dependsOnScores) ?? false })))
+  const proven = (r, goal) => data.exact && !r.dependsOnScores && (r.odds[goal] === 0 || r.odds[goal] === 1)
   const cols = [
     { label: 'Team', desc: 'Team name.', text: r => r.team.displayName, logo: r => r.team.abbrName, weight: () => 'bold' },
     { label: 'Conf', desc: 'Conference.', text: r => r.conference },
-    ...GOALS.map(g => ({ label: g.label, desc: `${g.label} probability; change versus baseline in percentage points. Changes under one point appear as a dash.`, text: r => formatOdds(r.odds[g.value], data.exact && !r.dependsOnScores && (r.odds[g.value] === 0 || r.odds[g.value] === 1)), value: r => r.odds[g.value], z: '0%', goal: g.value, color: r => (g.value === 'playoffs' ? probShade : chanceShade)(r.odds[g.value]) })),
+    ...GOALS.map(g => ({ label: g.label, desc: `${g.label} probability; change versus baseline in percentage points. Changes under one point appear as a dash.`, text: r => formatOdds(r.odds[g.value], proven(r, g.value)), value: r => r.odds[g.value], z: '0%', goal: g.value, color: r => (g.value === 'playoffs' ? probShade : chanceShade)(r.odds[g.value]) })),
   ]
-  const rows = sorter.apply(teams, { ...Object.fromEntries(cols.map(c => [c.label, c.value ?? c.text])), change: r => Math.abs(change(r, 'playoffs') ?? 0) })
+  const rows = sorter.apply(teams, { ...Object.fromEntries(cols.map(c => [c.label, c.goal ? r => markerSort(r.odds[c.goal], proven(r, c.goal) ? r.odds[c.goal] ? 'clinched' : 'eliminated' : null) : c.value ?? c.text])), change: r => Math.abs(change(r, 'playoffs') ?? 0) })
   const api = { path: '/playoffs/simulate', params: { season: data.season, rules: data.rules }, note: `POST with picks=${encodePicks(picks)}; simulations=${data.simulations}; ${sorter.sort.key} ${sorter.sort.asc ? 'ascending' : 'descending'}.`, fields: { Team: 'team.displayName', Conf: 'conferences[].name', Probability: 'odds; changes=(odds-baseline)×100' } }
   const spec = { name: 'What-If probabilities', qualifier: seasonLabel(data.season), description: 'Picked outcomes are forced; all other games simulated.', rows, context: [{ kind: 'summary', text: scenarioSummary(data) }, { kind: 'summary', text: `Teams view probabilities simulate the unpicked games (${data.simulations.toLocaleString()} seasons).` }], cols: [...cols.flatMap(c => c.goal ? [c, { label: `${c.label} change`, desc: 'Change versus baseline in percentage points; changes under one point hidden.', text: r => delta(change(r, c.goal)), value: r => change(r, c.goal), z: '+0.0" pp";-0.0" pp";0" pp"' }] : [{ ...c, ...(c.label === 'Team' ? { badges: scoreBadges } : {}) }]), badgeStatusColumn({ label: 'Status', desc: SCORE_TIP, badges: scoreBadges })], api }
   spec.guide = spec.cols.filter(c => c.label !== 'Status')

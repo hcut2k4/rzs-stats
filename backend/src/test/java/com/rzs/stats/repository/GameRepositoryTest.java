@@ -206,6 +206,7 @@ class GameRepositoryTest {
         save(undated);
         save(game(6, 0, 1, -1, 0));
         save(game(7, 0, 1, 23, 0));
+        save(game(8, 0, 1, 21, 0));
         assertThat(gameRepository.findUnplayedGames(0)).extracting(GameEntity::getGameId).containsExactlyInAnyOrder(1, 2);
     }
 

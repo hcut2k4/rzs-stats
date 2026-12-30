@@ -77,8 +77,9 @@ public class PathService {
             }
             var conditioned = simulator.conditioned(state, probs, forced, simulations, seed, selected, abbr);
             var winning = conditioned.simulation();
-            var winOdds = fractions(winning, abbr);
-            boolean destiny = clinch.constrained(state, rules, constraints).markers().get(abbr)
+            boolean finished = state.remainingGames().isEmpty();
+            var winOdds = finished ? row.odds() : fractions(winning, abbr);
+            boolean destiny = finished ? row.odds().playoffs() == 1 : clinch.constrained(state, rules, constraints).markers().get(abbr)
                     .get(ClinchAnalyzer.Goal.PLAYOFFS) == ClinchAnalyzer.Marker.CLINCHED;
             int finalGames = row.wins() + row.losses() + row.ties() + forced.size();
             var needed = tracked.allWins().get(abbr).entrySet().stream().filter(e -> e.getValue().simulations() / (double) Math.max(1, tracked.simulations()) >= .005)
@@ -96,7 +97,7 @@ public class PathService {
                         || "eliminated".equals(markers.division()) && position <= divisionCount
                         || "clinched".equals(markers.division()) && position > divisionCount
                         || "clinched".equals(markers.oneSeed()) && position != 1) continue;
-                if (row.seedOdds().get(i) > 0 || winning.teams().get(abbr).seedCounts().get(i) > 0) { best = position; break; }
+                if (row.seedOdds().get(i) > 0 || !finished && winning.teams().get(abbr).seedCounts().get(i) > 0) { best = position; break; }
             }
             var roots = new ArrayList<RootGame>();
             for (var g : matrix.games()) {

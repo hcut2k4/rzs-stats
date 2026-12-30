@@ -171,7 +171,7 @@ class QbStatsPersistenceTest {
             ReflectionTestUtils.setField(client, "league", "TEST");
             var sync = new QbStatsSyncService(client, games, teams, repository, teamStats, writer);
             assertThat(sync.syncIncremental(2, java.util.Set.of())).isEqualTo(1);
-            assertThat(sync.getStatus().success()).isFalse();
+            assertThat(sync.getStatus().success()).isTrue();
             assertThat(passingRequests).containsExactly(2, 1);
             assertThat(repository.findInScope(2, 4, 4)).extracting(QbGameStatEntity::getRosterId).containsExactly("new-id");
 

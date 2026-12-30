@@ -231,6 +231,21 @@ class PlayoffPictureTest {
             assertThat(marker.path("division").asText()).as(team + " division").isEqualTo(seed <= 4 ? "clinched" : "eliminated");
             assertThat(marker.path("oneSeed").asText()).as(team + " first seed").isEqualTo(seed == 1 ? "clinched" : "eliminated");
         }
+        invalidation.changed();
+        var forecast = odds.odds(0, "madden").conferences().getFirst().teams();
+        var baseline = odds.baseline(0, "madden");
+        for (var row : forecast) {
+            String team = row.team().abbrName();
+            int seed = row(after, team).path("seed").asInt(8);
+            var expectedOdds = new ArrayList<Double>();
+            for (int i = 1; i <= 7; i++) expectedOdds.add(i == seed ? 1.0 : 0.0);
+            assertThat(row.seedOdds()).as(team + " seed odds").isEqualTo(expectedOdds);
+            assertThat(row.odds()).as(team + " odds").isEqualTo(new OddsService.Odds(seed <= 7 ? 1 : 0, seed <= 4 ? 1 : 0, seed == 1 ? 1 : 0));
+            var byRecord = baseline.baseline().allWins().get(team).values().iterator().next();
+            assertThat(byRecord.playoffs()).as(team + " by final record").isEqualTo(seed <= 7 ? byRecord.simulations() : 0);
+        }
+        assertThat(baseline.teams().get(promoted).round2()).isPositive();
+        assertThat(baseline.teams().get(displaced).round2()).isZero();
         save(1005, 0, 1, 19, 0, entities.get(engine.get(0)), entities.get(promoted), null, null);
         caches.getCache("playoffClinch").clear();
         http.perform(get("/api/playoffs/clinch?season=0")).andExpect(status().isOk()).andExpect(content().json(engineClinch));

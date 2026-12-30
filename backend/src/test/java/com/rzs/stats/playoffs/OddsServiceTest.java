@@ -386,9 +386,9 @@ class OddsServiceTest {
             };
             var changingSimulator = new SimulationService() {
                 @Override public Championship championship(SeasonStateLoader.State state, Map<Integer, Double> probabilities,
-                        int count, long seed, Rules rules, PlayoffProbability probability) {
+                        int count, long seed, Rules rules, PlayoffProbability probability, PlayoffSeeding.Result settled) {
                     changeInputs.run();
-                    return super.championship(state, probabilities, count, seed, rules, probability);
+                    return super.championship(state, probabilities, count, seed, rules, probability, settled);
                 }
                 @Override public Simulation simulate(SeasonStateLoader.State state, Map<Integer, Double> probabilities,
                         Map<Integer, Outcome> forced, int count, long seed, Rules rules) {
@@ -397,7 +397,7 @@ class OddsServiceTest {
                 }
             };
             var service = new OddsService(loader, elo, changingSimulator, 100, caches, gate, invalidation);
-            service.configureInputs(syncStatus, transactions);
+            service.configureInputs(syncStatus, transactions, games);
             if (origin.equals("live")) writer.save(service.odds(2, "madden"));
             else assertThat(writer.saveIfAbsent(2, 0, () -> service.historical(loader.loadAtStart(2, 0)))).isTrue();
             assertThat(syncStatus.fingerprint(2)).isNotEqualTo(originalFingerprint);

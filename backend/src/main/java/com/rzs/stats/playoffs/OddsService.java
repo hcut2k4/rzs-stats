@@ -49,25 +49,28 @@ public class OddsService {
     }
 
     private com.rzs.stats.service.SyncStatusService inputs;
+    private com.rzs.stats.repository.GameRepository games;
     private org.springframework.transaction.support.TransactionTemplate reads;
 
     @org.springframework.beans.factory.annotation.Autowired
-    void configureInputs(com.rzs.stats.service.SyncStatusService inputs, org.springframework.transaction.PlatformTransactionManager manager) {
+    void configureInputs(com.rzs.stats.service.SyncStatusService inputs, org.springframework.transaction.PlatformTransactionManager manager,
+                         com.rzs.stats.repository.GameRepository games) {
         this.inputs = inputs;
+        this.games = games;
         reads = new org.springframework.transaction.support.TransactionTemplate(manager);
         reads.setReadOnly(true);
         reads.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_REPEATABLE_READ);
     }
 
     private record Prepared(SeasonStateLoader.State state, Map<Integer, Double> probabilities,
-                            EloQueryService.Ratings ratings, Provenance provenance) {}
+                            EloQueryService.Ratings ratings, Provenance provenance, PlayoffSeeding.Result settled) {}
     private record Forecast(SeasonStateLoader.State state, SimulationService.Championship result, Provenance provenance) {}
 
     private Prepared prepare(Integer season, Integer week) {
-        return prepare(season, week, null, null);
+        return prepare(season, week, null, null, null);
     }
 
-    private Prepared prepare(Integer season, Integer week, SeasonStateLoader.State suppliedState, Map<Integer, Double> suppliedProbabilities) {
+    private Prepared prepare(Integer season, Integer week, SeasonStateLoader.State suppliedState, Map<Integer, Double> suppliedProbabilities, String rules) {
         java.util.function.Supplier<Prepared> load = () -> {
             var state = suppliedState != null ? suppliedState : week == null ? loader.load(season) : loader.loadAtStart(season, week);
             var ratings = week != null ? elo.ratingsAtStart(state.season(), week)
@@ -79,7 +82,9 @@ public class OddsService {
             var provenance = inputs == null ? null : new Provenance(
                     com.rzs.stats.service.SyncStatusService.hash(ratings.config().toString()),
                     inputs.fingerprint(ratings.config()), com.rzs.stats.model.entity.OddsSnapshotEntity.MODEL_VERSION);
-            return new Prepared(state, Map.copyOf(probabilities), ratings, provenance);
+            var settled = rules != null && games != null && state.remainingGames().isEmpty()
+                    ? PlayoffPictureService.settledSeeds(state, rules, games) : null;
+            return new Prepared(state, Map.copyOf(probabilities), ratings, provenance, settled);
         };
         return reads == null ? load.get() : reads.execute(status -> load.get());
     }
@@ -120,7 +125,7 @@ public class OddsService {
     int simulationCount() { return simulations; }
 
     Response compute(SeasonStateLoader.State state, String rules, Map<Integer, Double> probabilities, long generation) {
-        var forecast = forecast(state.season(), rules, generation, () -> prepare(state.season(), null, state, probabilities));
+        var forecast = forecast(state.season(), rules, generation, () -> prepare(state.season(), null, state, probabilities, rules));
         return response(forecast.state(), rules, forecast.result().baseline(), forecast.provenance());
     }
 
@@ -129,7 +134,7 @@ public class OddsService {
     }
 
     private Forecast forecast(int season, String rules) {
-        return forecast(season, rules, invalidation.generation(), () -> prepare(season, null));
+        return forecast(season, rules, invalidation.generation(), () -> prepare(season, null, null, null, rules));
     }
 
     private Forecast forecast(int season, String rules, long generation, java.util.function.Supplier<Prepared> load) {
@@ -154,7 +159,7 @@ public class OddsService {
                         neutral.put(home + ":" + away, elo.winProbability(prepared.ratings(), h.teamId(), a.teamId(), true));
                     }));
                     result = gate.execute(() -> simulator.championship(state, probabilities, simulations, seed(state, rules), selected,
-                            (home, away, finalGame) -> (finalGame ? neutral : hosted).get(home + ":" + away)));
+                            (home, away, finalGame) -> (finalGame ? neutral : hosted).get(home + ":" + away), prepared.settled()));
                 }
                 return new Forecast(state, result, prepared.provenance());
             });

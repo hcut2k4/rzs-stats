@@ -337,7 +337,7 @@ export const playoffOutlookImage = ({ team, probability, probabilityText, badges
     ctx.globalAlpha = 0.3
     ctx.fillRect(xs[1] + w * probability, y, w * (1 - probability), 12)
     ctx.globalAlpha = 1
-    text(ctx, `Out: ${formatOdds(1 - probability, finished)}`, xs[1], y + 27, 12, IMAGE.muted)
+    text(ctx, `Out: ${formatOdds(1 - probability, finished || !!markers?.playoffs)}`, xs[1], y + 27, 12, IMAGE.muted)
     y = 33
     if (jump) {
       text(ctx, 'MOMENTUM', xs[2], y, 12, IMAGE.muted, true)
