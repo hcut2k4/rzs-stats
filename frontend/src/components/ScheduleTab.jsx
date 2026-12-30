@@ -120,13 +120,7 @@ export default function ScheduleTab({ rows, season, isCurrent, prefix, source })
   return (
     <div>
       <h2 className="font-display font-bold uppercase text-2xl mb-2">Who has the toughest road ahead?</h2>
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <select className="field" aria-label="Find a team" value={picked?.id ?? ''} onChange={e => setPickedId(e.target.value ? Number(e.target.value) : null)}>
-          <option value="">Find a team…</option>
-          {[...teams].sort((a, b) => a.name.localeCompare(b.name)).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-        </select>
-        <ExportMenu spec={spec} />
-      </div>
+      <div className="flex justify-end mb-2"><ExportMenu spec={spec} /></div>
       {picked && (
         <div className="text-sm mb-2 border-l-2 border-accent pl-2">
           <p className="num">{detailText(picked)}</p>
@@ -141,7 +135,7 @@ export default function ScheduleTab({ rows, season, isCurrent, prefix, source })
             <span className="text-muted">SoS Left</span>
             {tougher}
           </div>
-          <div className="flex-1 min-w-0 h-[420px] sm:h-[600px]" role="img" aria-label="Scatter of the strength of each team's schedule so far against the strength of its remaining schedule, one team logo per point, in four corners split at 50%. The team menu gives each team's figures.">
+          <div className="flex-1 min-w-0 h-[420px] sm:h-[600px]" role="img" aria-label="Scatter of the strength of each team's schedule so far against the strength of its remaining schedule, one team logo per point, in four corners split at 50%.">
             <ResponsiveContainer width="100%" height="100%" onResize={width => setNarrow(width < 520)}>
               <ScatterChart margin={{ top: 4, right: 12, bottom: 0, left: 0 }}>
                 <CartesianGrid strokeDasharray="2 4" stroke="rgb(var(--line))" />
