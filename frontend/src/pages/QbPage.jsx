@@ -482,6 +482,13 @@ export default function QbPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
+  // All-time is one choice across both tabs; a leaderboard week view survives unless All-time was picked.
+  const changeTab = next => {
+    if (next === 'movement') setBasis(scope === 'alltime' ? 'alltime' : 'season')
+    else setScope(s => basis === 'alltime' ? 'alltime' : s === 'alltime' ? 'season' : s)
+    setTab(next)
+  }
+
   useEffect(() => {
     getSeasons()
       .then(s => {
@@ -637,7 +644,7 @@ export default function QbPage() {
       <Tabs
         tabs={[{ value: 'leaderboard', label: 'Leaderboard' }, { value: 'movement', label: 'Movement' }]}
         value={tab}
-        onChange={setTab}
+        onChange={changeTab}
       />
 
       {tab === 'leaderboard' && (
