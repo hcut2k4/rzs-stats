@@ -103,7 +103,7 @@ class TeamEfficiencyCalculatorTest {
         var totals = new TeamEfficiencyCalculator.Totals();
         calculator.add(totals, a);
         calculator.add(totals, b);
-        var side = calculator.side(totals);
+        var side = calculator.side(totals, true);
         assertThat(side.drives()).isEqualTo(10);
         assertThat(side.plays()).isEqualTo(50);
         assertThat(side.pointsPerDrive()).isEqualTo(10.0 / 10);
@@ -125,7 +125,7 @@ class TeamEfficiencyCalculatorTest {
         row.setRedZoneTds(1);
         var totals = new TeamEfficiencyCalculator.Totals();
         calculator.add(totals, row);
-        assertThat(calculator.side(totals).redZoneTdRate()).isEqualTo(1.0 / 2);
+        assertThat(calculator.side(totals, true).redZoneTdRate()).isEqualTo(1.0 / 2);
     }
 
     @Test
@@ -136,14 +136,15 @@ class TeamEfficiencyCalculatorTest {
         row.setRedZoneTds(1);
         var totals = new TeamEfficiencyCalculator.Totals();
         calculator.add(totals, row);
-        assertThat(calculator.side(totals).redZoneTdRate()).isEqualTo(1.0);
+        assertThat(calculator.side(totals, true).redZoneTdRate()).isEqualTo(1.0);
     }
 
     @Test
     void everyRateIsNullWithoutAnyTotals() {
-        var side = calculator.side(new TeamEfficiencyCalculator.Totals());
+        var side = calculator.side(new TeamEfficiencyCalculator.Totals(), true);
         assertThat(side.drives()).isZero();
-        assertThat(side.plays()).isZero();
+        assertThat(side.plays()).isNull();
+        assertThat(side.playGames()).isZero();
         assertThat(side.pointsPerDrive()).isNull();
         assertThat(side.pointsPerPlay()).isNull();
         assertThat(side.yardsPerPlay()).isNull();
@@ -152,5 +153,65 @@ class TeamEfficiencyCalculatorTest {
         assertThat(side.redZoneTdRate()).isNull();
         assertThat(side.giveawayRate()).isNull();
         assertThat(side.sackRate()).isNull();
+    }
+
+    private TeamGameStatEntity game(int passAtt, int yards) {
+        var row = new TeamGameStatEntity();
+        row.setPassTds(1);
+        row.setPunts(3);
+        row.setPassAtt(passAtt);
+        row.setRushAtt(10);
+        row.setSacks(2);
+        row.setTotalYds(yards);
+        return row;
+    }
+
+    @Test
+    void gamesWithMissingPlayerLinesStayInDriveNumbersButNotPerPlayNumbers() {
+        var flagged = game(1, 400);
+        flagged.setPlayerLinesMissing(true);
+        var totals = new TeamEfficiencyCalculator.Totals();
+        calculator.add(totals, game(28, 200));
+        calculator.add(totals, game(0, 400));
+        calculator.add(totals, game(28, 200));
+        calculator.add(totals, flagged);
+        var side = calculator.side(totals, true);
+        assertThat(side.drives()).isEqualTo(16);
+        assertThat(side.pointsPerDrive()).isEqualTo(24.0 / 16);
+        assertThat(side.playGames()).isEqualTo(2);
+        assertThat(side.plays()).isEqualTo(80);
+        assertThat(side.yardsPerPlay()).isEqualTo(400.0 / 80);
+        assertThat(side.pointsPerPlay()).isEqualTo(12.0 / 80);
+        assertThat(side.sackRate()).isEqualTo(4.0 / 60);
+    }
+
+    @Test
+    void perPlayNumbersAreNullWhenFewerThanHalfTheGamesHaveFullLines() {
+        var totals = new TeamEfficiencyCalculator.Totals();
+        calculator.add(totals, game(28, 200));
+        calculator.add(totals, game(0, 400));
+        calculator.add(totals, game(0, 400));
+        var side = calculator.side(totals, true);
+        assertThat(side.playGames()).isZero();
+        assertThat(side.plays()).isNull();
+        assertThat(side.yardsPerPlay()).isNull();
+        assertThat(side.pointsPerPlay()).isNull();
+        assertThat(side.sackRate()).isNull();
+    }
+
+    @Test
+    void withoutDriveCountsOnlyTheDriveNumbersAreNull() {
+        var row = game(28, 200);
+        row.setThirdAtt(10);
+        row.setThirdConv(4);
+        var totals = new TeamEfficiencyCalculator.Totals();
+        calculator.add(totals, row);
+        var side = calculator.side(totals, false);
+        assertThat(side.drives()).isNull();
+        assertThat(side.pointsPerDrive()).isNull();
+        assertThat(side.seriesRate()).isNull();
+        assertThat(side.giveawayRate()).isNull();
+        assertThat(side.thirdDownRate()).isEqualTo(0.4);
+        assertThat(side.yardsPerPlay()).isEqualTo(5.0);
     }
 }

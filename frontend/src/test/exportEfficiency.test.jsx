@@ -11,7 +11,7 @@ vi.mock('../api/client')
 const { specs } = vi.hoisted(() => ({ specs: new Map() }))
 vi.mock('../components/ExportMenu', () => ({ default: ({ spec }) => { specs.set(spec.name, spec); return null } }))
 globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
-const side = (pointsPerDrive, extra = {}) => ({ drives: 20, plays: 100, pointsPerDrive, pointsPerPlay: 0.5, yardsPerPlay: 5, seriesRate: 0.7, thirdDownRate: 0.4, redZoneTdRate: 0.6, giveawayRate: 0.1, sackRate: 0.05, ...extra })
+const side = (pointsPerDrive, extra = {}) => ({ drives: 20, plays: 100, playGames: 2, pointsPerDrive, pointsPerPlay: 0.5, yardsPerPlay: 5, seriesRate: 0.7, thirdDownRate: 0.4, redZoneTdRate: 0.6, giveawayRate: 0.1, sackRate: 0.05, ...extra })
 const teams = [
   { teamId: 1, displayName: 'Aces', abbrName: 'ACE', games: 2, offense: side(3), defense: side(1, { giveawayRate: 0.3, sackRate: 0.1 }), netPointsPerDrive: 2 },
   { teamId: 2, displayName: 'Wolves', abbrName: 'WOL', games: 2, offense: side(1), defense: side(3, { giveawayRate: 0.05, sackRate: 0.01 }), netPointsPerDrive: -2 },
@@ -106,12 +106,21 @@ describe('Efficiency exports', () => {
     }
   })
   it.each(['Overview', 'Offense', 'Defense'])('exports null rates empty in %s CSV and workbook', async tab => {
-    const nullSide = Object.fromEntries(Object.keys(teams[0].offense).map(k => [k, ['drives', 'plays'].includes(k) ? 0 : null]))
+    const nullSide = Object.fromEntries(Object.keys(teams[0].offense).map(k => [k, ['drives', 'plays', 'playGames'].includes(k) ? 0 : null]))
     client.getEfficiency.mockResolvedValue([{ ...teams[0], offense: nullSide, defense: nullSide, netPointsPerDrive: null }])
     const spec = await show(tab)
     expect(toRows(spec)[1].slice(tab === 'Overview' ? 3 : 4).every(v => v === '')).toBe(true)
     expect(csvText(spec)).not.toContain('—')
     expect(buildWorkbook(spec).Sheets['Season 110'][tab === 'Overview' ? 'D2' : 'E2']).toMatchObject({ t: 's', v: '' })
+  })
+  it.each(['Overview', 'Offense', 'Defense'])('carries the incomplete-stats note into the %s export', async tab => {
+    const noDrives = { ...teams[0].offense, drives: null, pointsPerDrive: null }
+    client.getEfficiency.mockResolvedValue([{ ...teams[0], offense: noDrives, defense: noDrives, netPointsPerDrive: null }])
+    const spec = await show(tab)
+    expect(spec.context.map(c => c.text).join(' ')).toContain('drives cannot be counted')
+    expect(aiText(spec, 'https://example.com')).toContain('drives cannot be counted')
+    if (tab === 'Overview') expect(toRows(spec)[1][0]).toBe('')
+    else expect(toRows(spec)[1][2]).toBe('')
   })
   it('describes the actual side sort', async () => {
     await show('Offense')

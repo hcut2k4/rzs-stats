@@ -36,6 +36,8 @@ public class TeamGameStatEntity {
     private int xpMade;
     private int twoPtAtt;
     private int twoPtConv;
+    // Null on rows synced before this was recorded.
+    private Boolean playerLinesMissing;
 
     public Long getId() { return id; }
     public int getSeasonIndex() { return seasonIndex; }
@@ -90,4 +92,6 @@ public class TeamGameStatEntity {
     public void setTwoPtAtt(int twoPtAtt) { this.twoPtAtt = twoPtAtt; }
     public int getTwoPtConv() { return twoPtConv; }
     public void setTwoPtConv(int twoPtConv) { this.twoPtConv = twoPtConv; }
+    public Boolean getPlayerLinesMissing() { return playerLinesMissing; }
+    public void setPlayerLinesMissing(Boolean playerLinesMissing) { this.playerLinesMissing = playerLinesMissing; }
 }

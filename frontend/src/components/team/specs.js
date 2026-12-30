@@ -17,12 +17,12 @@ const qbBadges = r => r.qualified ? [] : [{ kind: 'chip', text: 'Unqualified', t
 
 const n = (label, desc, get, z = '0') => ({ label, desc, text: r => String(get(r)), value: r => get(r) ?? null, z })
 
-export const fingerprintSpec = (team, season, groups) => ({
+export const fingerprintSpec = (team, season, groups, note) => ({
   name: `${team.displayName} Fingerprint`,
   qualifier: `${seasonLabel(season)}. ${FINGERPRINT_SUMMARY}`,
   description: FINGERPRINT_SUMMARY,
-  notes: ['Percentile is the share of other teams this one beats, with ties counting half. Rank uses competition ranking, so tied teams share a place.', 'Missing values are empty and are left out of percentiles.'],
-  context: [{ kind: 'summary', text: FINGERPRINT_SUMMARY }, { kind: 'legend', imageHidden: true, items: [{ label: 'Poor' }, { label: 'Great' }] }, { kind: 'footnote', text: FINGERPRINT_FOOTER }],
+  notes: ['Percentile is the share of other teams this one beats, with ties counting half. Rank uses competition ranking, so tied teams share a place.', 'Missing values are empty and are left out of percentiles.', ...(note ? [note] : [])],
+  context: [{ kind: 'summary', text: FINGERPRINT_SUMMARY }, { kind: 'legend', imageHidden: true, items: [{ label: 'Poor' }, { label: 'Great' }] }, { kind: 'footnote', text: FINGERPRINT_FOOTER }, ...(note ? [{ kind: 'footnote', text: note }] : [])],
   image: fingerprintImage(groups),
   rows: groups.flatMap(g => g.rows.map(r => ({ ...r, group: g.title }))),
   cols: [

@@ -6,7 +6,7 @@ import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceA
 import QuadrantLabel from '../QuadrantLabel'
 import Section, { Empty, Loading } from './Section'
 import { teamLogoUrl } from '../../utils/teamLogo'
-import { halfPointScale, leaguePointsPerDrive, n2, signed, tierPoints } from '../../utils/efficiencyMetrics'
+import { NO_DRIVES_NOTE, gapNote, halfPointScale, leaguePointsPerDrive, n2, signed, tierPoints } from '../../utils/efficiencyMetrics'
 import { quadrant } from '../../utils/teamProfile'
 
 const Logo = ({ cx, cy, payload, logoSize, focus }) => (
@@ -37,7 +37,7 @@ export default function LeagueLandscape({ rows, teamId, loading, season, team })
   if (loading || !me) {
     return (
       <Section id="landscape" kicker="Points per drive" title="League Landscape">
-        {loading ? <Loading /> : <Empty>No efficiency data for this team yet.</Empty>}
+        {loading ? <Loading /> : <Empty>{gapNote(rows) === NO_DRIVES_NOTE ? 'NeonSportz is missing many punting stats for this season, so points per drive cannot be worked out.' : 'No efficiency data for this team yet.'}</Empty>}
       </Section>
     )
   }

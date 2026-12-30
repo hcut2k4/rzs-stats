@@ -224,8 +224,8 @@ class StatsControllerTest {
     }
     @Test
     void efficiencyReturnsNamedSidesAndDefaultsToRegularSeason() throws Exception {
-        var offense = new com.rzs.stats.model.dto.TeamEfficiencyDto.Side(10, 50, 2.5, 0.5, 5.0, 0.6, 0.4, 0.7, 0.1, 0.05);
-        var defense = new com.rzs.stats.model.dto.TeamEfficiencyDto.Side(12, 60, 1.5, 0.3, 4.0, 0.5, 0.3, 0.6, 0.2, 0.08);
+        var offense = new com.rzs.stats.model.dto.TeamEfficiencyDto.Side(10, 50, 2, 2.5, 0.5, 5.0, 0.6, 0.4, 0.7, 0.1, 0.05);
+        var defense = new com.rzs.stats.model.dto.TeamEfficiencyDto.Side(12, 60, 2, 1.5, 0.3, 4.0, 0.5, 0.3, 0.6, 0.2, 0.08);
         var dto = new com.rzs.stats.model.dto.TeamEfficiencyDto(1, "Eagles", "PHI", "Philadelphia", "NFC", "East", "000000", 1,
                 2, offense, defense, 1.0);
         when(efficiencyService.efficiency(4, com.rzs.stats.service.QbStatsService.Stage.REGULAR)).thenReturn(List.of(dto));
@@ -236,10 +236,10 @@ class StatsControllerTest {
                 .andExpect(jsonPath("$[0].abbrName").value("PHI"))
                 .andExpect(jsonPath("$[0].games").value(2))
                 .andExpect(jsonPath("$[0].netPointsPerDrive").value(1.0));
-        String[] fields = {"drives", "plays", "pointsPerDrive", "pointsPerPlay", "yardsPerPlay", "seriesRate",
+        String[] fields = {"drives", "plays", "playGames", "pointsPerDrive", "pointsPerPlay", "yardsPerPlay", "seriesRate",
                 "thirdDownRate", "redZoneTdRate", "giveawayRate", "sackRate"};
-        double[] off = {10, 50, 2.5, 0.5, 5.0, 0.6, 0.4, 0.7, 0.1, 0.05};
-        double[] def = {12, 60, 1.5, 0.3, 4.0, 0.5, 0.3, 0.6, 0.2, 0.08};
+        double[] off = {10, 50, 2, 2.5, 0.5, 5.0, 0.6, 0.4, 0.7, 0.1, 0.05};
+        double[] def = {12, 60, 2, 1.5, 0.3, 4.0, 0.5, 0.3, 0.6, 0.2, 0.08};
         for (int i = 0; i < fields.length; i++) {
             result.andExpect(jsonPath("$[0].offense." + fields[i]).value(org.hamcrest.Matchers.is(off[i]), Double.class));
             result.andExpect(jsonPath("$[0].defense." + fields[i]).value(org.hamcrest.Matchers.is(def[i]), Double.class));
@@ -272,14 +272,14 @@ class StatsControllerTest {
 
     @Test
     void efficiencySerializesUndefinedRatesAsExplicitNulls() throws Exception {
-        var side = new com.rzs.stats.model.dto.TeamEfficiencyDto.Side(0, 0, null, null, null, null, null, null, null, null);
+        var side = new com.rzs.stats.model.dto.TeamEfficiencyDto.Side(null, null, 0, null, null, null, null, null, null, null, null);
         var dto = new com.rzs.stats.model.dto.TeamEfficiencyDto(1, "Eagles", "PHI", null, null, null, null, null, 1, side, side, null);
         when(efficiencyService.efficiency(0, com.rzs.stats.service.QbStatsService.Stage.REGULAR)).thenReturn(List.of(dto));
         var result = mvc.perform(get("/api/efficiency").param("season", "0"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].netPointsPerDrive").value(org.hamcrest.Matchers.nullValue()));
         for (String name : List.of("offense", "defense")) {
-            for (String field : List.of("pointsPerDrive", "pointsPerPlay", "yardsPerPlay", "seriesRate", "thirdDownRate",
+            for (String field : List.of("drives", "plays", "pointsPerDrive", "pointsPerPlay", "yardsPerPlay", "seriesRate", "thirdDownRate",
                     "redZoneTdRate", "giveawayRate", "sackRate")) {
                 result.andExpect(jsonPath("$[0]." + name, org.hamcrest.Matchers.hasKey(field)))
                         .andExpect(jsonPath("$[0]." + name + "." + field).value(org.hamcrest.Matchers.nullValue()));

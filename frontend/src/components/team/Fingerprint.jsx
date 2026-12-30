@@ -29,7 +29,7 @@ function Slider({ row }) {
   )
 }
 
-export default function Fingerprint({ groups, spec, loading }) {
+export default function Fingerprint({ groups, spec, note, loading }) {
   const hasData = groups.some(g => g.rows.some(r => r.percentile != null))
   return (
     <Section
@@ -58,6 +58,7 @@ export default function Fingerprint({ groups, spec, loading }) {
         <span>Great</span>
         <span className="sm:ml-2">{FINGERPRINT_FOOTER}</span>
       </div>
+      {note && hasData && <p className="text-xs text-muted mt-1">{note}</p>}
     </Section>
   )
 }

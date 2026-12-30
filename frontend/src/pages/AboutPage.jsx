@@ -91,6 +91,7 @@ const STATS = config => [
       'Counts only the offense\'s own points: touchdowns, field goals and the extra points after its touchdowns. Pick-sixes and return scores are not charged to either side',
       'Drives are estimated: touchdowns + field goal attempts + punts + turnovers + failed fourth downs. End-of-half kneel-downs and clock-outs are not visible in the box score, so those possessions are missed',
       'Net Pts/Drive is offense minus defense. Higher is better on offense, lower is better on defense',
+      'Season 103 has no drive numbers: NeonSportz has lost many of that season\'s punting stats, so its drives cannot be counted. Points per drive, net, series %, turnovers per drive and drives per game are blank',
     ],
   },
   {
@@ -99,6 +100,7 @@ const STATS = config => [
     bullets: [
       'Expected points added (EPA) per play is the best public measure of efficiency, but it needs play-by-play data, which Madden does not provide. One goal of this site is to get as close to that insight as possible from box-score data. Points per play, points per drive and the other efficiency rates are those stand-ins. They use actual points, not expected points.',
       'Plays = pass attempts + rush attempts + sacks taken',
+      'Attempts come from player stats. A game where those are missing for a team is left out of its plays, points per play, yards per play and sack %, and a team with fewer than half its games complete shows a blank. This mostly affects Season 103',
       'Same offensive points as Points per Drive, but divided by plays instead of possessions, so a fast, short-drive offense can rate differently on the two',
     ],
   },

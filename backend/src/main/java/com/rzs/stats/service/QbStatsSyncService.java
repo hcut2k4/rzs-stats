@@ -85,7 +85,9 @@ public class QbStatsSyncService {
                     });
                     if (!full && !pending.contains(new SyncService.Week(season, week))
                             && repository.existsBySeasonIndexAndStageIndexAndWeekIndex(season, 1, week)
-                            && teamRepository.countBySeasonIndexAndStageIndexAndWeekIndex(season, 1, week) >= completedTeams.size()) continue;
+                            && teamRepository.countBySeasonIndexAndStageIndexAndWeekIndex(season, 1, week) >= completedTeams.size()
+                            // Season 0 has gaps in its player lines, so its older rows are fetched once more to flag them.
+                            && !(season == 0 && teamRepository.existsBySeasonIndexAndStageIndexAndWeekIndexAndPlayerLinesMissingIsNull(season, 1, week))) continue;
                     pending.add(new SyncService.Week(season, week));
                     status = new Status(true, "Syncing QB season " + season + ", week " + week, null, null);
                     List<NsPassingStat> passing = client.fetchPassingStats(season, 1, week);
@@ -164,8 +166,16 @@ public class QbStatsSyncService {
         Map<String, Integer> rushAtt = new HashMap<>();
         Map<String, Integer> punts = new HashMap<>();
         Map<String, int[]> kicks = new HashMap<>();
-        passing.forEach(p -> passAtt.merge(p.team__abbrName, p.passTotalAtt, Integer::sum));
-        rushing.forEach(r -> rushAtt.merge(r.team__abbrName, r.rushTotalAtt, Integer::sum));
+        Map<String, Integer> passYds = new HashMap<>();
+        Map<String, Integer> rushYds = new HashMap<>();
+        passing.forEach(p -> {
+            passAtt.merge(p.team__abbrName, p.passTotalAtt, Integer::sum);
+            passYds.merge(p.team__abbrName, p.passTotalYds, Integer::sum);
+        });
+        rushing.forEach(r -> {
+            rushAtt.merge(r.team__abbrName, r.rushTotalAtt, Integer::sum);
+            rushYds.merge(r.team__abbrName, r.rushTotalYds, Integer::sum);
+        });
         punting.forEach(p -> punts.merge(p.team__abbrName, p.puntTotalAtt, Integer::sum));
         for (NsKickingStat k : kicking) {
             int[] sums = kicks.computeIfAbsent(k.team__abbrName, a -> new int[4]);
@@ -206,9 +216,17 @@ public class QbStatsSyncService {
             row.setFumLost(t.offTotalFumLost);
             row.setTwoPtAtt(t.offTotal2PtAtt);
             row.setTwoPtConv(t.offTotal2PtConv);
+            boolean noKicker = !kicks.containsKey(abbr) && t.offTotalPassTDs + t.offTotalRushTDs > 0 && t.offTotal2PtAtt == 0;
+            row.setPlayerLinesMissing(noKicker || fallsShort(passYds.getOrDefault(abbr, 0), t.offTotalPassYds)
+                    || fallsShort(rushYds.getOrDefault(abbr, 0), t.offTotalRushYds));
             rows.add(row);
         }
         return rows;
+    }
+
+    // Player lines that cover under three quarters of the team's yards mean at least one player is absent.
+    private boolean fallsShort(int playerYards, Integer teamYards) {
+        return teamYards != null && teamYards > 20 && playerYards < 0.75 * teamYards;
     }
 
     record WeeklyStats(List<NsPassingStat> passing, List<NsRushingStat> rushing) {}

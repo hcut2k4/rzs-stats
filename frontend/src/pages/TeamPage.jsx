@@ -13,7 +13,7 @@ import QbRoom from '../components/team/QbRoom'
 import FranchiseHistory from '../components/team/FranchiseHistory'
 import Rivalries from '../components/team/Rivalries'
 import { arcSpec, fingerprintSpec, franchiseSpec, qbSpec, rivalrySpec, roadSpec, truthSpec } from '../components/team/specs'
-import { pct, signed } from '../utils/efficiencyMetrics'
+import { gapNote, pct, signed } from '../utils/efficiencyMetrics'
 import { useLoad } from '../utils/useLoad'
 import { PYPAT_TIP, LUCK_TIP, franchiseSummary } from '../utils/teamProfileCopy'
 import { SEASON_OFFSET, seasonLabel, seasonNumber } from '../utils/seasons'
@@ -136,6 +136,7 @@ export default function TeamPage() {
   ]
 
   const groups = fingerprint(team, all, effRows)
+  const gap = gapNote(effRows)
   const seasonGames = seasonArc(allGames.filter(g => g.season === season))
   const regularArc = seasonArc(seasonGames.filter(g => !g.playoff))
   const lanes = [
@@ -184,7 +185,7 @@ export default function TeamPage() {
       {failed.length > 0 && <p className="text-sm text-bad mb-6">Some sections could not load: {failed.join(', ')}.</p>}
       <div className="space-y-12">
         <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-10 items-start">
-          <Fingerprint groups={groups} spec={fingerprintSpec(team, season, groups)} loading={efficiency.loading} />
+          <Fingerprint groups={groups} spec={fingerprintSpec(team, season, groups, gap)} note={gap} loading={efficiency.loading} />
           <LeagueLandscape rows={effRows} teamId={teamId} season={season} team={team} loading={efficiency.loading} />
         </div>
         <PlayoffOutlook teamId={teamId} team={team} season={season} nextWeek={road.filter(r => r.week < 18).sort((a, b) => a.week - b.week)[0]?.week} />

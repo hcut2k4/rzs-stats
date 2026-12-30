@@ -26,7 +26,7 @@ const standing = (t, wins, losses, pypat, season = 1) => ({
   pythagoreanPat: pypat, winDiff: wins - pypat * (wins + losses), oppPyPatCurr: 0.5, oppPyPatPrev: 0.52,
   oppPyPatRemainingCurr: 0.48, oppPyPatRemainingPrev: 0.5, oppPyPatTotalCurr: 0.49, oppPyPatTotalPrev: 0.51,
 })
-const side = ppd => ({ drives: 50, plays: 300, pointsPerDrive: ppd, pointsPerPlay: 0.4, yardsPerPlay: 5, seriesRate: 0.7, thirdDownRate: 0.4, redZoneTdRate: 0.5, giveawayRate: 0.1, sackRate: 0.06 })
+const side = ppd => ({ drives: 50, plays: 300, playGames: 2, pointsPerDrive: ppd, pointsPerPlay: 0.4, yardsPerPlay: 5, seriesRate: 0.7, thirdDownRate: 0.4, redZoneTdRate: 0.5, giveawayRate: 0.1, sackRate: 0.06 })
 const eff = (t, off, def) => ({ ...t, games: 2, offense: side(off), defense: side(def), netPointsPerDrive: off - def })
 const eloGame = (season, week, homeScore, awayScore) => ({
   gameId: season * 100 + week, season, week, homeTeam: A, awayTeam: B, homeScore, awayScore,
@@ -65,6 +65,15 @@ describe('Team profile', () => {
 
   const kpi = label => screen.getAllByText(label).find(e => e.closest('dt')).closest('dt').parentElement
   const renderAt = path => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
+
+  it('explains missing drive numbers instead of showing an empty landscape', async () => {
+    const noDrives = { ...side(null), drives: null, pointsPerDrive: null }
+    client.getEfficiency.mockResolvedValue([A, B].map(t => ({ ...t, games: 2, offense: noDrives, defense: noDrives, netPointsPerDrive: null })))
+    renderAt('/teams/aaa')
+    const landscape = await screen.findByRole('region', { name: 'League Landscape' })
+    expect(await within(landscape).findByText(/points per drive cannot be worked out/)).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Team Fingerprint' })).getByText(/drives cannot be counted/)).toBeInTheDocument()
+  })
 
   it('shows the latest season profile with every section', async () => {
     renderAt('/teams/aaa')

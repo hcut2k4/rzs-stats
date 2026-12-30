@@ -53,6 +53,6 @@ public class QbStatsWeekWriter {
                 row.getFourthConv(), row.getRedZones(), row.getRedZoneTds(), row.getPassTds(),
                 row.getRushTds(), row.getIntsLost(), row.getFumLost(), row.getPunts(),
                 row.getFgAtt(), row.getFgMade(), row.getXpAtt(), row.getXpMade(),
-                row.getTwoPtAtt(), row.getTwoPtConv());
+                row.getTwoPtAtt(), row.getTwoPtConv(), row.getPlayerLinesMissing());
     }
 }
