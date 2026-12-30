@@ -1,7 +1,7 @@
 import { badgeStatusColumn } from '../../utils/exportTable'
 import { FINGERPRINT_SUMMARY, FINGERPRINT_FOOTER, FRANCHISE_NOTE, trajectoryCopy, LANDSCAPE_FOOTER, TRUTH_EXPLANATION, truthSummary, landscapeSummary, roadSummary, roadFooter, outlookTip, arcSummary, qbSummary, rivalrySummary, count } from '../../utils/teamProfileCopy'
 import { headerImage, fingerprintImage, truthImage, arcImage, franchiseImage, landscapeImage, roadImage, tableWithFooter } from './images'
-import { detailText, scheduleCaption, scheduleChartImage } from '../../utils/schedule'
+import { scheduleCaption, scheduleChartImage, soFarText } from '../../utils/schedule'
 import { goodBadColor, divergeColor } from '../../utils/heat'
 import { halfPointScale, leaguePointsPerDrive, tierPoints } from '../../utils/efficiencyMetrics'
 import { quadrant, projectedRecord, recordText, roadTiles, teamColor, eloPeaks } from '../../utils/teamProfile'
@@ -87,7 +87,7 @@ export const arcSpec = (team, season, games, inProgress = false) => {
 export const roadSpec = (team, season, road, sosLeft = {}, schedule = []) => {
   const tiles = roadTiles(recordText(projectedRecord(team, road)), road, sosLeft)
   const me = schedule.find(t => t.id === team.teamId)
-  const chart = me && { teams: schedule, id: me.id, line: detailText(me), caption: scheduleCaption(`Uses ${sosLeft.source}`) }
+  const chart = me && { teams: schedule, id: me.id, line: soFarText(me), caption: scheduleCaption(sosLeft.variant) }
   const spec = {
     name: `${team.displayName} Remaining Schedule`,
     qualifier: `${seasonLabel(season)} · ${count(road.length, 'game')} left. ${roadSummary(team, road)}`,

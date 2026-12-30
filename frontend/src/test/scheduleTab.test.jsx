@@ -5,7 +5,7 @@ import { vi } from 'vitest'
 import StandingsPage from '../pages/StandingsPage'
 import * as client from '../api/client'
 import { clearLoadCache } from '../utils/useLoad'
-import { CORNERS, changeText, cornerFor, scheduleScale, scheduleTeams } from '../utils/schedule'
+import { CORNERS, changeText, cornerFor, scheduleScale, scheduleTeams, soFarText } from '../utils/schedule'
 import { toRows, csvText, aiText, contextRows } from '../utils/exportTable'
 import { expectExportParity, recordingCanvas } from './exportParity'
 
@@ -65,6 +65,13 @@ describe('schedule rules', () => {
     expect(changeText(-0.02)).toBe('2.0 percentage points easier ahead')
     expect(changeText(0.0001)).toBe('under 0.1 percentage points tougher ahead')
     expect(changeText(0.5 - 0.5)).toBe('no change ahead')
+  })
+
+  it('says on team pages how the schedule so far compares with what is left', () => {
+    const text = change => soFarText({ x: 0.475, playedRankText: '23rd hardest of 32', change })
+    expect(text(0.097)).toBe("Schedule so far: 47.5% (23rd hardest of 32), 9.7 points easier than what's left.")
+    expect(text(-0.02)).toBe("Schedule so far: 47.5% (23rd hardest of 32), 2.0 points tougher than what's left.")
+    expect(text(0)).toBe("Schedule so far: 47.5% (23rd hardest of 32), the same as what's left.")
   })
 
   it.each([[[0.5]], [[0.49, 0.51]], [[0.3844, 0.7021]], [[0.2, 0.76]], [[0, 1]]])('keeps a centred, readable axis with a 50%% tick for %j', values => {
@@ -171,7 +178,7 @@ describe('Strength of Schedule tab', () => {
     const before = centre(container, 'DDD')
     fireEvent.click(screen.getByRole('button', { name: 'This season' }))
     expect(centre(container, 'DDD').x).toBeLessThan(before.x)
-    expect(container).toHaveTextContent("Opponent strength comes from this season's results")
+    expect(container).toHaveTextContent("Dashed lines mark an average opponent (50%). Based on this season's results.")
     fireEvent.click(screen.getByRole('tab', { name: 'Standings' }))
     expect(screen.getByRole('button', { name: 'This season' })).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(screen.getByRole('tab', { name: /Strength of Schedule/ }))
