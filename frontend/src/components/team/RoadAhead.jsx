@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { TeamLogo } from '../TeamLogo'
 import InfoTip from '../InfoTip'
 import ExportMenu from '../ExportMenu'
+import ScheduleChart from '../ScheduleChart'
 import Section, { Loading } from './Section'
 import { lean, pct0 } from '../../utils/eloLean'
 import { weekName } from '../../utils/playoffRounds'
@@ -38,6 +39,13 @@ export default function RoadAhead({ rows, projection, sosLeft, spec, teamHref, l
           </div>
         ))}
       </div>
+      {spec.chart && (
+        <div className="mb-4">
+          <p className="text-sm num mb-2">{spec.chart.line}</p>
+          <ScheduleChart teams={spec.chart.teams} highlightId={spec.chart.id} logoSize={22} highlightSize={36} caption={spec.chart.caption} className="h-80 sm:h-96"
+            label="Scatter of every team's schedule strength so far against what it has left, split at 50%, with this team ringed." />
+        </div>
+      )}
       <div className={`${ROW} border-b border-rule pb-1`}>
         <span className="th px-0">Week</span>
         <span className="th px-0">Opponent</span>

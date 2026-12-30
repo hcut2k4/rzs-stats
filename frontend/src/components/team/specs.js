@@ -1,6 +1,7 @@
 import { badgeStatusColumn } from '../../utils/exportTable'
 import { FINGERPRINT_SUMMARY, FINGERPRINT_FOOTER, FRANCHISE_NOTE, trajectoryCopy, LANDSCAPE_FOOTER, TRUTH_EXPLANATION, truthSummary, landscapeSummary, roadSummary, roadFooter, outlookTip, arcSummary, qbSummary, rivalrySummary, count } from '../../utils/teamProfileCopy'
-import { headerImage, fingerprintImage, truthImage, arcImage, franchiseImage, landscapeImage, tableWithFooter } from './images'
+import { headerImage, fingerprintImage, truthImage, arcImage, franchiseImage, landscapeImage, roadImage, tableWithFooter } from './images'
+import { detailText, scheduleCaption, scheduleChartImage } from '../../utils/schedule'
 import { goodBadColor, divergeColor } from '../../utils/heat'
 import { halfPointScale, leaguePointsPerDrive, tierPoints } from '../../utils/efficiencyMetrics'
 import { quadrant, projectedRecord, recordText, roadTiles, teamColor, eloPeaks } from '../../utils/teamProfile'
@@ -83,14 +84,17 @@ export const arcSpec = (team, season, games, inProgress = false) => {
   return spec
 }
 
-export const roadSpec = (team, season, road, sosLeft = {}) => {
+export const roadSpec = (team, season, road, sosLeft = {}, schedule = []) => {
   const tiles = roadTiles(recordText(projectedRecord(team, road)), road, sosLeft)
+  const me = schedule.find(t => t.id === team.teamId)
+  const chart = me && { teams: schedule, id: me.id, line: detailText(me), caption: scheduleCaption(`Uses ${sosLeft.source}`) }
   const spec = {
     name: `${team.displayName} Remaining Schedule`,
     qualifier: `${seasonLabel(season)} · ${count(road.length, 'game')} left. ${roadSummary(team, road)}`,
     description: roadSummary(team, road),
     notes: [roadFooter(team.displayName), ...tiles.map(t => `${t.label}: ${t.value ?? '—'}${t.note ? ` · ${t.note}` : ''}${t.source ? ` · Uses ${t.source}.` : ''}`)],
-    context: [{ kind: 'summary', text: roadSummary(team, road) }, ...tiles.map(t => ({ kind: 'summary', imageHidden: true, text: `${t.label}: ${t.value ?? '—'}${t.note ? ` · ${t.note}` : ''}` })), { kind: 'footnote', text: roadFooter(team.displayName) }],
+    context: [{ kind: 'summary', text: roadSummary(team, road) }, ...tiles.map(t => ({ kind: 'summary', imageHidden: true, text: `${t.label}: ${t.value ?? '—'}${t.note ? ` · ${t.note}` : ''}` })), ...(chart ? [{ kind: 'summary', imageHidden: true, text: chart.line }, { kind: 'footnote', imageHidden: true, text: chart.caption }] : []), { kind: 'footnote', text: roadFooter(team.displayName) }],
+    chart,
     tiles,
     rows: road,
     cols: [
@@ -103,7 +107,7 @@ export const roadSpec = (team, season, road, sosLeft = {}) => {
     ],
     api: { path: '/elo/upcoming', params: { season }, note: `Filtered to games involving teamId ${team.teamId}; playoff games (week index 18 and up) are left out.` },
   }
-  spec.image = tableWithFooter(spec)
+  spec.image = chart ? roadImage(spec, scheduleChartImage(schedule, me.id, { logoSize: 36, fadedSize: 26 })) : tableWithFooter(spec)
   return spec
 }
 

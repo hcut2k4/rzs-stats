@@ -1,7 +1,7 @@
 import { probShade, chanceShade, formatOdds, SEED_COLORS } from '../../utils/playoffOdds'
 import { markerOdds, markerValue } from '../playoffs/ClinchBadge'
 import { snapshotLabel } from './PlayoffMomentum'
-import { IMAGE, roundedRect, drawCellVisual, layoutTable, wrapText } from '../../utils/tableImage'
+import { IMAGE, roundedRect, drawCellVisual, drawTiles, layoutTable, wrapText } from '../../utils/tableImage'
 import { loadLogo } from '../../utils/teamLogo'
 import { drawChartPlot } from '../../utils/chartImage'
 import { ordinal, signed1, teamColor, eloPeaks, rankTone } from '../../utils/teamProfile'
@@ -20,6 +20,32 @@ export const tableWithFooter = spec => ({ async draw(ctx, width) {
   const table = await layoutTable({ ...spec, context: [] }, ctx)
   return { height: table.height, draw(ctx) {
     ctx.save()
+    ctx.scale(Math.min(1, width / table.width), 1)
+    table.draw(ctx, 0, 0)
+    ctx.restore()
+  } }
+} })
+
+// Road Ahead with its schedule chart, in the order the page shows them.
+export const roadImage = (spec, chart) => ({ async draw(ctx, width) {
+  const table = await layoutTable({ ...spec, tiles: undefined, context: [], minWidth: width }, ctx)
+  ctx.font = '12px sans-serif'
+  const above = wrapText(ctx, spec.chart.line, width - 20)
+  const below = wrapText(ctx, spec.chart.caption, width - 20)
+  const lineTop = 82
+  const chartTop = lineTop + above.length * 16 + 6
+  const captionTop = chartTop + 670
+  const tableTop = captionTop + below.length * 16 + 10
+  return { height: tableTop + table.height, async draw(ctx) {
+    drawTiles(ctx, spec.tiles, width)
+    above.forEach((value, i) => text(ctx, value, 10, lineTop + 8 + i * 16))
+    ctx.save()
+    ctx.translate(0, chartTop)
+    await drawChartPlot(ctx, 900, 694, chart, 16)
+    ctx.restore()
+    below.forEach((value, i) => text(ctx, value, 10, captionTop + 8 + i * 16, 12, IMAGE.muted))
+    ctx.save()
+    ctx.translate(0, tableTop)
     ctx.scale(Math.min(1, width / table.width), 1)
     table.draw(ctx, 0, 0)
     ctx.restore()

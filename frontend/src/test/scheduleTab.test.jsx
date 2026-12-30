@@ -152,7 +152,7 @@ describe('Strength of Schedule tab', () => {
     fireEvent.click(logos(container, 'AAA')[0])
     const order = [...container.querySelectorAll('g[data-team]')].map(g => [g.dataset.team, g.getAttribute('opacity')])
     expect(order.at(-1)).toEqual(['AAA', '1'])
-    expect(order).toContainEqual(['BBB', '0.35'])
+    expect(order).toContainEqual(['BBB', '0.45'])
   })
 
   it('brings the logo under the pointer to the front without letting the copy take the pointer', async () => {

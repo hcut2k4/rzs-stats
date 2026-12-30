@@ -50,3 +50,24 @@ export function scheduleTeams(rows, prefix) {
     })
     .sort((a, b) => b.y - a.y || a.name.localeCompare(b.name))
 }
+
+export const EASIER = '← Easier'
+export const TOUGHER = 'Tougher'
+export const axisPct = v => `${Math.round(v * 100)}%`
+const pct = v => (v * 100).toFixed(1) + '%'
+
+export const detailText = t => `${t.name} (${t.record}): played ${pct(t.x)} (${t.playedRankText}), left ${pct(t.y)} (${t.leftRankText}), ${changeText(t.change)}.`
+
+export const scheduleCaption = source => `Dashed lines mark 50%, an average opponent. Right of the line, the games played were against tougher opponents; above it, the games left are. ${source}, leaving out each opponent's games against the team itself.`
+
+// The image's version of ScheduleChart, as options for drawChartPlot.
+export function scheduleChartImage(teams, focus, sizes) {
+  const xScale = scheduleScale(teams.map(t => t.x))
+  const yScale = scheduleScale(teams.map(t => t.y))
+  return {
+    points: teams, league: AVERAGE_OPPONENT, xScale, yScale: { ...yScale, domain: [yScale.domain[1], yScale.domain[0]] },
+    focus, ...sizes, xTitle: 'SoS Played', yTitle: 'SoS Left', tickFormat: axisPct,
+    corners: CORNERS.map(c => ({ ...c, color: `rgb(${c.rgb})`, fill: `rgb(${c.rgb} / 0.1)` })),
+    ends: [{ text: `${EASIER} schedule`, color: `rgb(${CORNERS[2].rgb})` }, { text: `${TOUGHER} schedule →`, color: `rgb(${CORNERS[1].rgb})` }],
+  }
+}

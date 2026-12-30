@@ -12,6 +12,7 @@ import LeagueLandscape from '../components/team/LeagueLandscape'
 import QbRoom from '../components/team/QbRoom'
 import FranchiseHistory from '../components/team/FranchiseHistory'
 import Rivalries from '../components/team/Rivalries'
+import { scheduleTeams } from '../utils/schedule'
 import { arcSpec, fingerprintSpec, franchiseSpec, qbSpec, rivalrySpec, roadSpec, truthSpec } from '../components/team/specs'
 import { gapNote, NO_DRIVES_NOTE, pct, signed } from '../utils/efficiencyMetrics'
 import { useLoad } from '../utils/useLoad'
@@ -190,16 +191,19 @@ export default function TeamPage() {
           <LeagueLandscape rows={effRows} teamId={teamId} season={season} team={team} loading={efficiency.loading} />
         </div>
         <PlayoffOutlook teamId={teamId} team={team} season={season} nextWeek={road.filter(r => r.week < 18).sort((a, b) => a.week - b.week)[0]?.week} />
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
-          <ScoreboardTruth lanes={lanes} games={team.gamesPlayed} arc={regularArc} spec={truthSpec(team, season, lanes, regularArc)} />
+        {/* DOM order is the phone order; on wide screens QB Room fills the space beside the taller Road Ahead. */}
+        <div className={`grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-12 items-start ${showRoad ? 'lg:grid-rows-[auto_1fr_auto]' : ''}`}>
+          <div className="min-w-0"><ScoreboardTruth lanes={lanes} games={team.gamesPlayed} arc={regularArc} spec={truthSpec(team, season, lanes, regularArc)} /></div>
           {showRoad
-            ? <RoadAhead rows={road} loading={upcoming.loading} teamHref={teamHref} spec={roadSpec(team, season, road, { text: sosText(leftField), source: sosSource, rank: leftRank ? `${ordinal(leftRank.rank)} hardest of ${leftRank.of}` : null })}
+            ? <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2">
+              <RoadAhead rows={road} loading={upcoming.loading} teamHref={teamHref} spec={roadSpec(team, season, road, { text: sosText(leftField), source: sosSource, rank: leftRank ? `${ordinal(leftRank.rank)} hardest of ${leftRank.of}` : null }, scheduleTeams(all, sos))}
                 projection={{ record: recordText(projectedRecord(team, road)) }}
                 sosLeft={{ text: sosText(leftField), source: sosSource, tip: `${SOS_TIP} Remaining games only. Uses ${sosSource}.`, rank: leftRank ? `${ordinal(leftRank.rank)} hardest of ${leftRank.of}` : null }} />
-            : qbRoom}
+            </div>
+            : <div className="min-w-0">{qbRoom}</div>}
+          <div className="min-w-0 lg:col-span-2"><SeasonArc games={seasonGames} spec={arcSpec(team, season, seasonGames, inProgress)} teamHref={teamHref} loading={eloGames.loading} /></div>
+          {showRoad && <div className="min-w-0 lg:col-start-1 lg:row-start-2">{qbRoom}</div>}
         </div>
-        <SeasonArc games={seasonGames} spec={arcSpec(team, season, seasonGames, inProgress)} teamHref={teamHref} loading={eloGames.loading} />
-        {showRoad && qbRoom}
         <FranchiseHistory points={points} seasons={franchise} allTime={allTimeText} spec={franchiseSpec(team, franchise, points, allTimeText)} loading={trends.loading || history.loading || eloGames.loading} />
         <Rivalries rows={h2h} sorter={rivalrySort} specFor={shown => rivalrySpec(team, shown, rivalrySort.sort, h2h.length)} loading={eloGames.loading} />
       </div>

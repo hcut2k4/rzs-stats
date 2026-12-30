@@ -131,6 +131,7 @@ const PAGES = [
       'Every team grouped by division and ranked by Madden 27\'s division tiebreakers; click one for its profile, or click a team name in any table',
       'Profile: headline numbers with league ranks, a percentile fingerprint for offense and defense beside the league efficiency map, and actual wins against PyPAT and Elo expectations week by week',
       'Game-by-game season arc with upset flags and Elo after every game, the remaining schedule with Elo win probabilities and a projected record, and the team\'s quarterbacks',
+      'Road Ahead includes the Strength of Schedule chart from Standings with this team circled, while games remain. It uses the same opponent strength as the rest of the profile',
       'Franchise history: Elo across every season with its peak and low, season-by-season results, and the all-time record against every opponent',
       'Strength of Schedule in the profile header covers games played so far; Neutral luck means actual wins are within half a win of the scoring-margin expectation',
       'QB Room colors compare each stat with qualified quarterbacks across the league. Qualification requires 10 pass attempts per team game',
