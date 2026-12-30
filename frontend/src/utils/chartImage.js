@@ -22,7 +22,15 @@ export async function drawChart(spec) {
   return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG encoding failed')), 'image/png'))
 }
 
-export async function drawChartPlot(ctx, width, height, { points, league, xScale, yScale, focus, focusColor = IMAGE.accent }, plotTop = 70) {
+const offenseCorners = focus => [false, true].flatMap(right => [false, true].map(bottom => ({
+  right, bottom, lines: [`${right ? 'Good' : 'Bad'} ${focus != null ? 'O' : 'offense'}`, `${bottom ? 'Bad' : 'Good'} ${focus != null ? 'D' : 'defense'}`],
+})))
+
+export async function drawChartPlot(ctx, width, height, {
+  points, league, xScale, yScale, focus, focusColor = IMAGE.accent, corners = offenseCorners(focus), ends,
+  xTitle = 'Offense points per drive → better', yTitle = 'Defense points allowed per drive → better',
+  tickFormat = v => v.toFixed(1), logoSize = 44, fadedSize = 26,
+}, plotTop = 70) {
   ctx.font = '12px sans-serif'
   ctx.fillStyle = IMAGE.muted
   const left = 80, right = width - 30, top = plotTop, bottom = height - 80
@@ -34,28 +42,49 @@ export async function drawChartPlot(ctx, width, height, { points, league, xScale
     ctx.lineTo(x2, y2)
     ctx.stroke()
   }
+  for (const corner of corners.filter(c => c.fill)) {
+    const [x0, x1] = corner.right ? [x(league), right] : [left, x(league)]
+    const [y0, y1] = corner.bottom ? [y(league), bottom] : [top, y(league)]
+    ctx.fillStyle = corner.fill
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0)
+  }
+  ctx.fillStyle = IMAGE.muted
   ctx.strokeStyle = IMAGE.line
   ctx.setLineDash([2, 4])
   ctx.textAlign = 'center'
   xScale.ticks.forEach(tick => {
     line(x(tick), top, x(tick), bottom)
-    ctx.fillText(tick.toFixed(1), x(tick), bottom + 16)
+    ctx.fillText(tickFormat(tick), x(tick), bottom + 16)
   })
   ctx.textAlign = 'right'
   yScale.ticks.forEach(tick => {
     line(left, y(tick), right, y(tick))
-    ctx.fillText(tick.toFixed(1), left - 10, y(tick))
+    ctx.fillText(tickFormat(tick), left - 10, y(tick))
   })
   ctx.setLineDash([])
   line(left, top, left, bottom)
   line(left, bottom, right, bottom)
   ctx.textAlign = 'center'
-  ctx.fillText('Offense points per drive → better', (left + right) / 2, bottom + 44)
+  ctx.fillText(xTitle, (left + right) / 2, bottom + 44)
   ctx.save()
   ctx.translate(20, (top + bottom) / 2)
   ctx.rotate(-Math.PI / 2)
-  ctx.fillText('Defense points allowed per drive → better', 0, 0)
+  ctx.fillText(yTitle, 0, 0)
   ctx.restore()
+  if (ends) {
+    ctx.font = 'bold 12px sans-serif'
+    ends.forEach((end, i) => {
+      ctx.fillStyle = end.color
+      ctx.textAlign = i ? 'right' : 'left'
+      ctx.fillText(end.text, i ? right : left, bottom + 44)
+      ctx.save()
+      ctx.translate(20, (top + bottom) / 2)
+      ctx.rotate(-Math.PI / 2)
+      ctx.fillText(end.text, (i ? 1 : -1) * (bottom - top) / 2, 0)
+      ctx.restore()
+    })
+    ctx.font = '12px sans-serif'
+  }
   ctx.strokeStyle = IMAGE.muted
   ctx.setLineDash([4, 4])
   if (Number.isFinite(league)) {
@@ -64,14 +93,12 @@ export async function drawChartPlot(ctx, width, height, { points, league, xScale
   }
   ctx.setLineDash([])
   ctx.font = 'bold 12px sans-serif'
-  for (const goodOffense of [false, true]) {
-    for (const goodDefense of [true, false]) {
-      ctx.textAlign = goodOffense ? 'right' : 'left'
-      const labelX = goodOffense ? right - 8 : left + 8
-      const labelY = goodDefense ? top + 18 : bottom - 30
-      ctx.fillText(`${goodOffense ? 'Good' : 'Bad'} ${focus != null ? 'O' : 'offense'}`, labelX, labelY)
-      ctx.fillText(`${goodDefense ? 'Good' : 'Bad'} ${focus != null ? 'D' : 'defense'}`, labelX, labelY + 15)
-    }
+  for (const corner of corners) {
+    ctx.fillStyle = corner.color ?? IMAGE.muted
+    ctx.textAlign = corner.right ? 'right' : 'left'
+    const labelX = corner.right ? right - 8 : left + 8
+    const labelY = corner.bottom ? bottom - 30 : top + 18
+    corner.lines.forEach((text, i) => ctx.fillText(text, labelX, labelY + i * 15))
   }
   const logos = await Promise.all(points.map(point => loadLogo(point.abbr)))
   ctx.textAlign = 'center'
@@ -85,7 +112,7 @@ export async function drawChartPlot(ctx, width, height, { points, league, xScale
       ctx.filter = point.id === focus ? 'none' : 'grayscale(1)'
       if (point.id === focus) {
         ctx.beginPath()
-        ctx.arc(x(point.x), y(point.y), 27, 0, Math.PI * 2)
+        ctx.arc(x(point.x), y(point.y), logoSize / 2 + 5, 0, Math.PI * 2)
         ctx.fillStyle = IMAGE.bg
         ctx.fill()
         ctx.strokeStyle = focusColor
@@ -95,7 +122,7 @@ export async function drawChartPlot(ctx, width, height, { points, league, xScale
     }
     if (logos[i]) {
       try {
-        const size = focus != null && point.id !== focus ? 26 : 44
+        const size = focus != null && point.id !== focus ? fadedSize : logoSize
         ctx.drawImage(logos[i], x(point.x) - size / 2, y(point.y) - size / 2, size, size)
         ctx.restore()
         return
