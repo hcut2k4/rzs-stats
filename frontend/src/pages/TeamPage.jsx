@@ -196,7 +196,7 @@ export default function TeamPage() {
           <div className="min-w-0"><ScoreboardTruth lanes={lanes} games={team.gamesPlayed} arc={regularArc} spec={truthSpec(team, season, lanes, regularArc)} /></div>
           {showRoad
             ? <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2">
-              <RoadAhead rows={road} loading={upcoming.loading} teamHref={teamHref} spec={roadSpec(team, season, road, { text: sosText(leftField), source: sosSource, rank: leftRank ? `${ordinal(leftRank.rank)} hardest of ${leftRank.of}` : null }, scheduleTeams(all, sos))}
+              <RoadAhead rows={road} loading={upcoming.loading} teamHref={teamHref} spec={roadSpec(team, season, road, { text: sosText(leftField), source: sosSource, variant: sos, rank: leftRank ? `${ordinal(leftRank.rank)} hardest of ${leftRank.of}` : null }, scheduleTeams(all, sos))}
                 projection={{ record: recordText(projectedRecord(team, road)) }}
                 sosLeft={{ text: sosText(leftField), source: sosSource, tip: `${SOS_TIP} Remaining games only. Uses ${sosSource}.`, rank: leftRank ? `${ordinal(leftRank.rank)} hardest of ${leftRank.of}` : null }} />
             </div>

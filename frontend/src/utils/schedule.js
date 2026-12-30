@@ -23,11 +23,10 @@ export function scheduleScale(values) {
   }
 }
 
-export function changeText(change) {
-  if (Math.abs(change) < 1e-9) return 'no change ahead'
-  const points = Math.abs(change) * 100
-  return `${points < 0.05 ? 'under 0.1' : points.toFixed(1)} percentage points ${change > 0 ? 'tougher' : 'easier'} ahead`
-}
+const same = change => Math.abs(change) < 1e-9
+const points = change => (Math.abs(change) < 0.0005 ? 'under 0.1' : (Math.abs(change) * 100).toFixed(1))
+
+export const changeText = change => (same(change) ? 'no change ahead' : `${points(change)} percentage points ${change > 0 ? 'tougher' : 'easier'} ahead`)
 
 // Each measure is ranked over every team that has it, as team pages do, even if the team cannot be plotted.
 export function scheduleTeams(rows, prefix) {
@@ -58,7 +57,10 @@ const pct = v => (v * 100).toFixed(1) + '%'
 
 export const detailText = t => `${t.name} (${t.record}): played ${pct(t.x)} (${t.playedRankText}), left ${pct(t.y)} (${t.leftRankText}), ${changeText(t.change)}.`
 
-export const scheduleCaption = source => `Dashed lines mark 50%, an average opponent. Right of the line, the games played were against tougher opponents; above it, the games left are. ${source}, leaving out each opponent's games against the team itself.`
+// Team pages show the record and remaining figure already, so this only adds the schedule so far and the gap.
+export const soFarText = t => `Schedule so far: ${pct(t.x)} (${t.playedRankText}), ${same(t.change) ? 'the same as' : `${points(t.change)} points ${t.change > 0 ? 'easier' : 'tougher'} than`} what's left.`
+
+export const scheduleCaption = prefix => `Dashed lines mark an average opponent (50%). Based on ${prefix === 'Curr' ? 'this' : 'last'} season's results.`
 
 // The image's version of ScheduleChart, as options for drawChartPlot.
 export function scheduleChartImage(teams, focus, sizes) {

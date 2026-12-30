@@ -55,7 +55,7 @@ export default function ScheduleTab({ rows, season, isCurrent, prefix, source })
   const picked = teams.find(t => t.id === pickedId)
   const missing = rows.length - teams.length
   const omitted = missing ? `${missing} ${missing === 1 ? 'team is' : 'teams are'} left out because a schedule strength is missing.` : null
-  const caption = scheduleCaption(`Opponent strength comes from ${source}`)
+  const caption = scheduleCaption(prefix)
   const spec = scheduleSpec({ teams, rows, season, prefix, source, picked, omitted, caption })
 
   return (

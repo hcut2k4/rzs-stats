@@ -19,18 +19,18 @@ const standing = (teamId, abbrName, played, left) => ({
 const standings = [standing(1, 'RAA', 0.62, 0.53), standing(2, 'RBB', 0.45, 0.43), standing(3, 'RCC', 0.38, 0.56)]
 const team = { teamId: 1, displayName: 'RAA', abbrName: 'RAA', wins: 1, losses: 1, ties: 0 }
 const rows = [{ week: 2, home: false, opp: { teamId: 2, displayName: 'RBB', abbrName: 'RBB' }, oppElo: 1530, winProb: 0.46, game: { homeWinProbability: 0.54, awayWinProbability: 0.46 } }]
-const sosLeft = { text: '53.0%', rank: '2nd hardest of 3', source: 'previous-season opponent quality' }
+const sosLeft = { text: '53.0%', rank: '2nd hardest of 3', source: 'previous-season opponent quality', variant: 'Prev' }
 const build = (schedule = scheduleTeams(standings, 'Prev')) => roadSpec(team, 1, rows, sosLeft, schedule)
 const show = spec => render(<MemoryRouter><RoadAhead rows={rows} projection={{ record: '1-2' }} sosLeft={sosLeft} spec={spec} teamHref={() => '/'} /></MemoryRouter>)
 const logo = (container, abbr) => [...container.querySelectorAll(`g[data-team="${abbr}"] image`)].at(-1)
-const line = 'City RAA (1-1): played 62.0% (1st hardest of 3), left 53.0% (2nd hardest of 3), 9.0 percentage points easier ahead.'
+const line = "Schedule so far: 62.0% (1st hardest of 3), 9.0 points tougher than what's left."
 
 it('shows the schedule chart between the summary numbers and the games, with this team ringed', () => {
   const { container } = show(build())
   const sentence = screen.getByText(line)
   expect(screen.getByText('Projected record').compareDocumentPosition(sentence) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(sentence.compareDocumentPosition(screen.getByText('Win probability')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  expect(container).toHaveTextContent("Uses previous-season opponent quality, leaving out each opponent's games")
+  expect(container).toHaveTextContent("Dashed lines mark an average opponent (50%). Based on last season's results.")
   expect(container.querySelectorAll('circle')).toHaveLength(1)
   expect(logo(container, 'RAA').getAttribute('width')).toBe('36')
   expect(logo(container, 'RBB').getAttribute('width')).toBe('22')
@@ -66,7 +66,7 @@ it('exports the whole section: games as the table, this team’s schedule figure
     ],
   })
   expect(toRows(spec)).toHaveLength(2)
-  expect(csvText(spec)).not.toContain('percentage points')
+  expect(csvText(spec)).not.toContain('Schedule so far')
   expect(contextRows(spec).flat()).toContain(line)
   expect(aiText(spec)).toContain(line)
 })
@@ -80,7 +80,7 @@ it('draws the image in the page’s order: numbers, chart, then games', async ()
   await act(async () => { panel = await spec.image.draw(ctx, 900); await panel.draw(ctx) })
   const texts = ctx.log.filter(c => c.type === 'text')
   const y = text => texts.find(t => t.text.startsWith(text)).y
-  const order = ['Projected record', 'City RAA (1-1)', 'The hard part', 'SoS Played', 'Dashed lines', 'Week'].map(y)
+  const order = ['Projected record', 'Schedule so far', 'The hard part', 'SoS Played', 'Dashed lines', 'Week'].map(y)
   expect(order).toEqual([...order].sort((a, b) => a - b))
   expect(panel.height).toBeGreaterThan(y('Week'))
   // the game list is stretched to the chart's width, so its last column starts near the right edge
