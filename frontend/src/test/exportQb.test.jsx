@@ -59,6 +59,23 @@ async function showMovement() {
   await waitFor(() => expect(specs.has('QB rank history')).toBe(true))
 }
 
+it('keeps the All-time choice when switching tabs', async () => {
+  await show()
+  const tab = name => fireEvent.click(screen.getByRole('tab', { name }))
+  const pick = name => fireEvent.click(screen.getByRole('button', { name, exact: true }))
+  pick('All-time')
+  tab('Movement')
+  await waitFor(() => expect(client.getQbMovement).toHaveBeenLastCalledWith(expect.objectContaining({ basis: 'alltime' })))
+  pick('Season')
+  tab('Leaderboard')
+  await waitFor(() => expect(client.getQbLeaderboard).toHaveBeenLastCalledWith(expect.objectContaining({ scope: 'season' })))
+  tab('Movement')
+  await waitFor(() => expect(client.getQbMovement).toHaveBeenLastCalledWith(expect.objectContaining({ basis: 'season' })))
+  pick('All-time')
+  tab('Leaderboard')
+  await waitFor(() => expect(client.getQbLeaderboard).toHaveBeenLastCalledWith(expect.objectContaining({ scope: 'alltime' })))
+})
+
 describe('QB exports', () => {
   it('drops loaded rows and their export when the new stage has no weeks', async () => {
     await show()
