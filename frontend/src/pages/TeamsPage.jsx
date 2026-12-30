@@ -2,7 +2,7 @@ import InfoTip from '../components/InfoTip'
 import { PYPAT_TIP } from '../utils/teamProfileCopy'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getSeasons, getStandings, getEloGames, getEloRatings } from '../api/client'
+import { getSeasons, getStandings, getEloGames, getEloRatings, getPlayoffPicture } from '../api/client'
 import PageHeader from '../components/PageHeader'
 import ExportMenu from '../components/ExportMenu'
 import { TeamLogo } from '../components/TeamLogo'
@@ -13,6 +13,10 @@ const pct = v => (v * 100).toFixed(1) + '%'
 const FORM = { W: 'bg-good', L: 'bg-bad', T: 'bg-muted' }
 const FORM_GAMES = 5
 const SCOPE = 'Record, PyPAT and last 5 are regular season only. Elo rank includes playoffs.'
+
+// Madden's own tiebreakers, as the playoff picture ranks them; null until a game has been played.
+const maddenPlaces = picture => !picture?.gamesPlayed ? null
+  : new Map(picture.conferences.flatMap(c => [...c.seeds, ...c.hunt]).map(r => [r.team.teamId, r.seed ?? r.rank]))
 
 export default function TeamsPage() {
   const [data, setData] = useState(null)
@@ -28,7 +32,8 @@ export default function TeamsPage() {
         // Form and Elo rank are extras: the index still works if either fails.
         Promise.all([getEloGames(latest).catch(() => []), getEloRatings(latest).catch(() => [])])
           .then(([games, ratings]) => { if (live) setExtras({ games, ratings }) })
-        return getStandings(latest).then(rows => ({ rows, season: latest }))
+        return Promise.all([getStandings(latest), getPlayoffPicture(latest).catch(() => null)])
+          .then(([rows, picture]) => ({ rows, season: latest, places: maddenPlaces(picture) }))
       })
       .then(d => { if (live) setData(d) })
       .catch(() => { if (live) setError(true) })
@@ -40,10 +45,14 @@ export default function TeamsPage() {
   const form = teamId => teamGames(extras.games, teamId).filter(g => !g.playoff).slice(-FORM_GAMES)
   const eloRank = teamId => extras.ratings.find(r => r.teamId === teamId)?.rank
   const divisions = [...new Set(rows.map(r => r.division))].sort()
-  const ordered = divisions.flatMap(d => rows.filter(r => r.division === d).sort((a, b) => b.winPct - a.winPct || b.pythagoreanPat - a.pythagoreanPat))
+  const places = data?.places
+  const byPlace = places
+    ? (a, b) => places.get(a.teamId) - places.get(b.teamId)
+    : (a, b) => b.winPct - a.winPct || b.pythagoreanPat - a.pythagoreanPat
+  const ordered = divisions.flatMap(d => rows.filter(r => r.division === d).sort(byPlace))
   const spec = season == null ? null : {
     name: 'Teams',
-    qualifier: `${seasonLabel(season)} · grouped by division · win % descending within each. ${SCOPE}`,
+    qualifier: `${seasonLabel(season)} · grouped by division · ${places ? 'Madden tiebreaker order' : 'win % descending'} within each. ${SCOPE}`,
     description: 'Every team with its division, record, PyPAT, Elo rank and its last five regular-season results. ' + SCOPE,
     context: [{ kind: 'footnote', text: SCOPE }],
     rows: ordered,
@@ -56,7 +65,7 @@ export default function TeamsPage() {
       { label: 'Elo Rank', desc: 'Rank by Elo after the latest week, including playoffs.', text: r => String(eloRank(r.teamId) ?? ''), value: r => eloRank(r.teamId) ?? null, z: '0' },
       { label: 'Last 5', form: r => form(r.teamId).map(g => g.result), desc: 'Results of the last five regular-season games, oldest first.', text: r => form(r.teamId).map(g => g.result).join('') },
     ],
-    api: { path: '/standings', params: { season }, note: `Grouped by division, then win % and PyPAT descending. Elo rank from /api/elo/ratings?season=${season}; last five from /api/elo/games?season=${season}.` },
+    api: { path: '/standings', params: { season }, note: `Grouped by division, then ${places ? `Madden tiebreaker order from /api/playoffs/picture?season=${season}` : 'win % and PyPAT descending'}. Elo rank from /api/elo/ratings?season=${season}; last five from /api/elo/games?season=${season}.` },
   }
 
   return (

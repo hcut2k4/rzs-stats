@@ -126,7 +126,7 @@ const PAGES = [
   {
     name: 'Teams',
     bullets: [
-      'Every team grouped by division; click one for its profile, or click a team name in any table',
+      'Every team grouped by division and ranked by Madden 27\'s tiebreaker rules, the same order as the Playoffs page; click one for its profile, or click a team name in any table',
       'Profile: headline numbers with league ranks, a percentile fingerprint for offense and defense beside the league efficiency map, and actual wins against PyPAT and Elo expectations week by week',
       'Game-by-game season arc with upset flags and Elo after every game, the remaining schedule with Elo win probabilities and a projected record, and the team\'s quarterbacks',
       'Franchise history: Elo across every season with its peak and low, season-by-season results, and the all-time record against every opponent',

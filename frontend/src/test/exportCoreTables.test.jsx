@@ -24,11 +24,41 @@ beforeEach(() => {
   specs.clear()
   client.getSeasons.mockResolvedValue([5])
   client.getEloRatings.mockResolvedValue([{ teamId: 1, rank: 2 }, { teamId: 2, rank: 30 }])
+  client.getPlayoffPicture.mockRejectedValue(new Error('no picture'))
   client.getEloGames.mockResolvedValue([
     { gameId: 1, season: 5, week: 0, homeTeam: teams[0], awayTeam: teams[1], homeScore: 20, awayScore: 10, homeWinProbability: 0.6, awayWinProbability: 0.4 },
     { gameId: 2, season: 5, week: 1, homeTeam: teams[0], awayTeam: teams[1], homeScore: 7, awayScore: 7 },
     { gameId: 3, season: 5, week: 18, homeTeam: teams[0], awayTeam: teams[1], homeScore: 7, awayScore: 10, homeWinProbability: 0.6, awayWinProbability: 0.4 },
   ])
+})
+
+it('ranks each division by Madden tiebreakers, not PyPAT', async () => {
+  const tied = [
+    { ...teams[0], wins: 3, losses: 3, ties: 0, winPct: 0.5, pythagoreanPat: 0.4 },
+    { ...teams[1], wins: 3, losses: 3, ties: 0, winPct: 0.5, pythagoreanPat: 0.6 },
+    teams[2],
+  ]
+  const place = (teamId, at) => ({ ...at, team: { teamId } })
+  client.getStandings.mockResolvedValue(tied)
+  client.getPlayoffPicture.mockResolvedValue({
+    gamesPlayed: 6,
+    conferences: [
+      { name: 'AFC', seeds: [place(1, { seed: 4 })], hunt: [place(2, { rank: 9 })] },
+      { name: 'NFC', seeds: [place(3, { seed: 1 })], hunt: [] },
+    ],
+  })
+  const { container } = render(<MemoryRouter><TeamsPage /></MemoryRouter>)
+  await waitFor(() => expect(container.querySelectorAll('li a')).toHaveLength(3))
+  expect([...container.querySelectorAll('li a')].map(a => a.getAttribute('href'))).toEqual(['/teams/BUF', '/teams/NE', '/teams/SEA'])
+  expect(specs.get('Teams').rows.map(r => r.teamId)).toEqual([1, 2, 3])
+  expect(specs.get('Teams').qualifier).toContain('Madden tiebreaker order')
+})
+
+it('falls back to win % then PyPAT before any game is played', async () => {
+  client.getStandings.mockResolvedValue([{ ...teams[1], winPct: 0 }, { ...teams[0], winPct: 0 }])
+  client.getPlayoffPicture.mockResolvedValue({ gamesPlayed: 0, conferences: [{ name: 'AFC', seeds: [{ seed: 1, team: { teamId: 2 } }, { seed: 2, team: { teamId: 1 } }], hunt: [] }] })
+  render(<MemoryRouter><TeamsPage /></MemoryRouter>)
+  await waitFor(() => expect(specs.get('Teams')?.rows.map(r => r.teamId)).toEqual([1, 2]))
 })
 
 it.each([false, true])('preserves division order, accents and regular-season form with reversed API order: %s', async reverse => {
