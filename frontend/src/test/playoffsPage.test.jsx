@@ -46,6 +46,20 @@ describe('Playoff picture', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('tab=picture')
   })
 
+  it('lists proven-eliminated teams as Eliminated, below the teams still in the hunt', async () => {
+    const [first, ...rest] = pictureFixture.conferences.find(c => c.name === 'AFC').hunt
+    client.getPlayoffClinch.mockResolvedValue({ teams: [{ team: first.team, playoffs: 'eliminated' }] })
+    show()
+    const header = await screen.findByRole('columnheader', { name: 'Eliminated' })
+    const rows = within(header.closest('tbody')).getAllByRole('row')
+    const last = rows.at(-1)
+    expect(rows.at(-2)).toContainElement(header)
+    expect(within(last).getByRole('link')).toHaveTextContent(first.team.displayName)
+    expect(within(last).getAllByRole('cell')[3]).toHaveTextContent('Eliminated')
+    expect(within(header.closest('tbody')).getByRole('columnheader', { name: 'In the hunt' })).toBeInTheDocument()
+    expect(rest.length).toBeGreaterThan(0)
+  })
+
   it('ignores old rules parameters and hides the comparison UI', async () => {
     show('/playoffs?rules=nfl')
     await screen.findByRole('region', { name: 'AFC' })

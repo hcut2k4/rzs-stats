@@ -117,8 +117,8 @@ class ScenarioServiceTest {
         for (var rules : List.of("madden", "nfl")) {
             var result = service.scenarios(state(race()), "A", rules);
             assertEquals("open", result.goals().division().status());
-            assertEquals(List.of(new Entry("Team A beat Team B", List.of(new Condition(0, "A")))), result.goals().division().clinchedBy());
-            assertEquals("Team B beat Team A", result.goals().division().eliminatedBy().getFirst().text());
+            assertEquals(List.of(new Entry("the Team A beat the Team B", List.of(new Condition(0, "A")))), result.goals().division().clinchedBy());
+            assertEquals("the Team B beat the Team A", result.goals().division().eliminatedBy().getFirst().text());
         }
     }
 

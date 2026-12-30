@@ -4,7 +4,7 @@ import PlayoffError from './PlayoffError'
 import OddsHistory from './OddsHistory'
 import InfoTip from '../InfoTip'
 import { SortTh, useSorter } from '../SortTh'
-import ClinchBadge, { useClinch, teamMarker, markerOdds, markerValue, clinchIcons, ClinchKey } from './ClinchBadge'
+import ClinchBadge, { useClinch, teamMarker, markerOdds, markerValue, markerSort, clinchIcons, ClinchKey } from './ClinchBadge'
 import { clinchExportSpec } from '../../utils/clinchMarks'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -58,12 +58,12 @@ function ConferenceProbability({ conference, data, clinch, championship, focused
   const getters = {
     team: r => r.team.displayName,
     record: r => (r.wins + (r.ties ?? 0) / 2) / (r.wins + r.losses + (r.ties ?? 0) || 1),
-    ...Object.fromEntries(GOALS.map(g => [g.value, r => markerValue(r.odds[g.value], r.markers?.[g.value])])),
+    ...Object.fromEntries(GOALS.map(g => [g.value, r => markerSort(r.odds[g.value], r.markers?.[g.value])])),
     ...Object.fromEntries(TITLE_COLS.map(([key]) => [key, r => r.title?.[key]])),
     seeds: r => r.seedOdds.reduce((sum, p, i) => sum + p * (8 - i), 0),
   }
   const rows = sorter.apply(conference.teams.map(r => ({ ...r, markers: teamMarker(clinch, r.team.teamId), title: championship?.teams.find(t => t.team.teamId === r.team.teamId) })), getters)
-  const goalCols = GOALS.map(g => ({ key: g.value, label: g.label, desc: `Chance of ${g.value === 'playoffs' ? 'making the playoffs. Green is high; red is low' : g.value === 'division' ? 'winning the division' : 'earning the No. 1 seed'}.`, text: r => markerOdds(r.odds[g.value], r.markers?.[g.value]), value: getters[g.value], z: '0%', color: r => (g.value === 'playoffs' ? probShade : chanceShade)(getters[g.value](r)) }))
+  const goalCols = GOALS.map(g => ({ key: g.value, label: g.label, desc: `Chance of ${g.value === 'playoffs' ? 'making the playoffs. Green is high; red is low' : g.value === 'division' ? 'winning the division' : 'earning the No. 1 seed'}.`, text: r => markerOdds(r.odds[g.value], r.markers?.[g.value]), value: r => markerValue(r.odds[g.value], r.markers?.[g.value]), z: '0%', color: r => (g.value === 'playoffs' ? probShade : chanceShade)(markerValue(r.odds[g.value], r.markers?.[g.value])) }))
   const titleCols = [...TITLE_COLS, ['round2', 'Reach round 2', 'Chance of reaching round 2, including a first-round bye.'], ['conferenceFinal', 'Conference final', 'Chance of reaching the conference final.']].map(([key, label, desc]) => ({ key, label, desc, text: r => formatOdds(r.title?.[key]), value: r => r.title?.[key] ?? null, z: '0%', color: r => chanceShade(r.title?.[key]) }))
   const teamTip = 'Team and proven clinch or elimination status.'
   const recordTip = 'Regular-season record; sorts by winning percentage.'

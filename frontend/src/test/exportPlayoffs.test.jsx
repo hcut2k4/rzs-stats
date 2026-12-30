@@ -100,7 +100,7 @@ it.each([true, false])('exports Picture tiebreaks, hunt positions, shaded odds a
   for (const conference of data.conferences) {
     const spec = specFor(`Playoffs — ${conference.name}`)
     await expectExportParity({ surface: 'playoff-picture', container: document.body, spec, scope: screen.getByRole('region', { name: conference.name }), ignore: [{ pattern: 'i', reason: 'The icon marks a tiebreak; the reason text is the Tiebreak column.' }] })
-    expect(spec.rows.filter(r => r.seed == null).map(r => spec.cols.find(c => c.label === 'Position').text(r))).toEqual(conference.hunt.map(() => 'In the hunt'))
+    expect(spec.rows.filter(r => r.seed == null).map(r => spec.cols.find(c => c.label === 'Position').text(r))).toEqual(spec.rows.filter(r => r.seed == null).map(r => r.markers?.playoffs === 'eliminated' ? 'Eliminated' : 'In the hunt'))
     expect(spec.cols.find(c => c.label === 'Team').weight(spec.rows[0])).toBe('bold')
     const tiebreak = spec.cols.find(c => c.label === 'Tiebreak')
     expect(tiebreak.badges(spec.rows[0])).toEqual(spec.rows[0].reasons.length ? [{ kind: 'chip', text: 'i' }] : [])

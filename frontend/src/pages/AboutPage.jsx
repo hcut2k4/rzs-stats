@@ -148,7 +148,7 @@ const PAGES = [
     name: 'Playoffs',
     bullets: [
       'Picture — “If the season ended today” applies end-of-season tiebreakers to completed regular-season games only. Unplayed games do not count; this is the current field, not a forecast.',
-      'The top four seeds in each conference are division leaders; seeds five through seven are wild cards. Every remaining team is shown in the hunt.',
+      'The top four seeds in each conference are division leaders; seeds five through seven are wild cards. Every remaining team is shown in the hunt, and teams proven out are listed below them as Eliminated.',
       "Seeds follow Madden 27's tiebreaker rules.",
       "Actual postseason matchups override engine pairings. Only completed results with both scores advance teams; later-round participants help settle earlier slots. Confirmed seeds agree across every consistent bracket; inferred seeds use engine order when actual games cannot settle the exact position.",
       'Picture shows the conference standings with the teams in the hunt, then the bracket below. What-If opens on Teams, with a Bracket switch. Seed 1 has a bye; Wild Card pairs 2–7, 3–6 and 4–5. The Divisional round reseeds: seed 1 hosts the lowest remaining seed, and the other two winners meet. Tiebreak explanations appear under the info icon. The hunt divider appears only in ascending seed order. Each conference exports the displayed order to Excel, CSV, an image or an AI-ready text block. Bracket exports name the team owning each clinch status and use Home/Away designations for the neutral-site Super Bowl. NFL, AFC and NFC marks come from ESPN like the team logos; the Lombardi Trophy illustration is by Teo\'s89 on Wikimedia Commons (CC BY-SA 4.0).',
@@ -214,7 +214,7 @@ const PAGES = [
   {
     name: 'Final-week scenarios',
     bullets: [
-      'With 1–16 games left across the league, final-week scenarios check every combination of wins and losses. In means the goal is secured in every outcome; out means it is impossible; open means it is unresolved. Each listed condition is a sufficient combination of results to clinch the goal or eliminate us. No ties are assumed and scores are unknown, so score-dependent tiebreakers can leave a goal open with no proven conditions.',
+      'With 1–16 games left across the league, final-week scenarios check every combination of wins and losses. In means the goal is secured in every outcome; out means it is impossible; open means it is unresolved. Each listed condition is a sufficient combination of results to clinch the goal or eliminate the team. No ties are assumed and scores are unknown, so score-dependent tiebreakers can leave a goal open with no proven conditions.',
     ],
   },
   {

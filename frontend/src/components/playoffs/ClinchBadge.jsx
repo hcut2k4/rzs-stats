@@ -10,6 +10,8 @@ export function useClinch(season, rules) {
 }
 export const teamMarker = (data, teamId) => data?.teams?.find(r => r.team.teamId === teamId)
 export const markerValue = (p, marker) => marker === 'clinched' ? 1 : marker === 'eliminated' ? 0 : p
+// For sorting only: proven results rank beyond any simulated chance, which can itself reach 1 or 0.
+export const markerSort = (p, marker) => marker === 'clinched' ? 2 : marker === 'eliminated' ? -1 : p
 export function markerOdds(p, marker) {
   return formatOdds(markerValue(p, marker), marker === 'clinched' || marker === 'eliminated')
 }

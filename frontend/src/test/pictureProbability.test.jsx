@@ -73,6 +73,19 @@ it.each(['picture', 'probability'])('sorts every %s column and exports the displ
   csv.mockRestore()
 }, 45000)
 
+it('ranks a clinched team above a team that only reached every simulation', async () => {
+  const data = structuredClone(odds)
+  const [simulated, clinched] = data.conferences[0].teams
+  simulated.odds.playoffs = 1
+  clinched.odds.playoffs = 1
+  client.getPlayoffOdds.mockResolvedValue(data)
+  client.getPlayoffClinch.mockResolvedValue({ ...clinch, teams: [{ team: clinched.team, playoffs: 'clinched' }] })
+  show('probability')
+  const table = await screen.findByRole('table', { name: 'AFC playoff probability' })
+  await waitFor(() => expect(displayedTeams(table).slice(0, 2)).toEqual([clinched.team.displayName, simulated.team.displayName]))
+  expect(bodyRows(table)[1]).toHaveTextContent('>99%')
+})
+
 it('shows the hunt divider only while seed order is ascending', async () => {
   show('picture')
   const table = await screen.findByRole('table', { name: 'AFC playoff picture' })

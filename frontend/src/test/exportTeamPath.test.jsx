@@ -243,9 +243,9 @@ it.each(['both empty', 'risks empty', 'rooting empty', 'both populated'])('expor
       expect(textCell(spec, 0, 'Swing')).toBe('12.34567')
     }
   }
-  const winsTable = screen.getByRole('table', { name: 'How many wins do we need?' })
+  const winsTable = screen.getByRole('table', { name: /How many wins|Chances by final record/ })
   fireEvent.click(within(winsTable).getByRole('columnheader', { name: 'Final record' }))
-  const sorted = captured.findLast(s => s.name.endsWith('How many wins do we need?'))
+  const sorted = captured.findLast(s => /How many wins|Chances by final record/.test(s.name))
   await expectExportParity({ surface: 'team-data-table', container, scope: winsTable, spec: sorted })
 })
 
