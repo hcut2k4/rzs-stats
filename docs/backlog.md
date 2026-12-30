@@ -25,6 +25,7 @@ Then:
 Release 3: Games hub.
 
 - Replaces the Elo Matchup and Elo Games tabs. Each game shows its Elo prediction or result and a short team comparison; the week picker includes upcoming weeks. Clicking a game opens a detailed matchup page. Elo keeps Ratings and History.
+- Use played games only for the data behind previews; needs the games marked first (item 19).
 - **Matchup preview** on the game page, also exported as one image: each offense beside the defense it faces, then the reverse, each cell with value, league rank and heat color. Stats were chosen by what predicted results in this league ([Statistics](statistics.md#what-predicts-results-in-this-league)), adjusted for opponent strength, over the whole season rather than recent weeks:
   - Overall: points per drive, series success %, TANY/A. Passing: ANY/A. Turnovers per drive.
   - Pass disruption: deflections plus interceptions per pass attempt.
@@ -34,27 +35,52 @@ Release 3: Games hub.
   - Needs completions, passing yards, rushing yards, 20+ yard runs, deflections and defensive interceptions stored per team, then a re-sync of past seasons.
 - **13. Actual wins vs expected wins chart**, on Standings. One bar per team, all 32, sorted from most over-performing to most under-performing, in team colors with logo, difference and "8.0 vs. 6.05". Expected wins add up each game's postgame win expectancy, which comes from the box score, not the final score (Luck already covers the final score). The same number appears on each game page.
 
-**19. Played games only.** A site-wide switch that leaves simulated games out, plus analysis only this split makes possible. Not in a release yet; it touches most calculations.
+**19. Played games only.** Calculate the "how good is this team or QB" stats from games users actually played. Not in a release yet; it touches most calculations, so it starts with a planning session.
 
-- **Why:** we can now tell the two apart ([Statistics](statistics.md)). 120 of 947 games so far were simulated, spread very unevenly: most team-seasons have 0 to 2, a few have 8 to 10. They also play differently: about 18% more passing yards and half the interceptions (0.6 a team against 1.3), so they flatter quarterbacks.
-- **The switch:** one control in the header, "All games" (default) or "Played only". It is kept in the page link, so shared links and exports show the same thing, and every export says which was used. Pages it cannot affect say so instead of quietly ignoring it.
-- **What it changes:** PyPAT, Luck, SoS, Elo, QB stats, efficiency and team profiles.
-- **What it never changes:** the official record, seeds, tiebreakers, clinch marks and everything on the Playoffs page, including saved odds history. Simulated games count in the league. Standings can show the played-only record beside the real one.
-- **Small samples:** always show how many games are left, and grey out a team or QB with too few. Leave them out of ranks, percentiles, color scales and league averages, as unqualified QBs are today. QB minimums scale with played games.
+**Why**
 
-Build in this order, each useful on its own:
+- In Madden, user skill matters more than anything else, and a simulated game does not measure it. Most simulated games are also S2W: one team is set to win in advance, based on who was available. The result says nothing about skill or luck.
+- Simulated stats look different too: about 18% more passing yards and half the interceptions (0.6 a team against 1.3).
+- We can now tell the two apart ([Statistics](statistics.md)): 120 of 947 games so far were simulated. Most team-seasons have 0 to 2, a few have 8 to 10, and no playoff game was simulated.
+- **Keep expectations modest.** With so few simulated games, most teams will barely move. The aim is less noise, not new headlines.
 
-1. **Mark the games.** Store played, simulated or unknown on the game itself, worked out from `catchesAllowed`, with an admin override. Use new columns: every sync overwrites the current `simmed` column with NeonSportz's flag, and games sync before box scores do. Fix the Games page first: its SIM badge and "Simmed" export column read NeonSportz's flag, so they say "No" for every game.
-2. **Splits, no switch yet.** A small "played / simulated" line on team pages and QB pages: record, points per drive, TANY/A.
-3. **The switch** for QB, efficiency, standings, trends, Home and team profiles. QB rows need a link to their game. Luck and SoS use one scope throughout: played wins against played PyPAT, opponents rated on played games. Cache keys gain the scope; compute the played-only version on first request rather than warming both.
-4. **Elo and predictions.** Ratings carry across seasons, so played-only needs its own full history. Backtest first: skip simulated games, count them at reduced weight, or keep as is. Change the default only if it clearly beats today's log loss. Early sign: the team with the better season so far wins 65% of both kinds.
+**Simulated games still count.** They are part of the league: they affect records, seeding, awards, XP, progression, regression and injuries. So this is a toggle, never a removal. Official records, seeds, tiebreakers and clinch marks always use every game.
 
-Ideas to try once games are marked:
+**What to calculate from played games**
 
-- **Owner boost.** A simulation knows only the roster; a played game adds the person holding the controller. Rate each team both ways and the gap is what the owner adds. Needs several seasons per owner, and owner changes handled.
-- **Helped or hurt by the sim.** Wins gained or lost in simulated games against what Elo expected, as a season-long league table.
-- **What if nobody had simmed?** Replay simulated games as Elo predictions and compare the standings with the real ones. Clearly labeled as a what-if.
-- **Likely to be simulated.** Some teams have far more simulated games than others. Flag their upcoming games and show the prediction for both cases.
+- **PyPAT:** points for and against in played games only.
+- **Luck:** actual win % over all games, simulated included, minus played-only PyPAT %. It then catches both kinds of luck: winning more than your scoring says you should, and being helped or hurt by sims. Example: a team at 62.5% overall whose played games rate it at 50% is 12.5 points lucky, or two wins over 16 games.
+- **Elo:** a rating of teams when a user is in control, across seasons. The expectation to test: it predicts played games better than today's Elo.
+- **QB stats:** which users are having the best seasons with their QBs, and whose numbers sims are dragging down or propping up. Showing the change in rank between the two views would answer that directly.
+- **Efficiency and team profiles**, for the same reason.
+- **Matchup previews in the Games hub (Release 3):** use played games for all the data behind them, so a preview shows how the two users really play.
+
+**The toggle: decide this first**
+
+- The site already has many controls: season, regular season or playoffs, conference, SoS season, tabs. Another one on every page would make it harder to use, so the leading idea is a single site-wide toggle.
+- Which setting is the default, and does the choice stick between visits?
+- How does a page, a shared link or an export show which setting is on without adding clutter? Exports must match the screen.
+- What do pages it cannot affect do?
+- Could some stats always use played games, with no toggle at all? Luck and matchup previews are candidates.
+
+**Other questions for planning**
+
+- SoS: rate opponents on played games only? Does a simulated game still count as part of a team's schedule?
+- Playoff odds and win predictions use Elo. If played-only Elo predicts better, should they switch to it regardless of the toggle? Future games could still end up simulated, and past odds snapshots should not be rewritten.
+- What to show when a team or QB has few played games: minimums, greying out, and whether they count in ranks, percentiles and color scales. QB minimums are based on team games today.
+- Season 103 is missing many player lines, so its QB and per-play numbers stay incomplete either way.
+
+**Technical notes**
+
+- **Marking games:** store played, simulated or unknown on the game itself, worked out from `catchesAllowed`, with an admin override. Use new columns: every sync overwrites the current `simmed` column with NeonSportz's flag, which is always false, and games sync before box scores do.
+- **Existing bug:** the Games page SIM badge and "Simmed" export column read that flag, so the badge never shows and exports say "No" for every game. Marking the games fixes both.
+- **Backfill:** `catchesAllowed` is already stored for every completed game, so marking old games needs no new download. QB rows have no link to their game and need one (season, week and team identify it).
+- **Elo:** ratings carry across seasons, so played-only needs its own full history. Backtest in the existing harness: skip simulated games, count them at reduced weight, or keep as is, and score each on played games only.
+- **Caching:** most site caches need the setting in their key (standings, trends, Elo, QB, efficiency). Working out the second version on first request, rather than warming both, keeps deploys and syncs fast.
+
+**Suggested order:** mark the games and fix the Games page; backtest Elo; plan the toggle with those results in hand; then PyPAT, Luck, QB stats and efficiency behind it. Marking the games should come before the Games hub, which needs it.
+
+**Considered and dropped:** rating what an owner adds beyond the roster by comparing played and simulated results (most teams have few simulated games, and S2W decides the winner); judging sims against Elo expectations (same reasons). Replaying simulated games with Elo to redo the standings is possible, but would change little.
 
 ## Later
 
