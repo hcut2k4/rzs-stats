@@ -212,6 +212,36 @@ describe('EloPage', () => {
     expect(await screen.findByText('90%')).toBeInTheDocument()
   })
 
+  it('replaces an empty projected week with a message and button to jump to the next unplayed week', async () => {
+    client.getEloHistory.mockResolvedValue([hist(1, 18)])
+    client.getEloUpcoming.mockResolvedValue([{
+      gameId: 9, season: 1, week: 19,
+      homeTeam: { abbrName: 'BUF' }, awayTeam: { abbrName: 'MIA' },
+      homeElo: 1700, awayElo: 1300, homeWinProbability: 0.9, awayWinProbability: 0.1,
+    }])
+    render(<MemoryRouter initialEntries={['/elo?tab=games']}><EloPage /></MemoryRouter>)
+    expect(await screen.findByText('No unplayed games in Wild Card.')).toBeInTheDocument()
+    expect(screen.queryByText(/No toss-ups/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'CSV' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Show Divisional' }))
+    expect(await screen.findByText('90%')).toBeInTheDocument()
+    expect(screen.getByLabelText('Week')).toHaveValue('19')
+  })
+
+  it('shows only the empty-week message when no later unplayed week exists', async () => {
+    client.getEloHistory.mockResolvedValue([hist(1, 22)])
+    client.getEloUpcoming.mockResolvedValue([{
+      gameId: 9, season: 1, week: 20,
+      homeTeam: { abbrName: 'BUF' }, awayTeam: { abbrName: 'MIA' },
+      homeElo: 1700, awayElo: 1300, homeWinProbability: 0.9, awayWinProbability: 0.1,
+    }])
+    render(<MemoryRouter initialEntries={['/elo?tab=games']}><EloPage /></MemoryRouter>)
+    expect(await screen.findByText('No unplayed games in Super Bowl.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Show / })).not.toBeInTheDocument()
+    expect(screen.queryByText(/No toss-ups/)).not.toBeInTheDocument()
+  })
+
   it('rates each projection on the Outlook tiers, shading the closest games heaviest', async () => {
     const team = (id, abbrName) => ({ teamId: id, abbrName, displayName: abbrName + 'x' })
     const game = (gameId, homeWinProbability) => ({

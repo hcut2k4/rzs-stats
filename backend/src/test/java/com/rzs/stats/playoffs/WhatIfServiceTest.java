@@ -276,7 +276,7 @@ class WhatIfServiceTest {
                 assertThat(conference.scenarioSeeds()).isEqualTo(conference.seeds());
                 assertThat(conference.seeds().stream().map(WhatIfService.Seed::row).toList())
                         .isEqualTo(expected.conferences().stream().filter(c -> c.name().equals(conference.name())).findFirst().orElseThrow().seeds().stream()
-                                .map(r -> new PlayoffPictureService.Row(r.seed(), r.rank(), r.team(), r.division(), r.divisionWinner(),
+                                .map(r -> new PlayoffPictureService.Row(r.seed(), r.rank(), r.team(), r.division(), r.divisionRank(), r.divisionWinner(),
                                         r.wins(), r.losses(), r.ties(), r.otherRulesSeed(), r.reasons(), r.seedSource(), null)).toList());
             }
         }

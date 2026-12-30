@@ -105,7 +105,7 @@ frontend/src/
 | `homeScore` / `awayScore` | Integer | null if not yet played |
 | `status` | Integer | ≥2 = completed; <2 = unplayed |
 | `simmed` | Boolean | true if game was simmed (not played by users) |
-| `completedAt` | Instant, nullable | When a sync first saw the stored game turn final; empty for games already final when first stored. For the league calendar |
+| `completedAt` | Instant, nullable | When a sync saw the stored game turn final, or first found it final in stage 1 of an already tracked current season. Initial and historical imports leave first-seen finals empty. Once set, the timestamp stays fixed. Used by the league calendar. |
 
 Unique constraint: `(seasonIndex, gameId)`. Indexes on `(seasonIndex, stageIndex, weekIndex)`, `homeTeam`, `awayTeam`.
 
@@ -273,7 +273,7 @@ Changed data evicts through `CacheNames.ALL` and warms site and playoff caches o
 
 ### QB and team stat sync
 
-Every poll checks database QB existence and team-row counts for completed weeks. Missing/short weeks, changed game weeks, failed weeks, and season 0 weeks whose team rows have no `playerLinesMissing` value yet (a one-time backfill) are fetched; idle polls make no stat HTTP requests. FULL additionally refreshes the current/previous stored weeks, or the latest two at season end, to catch missing passers and corrected kicking/punting values that row counts cannot detect. Each fetch reads passing, rushing, team, kicking and punting feeds with `size=100`. Throttling waits and retries up to six times.
+Every poll checks database QB existence and team-row counts for completed weeks. Missing or short weeks, changed game weeks, and failed replacements are fetched and rewritten. After this loop finishes, incremental sync fetches weeks in any season whose only issue is a null `playerLinesMissing` flag. It fills only the null flags on stored team rows and marks a team missing when it has no fresh row. The flag update commits separately, evicts `teamEfficiency`, and counts as a change for warming. A failed flag fetch is retried through the null check on the next poll. Manual full QB sync rewrites the requested weeks and skips the separate flag pass. Polls with no weeks to refresh or flags to fill make no stat HTTP requests. FULL additionally refreshes the current/previous stored weeks, or the latest two at season end, to catch missing passers and corrected kicking/punting values that row counts cannot detect. Each fetch reads passing, rushing, team, kicking and punting feeds with `size=100`. Throttling waits and retries up to six times.
 
 `QbStatsWeekWriter` replaces one week of QB and team rows together in a transaction. Its cache eviction happens before the pipeline warms, leaving QB and efficiency caches populated at completion. Traded passers are reassigned only when sack totals and nonnegative yard gaps identify a unique best move; rushing rows follow them. `/api/admin/sync/qb` manually rewrites all seasons, or just `?season=N`, under the same guard, then warms. Committed manual repairs advance `sync_settings.lastChangedAt`, including weeks committed before a later failure; unchanged repairs preserve it. QB sync always clears its running state and publishes failure after exceptions or errors, and overlapping calls fail explicitly.
 

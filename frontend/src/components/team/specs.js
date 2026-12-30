@@ -101,7 +101,7 @@ export const roadSpec = (team, season, road, sosLeft = {}) => {
       { label: 'Win probability', desc: 'This team\'s win probability from current Elo, home field included.', chance: r => r.winProb, text: r => pct0(r.winProb), value: r => r.winProb, z: '0%' },
       { label: 'Outlook', desc: outlookTip(), pill: () => true, text: r => { const l = lean(r.game); return l.tossUp ? l.tier.label : `${l.tier.label} ${r.winProb >= 0.5 ? 'win' : 'loss'}` } },
     ],
-    api: { path: '/elo/upcoming', params: { season }, note: `Filtered to games involving teamId ${team.teamId}.` },
+    api: { path: '/elo/upcoming', params: { season }, note: `Filtered to games involving teamId ${team.teamId}; playoff games (week index 18 and up) are left out.` },
   }
   spec.image = tableWithFooter(spec)
   return spec

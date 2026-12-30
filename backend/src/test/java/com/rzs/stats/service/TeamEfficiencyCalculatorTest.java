@@ -85,7 +85,9 @@ class TeamEfficiencyCalculatorTest {
         a.setThirdConv(1);
         a.setRedZones(1);
         a.setRedZoneTds(1);
+        a.setPlayerLinesMissing(false);
         var b = new TeamGameStatEntity();
+        b.setPlayerLinesMissing(false);
         b.setFgAtt(1);
         b.setFgMade(1);
         b.setPunts(5);
@@ -159,6 +161,7 @@ class TeamEfficiencyCalculatorTest {
         var row = new TeamGameStatEntity();
         row.setPassTds(1);
         row.setPunts(3);
+        row.setPlayerLinesMissing(false);
         row.setPassAtt(passAtt);
         row.setRushAtt(10);
         row.setSacks(2);
@@ -183,6 +186,17 @@ class TeamEfficiencyCalculatorTest {
         assertThat(side.yardsPerPlay()).isEqualTo(400.0 / 80);
         assertThat(side.pointsPerPlay()).isEqualTo(12.0 / 80);
         assertThat(side.sackRate()).isEqualTo(4.0 / 60);
+    }
+
+    @Test
+    void unflaggedSeason103GamesAreExcludedFromPerPlayNumbers() {
+        var row = game(28, 200);
+        row.setPlayerLinesMissing(null);
+        var totals = new TeamEfficiencyCalculator.Totals();
+        calculator.add(totals, row);
+        assertThat(calculator.side(totals, false).yardsPerPlay()).isNull();
+        row.setSeasonIndex(1);
+        assertThat(calculator.hasPlayLines(row)).isTrue();
     }
 
     @Test

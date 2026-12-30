@@ -161,7 +161,7 @@ it('exports projected games in the current scope with numeric edge, favored prob
   expect(spec.api).toMatchObject({ path: '/elo/upcoming', params: {} })
   expect(client.getEloUpcoming).toHaveBeenCalledWith()
   expect(spec.api.note).toContain("latest season's unplayed games")
-  expect(spec.api.note).toContain('week 3 only (add week=2 to reproduce it)')
+  expect(spec.api.note).toContain('Week 3 only (add week=2 to reproduce it)')
   expect(spec.qualifier).toContain('Season 105 · Week 3 · sorted by Outlook (favored win probability) ascending')
   expect(sheet(spec).E2).toMatchObject({ t: 'n', v: 0.5, z: '0.00' })
   expect(sheet(spec).G2).toMatchObject({ t: 'n', v: 0.75, z: '0%' })
@@ -180,6 +180,14 @@ it('exports projected games in the current scope with numeric edge, favored prob
   expect(specs.get('Elo Projected').qualifier).toContain('sorted by Week descending')
   fireEvent.click(screen.getByRole('button', { name: 'This week' }))
   expect(toRows(specs.get('Elo Projected'))[0]).not.toContain('Week')
+})
+
+it('uses the playoff round name in the projected export api note', async () => {
+  client.getEloHistory.mockResolvedValue([{ teamId: 1, season: 2, week: 19, endElo: 1620.4 }])
+  client.getEloUpcoming.mockResolvedValue([{ ...upcoming[0], week: 19 }])
+  render(<MemoryRouter initialEntries={['/elo?tab=games']}><EloPage /></MemoryRouter>)
+  const spec = await getSpec('Elo Projected')
+  expect(spec.api.note).toContain('Divisional only (add week=19 to reproduce it)')
 })
 
 it('exports the chart matrix as teams by season/week with missing points empty', async () => {

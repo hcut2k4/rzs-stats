@@ -28,6 +28,7 @@ Unknown `rules` -> 400. Season with no data -> 404.
           "seedSource": "engine",
           "team": { "teamId": 1, "abbrName": "BUF", "displayName": "Bills" },
           "division": "AFC East",
+          "divisionRank": 1,
           "divisionWinner": true,
           "wins": 9, "losses": 2, "ties": 0,
           "otherRulesSeed": null,
@@ -35,7 +36,7 @@ Unknown `rules` -> 400. Season with no data -> 404.
         }
       ],
       "hunt": [
-        { "rank": 8, "team": {}, "division": "AFC South", "divisionWinner": false, "wins": 6, "losses": 5, "ties": 0, "otherRulesSeed": null, "reasons": [] }
+        { "rank": 8, "team": {}, "division": "AFC South", "divisionRank": 2, "divisionWinner": false, "wins": 6, "losses": 5, "ties": 0, "otherRulesSeed": null, "reasons": [] }
       ]
     }
   ]
@@ -44,6 +45,7 @@ Unknown `rules` -> 400. Season with no data -> 404.
 
 - `seeds` has exactly 7 entries per conference (when at least 7 teams exist), seeds 1-4 are division winners.
 - `hunt` is every remaining team in order (`rank` 8...).
+- `divisionRank` is the team’s 1-based position within its own division under the selected rules. Division tiebreakers can produce a different order from conference wild card seeding.
 - Unresolved NFL ties use alphabetical order within each tied rank, including division ties, so both conferences still render. Affected teams receive a reason explaining that the displayed order is arbitrary and the NFL uses a coin toss.
 - `otherRulesSeed`: null by default. Set `playoffs.nfl-comparison=true` to compute the other rule set (`nfl` when `rules=madden`, and the reverse); then this is its seed (1–7), or null when it would miss the playoffs. The default `false` skips the extra seeding pass in Picture and What-If seed rows. Explicit `rules=nfl` requests still compute NFL seeding, with no comparison pass unless enabled. The frontend always requests `madden` and ignores old `rules` URL parameters.
 - `reasons` is empty when no tiebreaker was needed. Sentences are plain English with team names, no internal jargon.
@@ -130,7 +132,7 @@ Proven markers only; `null` means "not established", never "no". Computed after 
   ]
 }
 ```
-Marker values: `"clinched"`, `"eliminated"`, or null. `exhaustive` is true when the full outcome search ran (false = record math only). Every team in the league has a row.
+Marker values: `"clinched"`, `"eliminated"`, or null. `exhaustive` is true when the full outcome search ran (false = record math only). Every team in the league has a row. Once the regular season is complete, a conference with three Wild Card pairings follows the reconciled Picture seeds. Seeds 1–7 clinch playoffs, 1–4 clinch the division, and seed 1 clinches the first seed. All other teams in that conference are eliminated for the corresponding goal. Contradictory matchup evidence leaves the engine-based markers in place. Odds, seed odds, Path, What-If and the title projection use the same reconciled seeds.
 
 ## GET /api/playoffs/remaining
 

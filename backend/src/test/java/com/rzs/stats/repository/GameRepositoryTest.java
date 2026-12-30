@@ -1,6 +1,16 @@
 package com.rzs.stats.repository;
 
+import com.rzs.stats.config.PlayoffCacheInvalidation;
+import com.rzs.stats.controller.StatsController;
 import com.rzs.stats.model.entity.GameEntity;
+import com.rzs.stats.model.entity.TeamEntity;
+import com.rzs.stats.service.EloConfigService;
+import com.rzs.stats.service.EloHistoryService;
+import com.rzs.stats.service.EloQueryService;
+import com.rzs.stats.service.EloService;
+import com.rzs.stats.service.OwnerChangeService;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -9,11 +19,15 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @DataJpaTest
 class GameRepositoryTest {
 
     @Autowired GameRepository gameRepository;
+    @Autowired TeamRepository teams;
+    @Autowired EloConfigRepository configs;
 
     // ── findBySeasonIndexAndGameId ─────────────────────────────────────────────
 
@@ -181,13 +195,41 @@ class GameRepositoryTest {
     }
 
     @Test
-    void findUnplayedGames_includesPlayoffWeeksAndExcludesPreseasonAndCompletedGames() {
+    void findUnplayedGamesIncludesPlayoffWeeksAndExcludesInvalidWeeksPreseasonAndCompletedGames() {
         save(game(1, 0, 1, 18, 0));
         save(game(2, 0, 1, 4, 0));
         save(game(3, 0, 0, 1, 0));
         save(game(4, 0, 1, 3, 2));
 
+        var undated = game(5, 0, 1, 0, 0);
+        undated.setWeekIndex(null);
+        save(undated);
+        save(game(6, 0, 1, -1, 0));
+        save(game(7, 0, 1, 23, 0));
+        save(game(8, 0, 1, 21, 0));
         assertThat(gameRepository.findUnplayedGames(0)).extracting(GameEntity::getGameId).containsExactlyInAnyOrder(1, 2);
+    }
+
+    @Test
+    void upcomingEloIncludesScheduledWildCardGamesWithBothTeams() throws Exception {
+        var home = new TeamEntity();
+        home.setTeamId(1);
+        home.setAbbrName("AAA");
+        var away = new TeamEntity();
+        away.setTeamId(2);
+        away.setAbbrName("BBB");
+        teams.saveAll(List.of(home, away));
+        for (var game : List.of(game(1, 0, 1, 17, 2), game(2, 0, 1, 18, 0))) {
+            game.setHomeTeam(home);
+            game.setAwayTeam(away);
+            save(game);
+        }
+        var config = new EloConfigService(configs, new PlayoffCacheInvalidation(new ConcurrentMapCacheManager()));
+        var engine = new EloService();
+        var elo = new EloQueryService(new EloHistoryService(gameRepository, config, engine, new OwnerChangeService()), engine, gameRepository);
+        var http = MockMvcBuilders.standaloneSetup(new StatsController(null, elo, null, config)).build();
+        http.perform(get("/api/elo/upcoming")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].week").value(18));
     }
 
     // ── findFutureRegularSeasonGames ───────────────────────────────────────────

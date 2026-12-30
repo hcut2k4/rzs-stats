@@ -484,6 +484,7 @@ export default function QbPage() {
 
   // All-time is one choice across both tabs; a leaderboard week view survives unless All-time was picked.
   const changeTab = next => {
+    if (next === tab) return
     if (next === 'movement') setBasis(scope === 'alltime' ? 'alltime' : 'season')
     else setScope(s => basis === 'alltime' ? 'alltime' : s === 'alltime' ? 'season' : s)
     setTab(next)

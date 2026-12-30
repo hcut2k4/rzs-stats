@@ -34,7 +34,9 @@ public class TeamEfficiencyCalculator {
 
     // Pass and rush attempts come only from player lines, so a game missing some would undercount its plays.
     public boolean hasPlayLines(TeamGameStatEntity r) {
-        return !Boolean.TRUE.equals(r.getPlayerLinesMissing()) && r.getPassAtt() > 0 && r.getRushAtt() > 0;
+        Boolean missing = r.getPlayerLinesMissing();
+        return (Boolean.FALSE.equals(missing) || missing == null && r.getSeasonIndex() != 0)
+                && r.getPassAtt() > 0 && r.getRushAtt() > 0;
     }
 
     public void add(Totals t, TeamGameStatEntity r) {

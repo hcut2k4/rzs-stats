@@ -39,7 +39,7 @@ describe('Playoff picture', () => {
       }
       expect(conference.getAllByText('Division leader')).toHaveLength(4)
       expect(conference.getAllByText('Wild card')).toHaveLength(3)
-      expect(conference.getByRole('columnheader', { name: 'In the hunt' })).toBeInTheDocument()
+      expect(conference.getByRole('columnheader', { name: 'Outside the field' })).toBeInTheDocument()
       expect(conference.getByRole('link', { name: pictureFixture.conferences.find(c => c.name === name).hunt[0].team.displayName })).toBeInTheDocument()
     }
     expect(screen.getByRole('tab', { name: 'Picture', selected: true })).toBeInTheDocument()
@@ -58,6 +58,26 @@ describe('Playoff picture', () => {
     expect(within(last).getAllByRole('cell')[3]).toHaveTextContent('Eliminated')
     expect(within(header.closest('tbody')).getByRole('columnheader', { name: 'In the hunt' })).toBeInTheDocument()
     expect(rest.length).toBeGreaterThan(0)
+  })
+
+  it('labels unseeded teams Outside the field while clinch is loading or failed, then switches once loaded', async () => {
+    const csv = vi.spyOn(exports, 'exportCsv').mockReturnValue('saved')
+    const [first] = pictureFixture.conferences.find(c => c.name === 'AFC').hunt
+    let resolveClinch
+    client.getPlayoffClinch.mockReturnValue(new Promise(resolve => { resolveClinch = resolve }))
+    show()
+    const table = await screen.findByRole('table', { name: 'AFC playoff picture' })
+    expect(within(table).getByRole('columnheader', { name: 'Outside the field' })).toBeInTheDocument()
+    expect(within(table).queryByText('In the hunt')).not.toBeInTheDocument()
+    expect(within(table).getByText('Position')).toHaveAccessibleDescription(expect.stringContaining('outside the field'))
+    await userEvent.click(afc().getByRole('button', { name: 'CSV' }))
+    expect(exports.toRows(csv.mock.lastCall[0])[8][5]).toBe('Outside the field')
+    expect(csv.mock.lastCall[0].cols.find(c => c.label === 'Position').desc).toContain('outside the field')
+    await act(async () => resolveClinch({ teams: [{ team: first.team, playoffs: 'eliminated' }] }))
+    expect(within(table).getByRole('columnheader', { name: 'In the hunt' })).toBeInTheDocument()
+    expect(within(table).getByRole('columnheader', { name: 'Eliminated' })).toBeInTheDocument()
+    expect(within(table).queryByText('Outside the field')).not.toBeInTheDocument()
+    csv.mockRestore()
   })
 
   it('ignores old rules parameters and hides the comparison UI', async () => {
@@ -107,7 +127,7 @@ describe('Playoff picture', () => {
       expect(spec.api).toMatchObject({ path: '/playoffs/picture', params: { season: 1, rules: 'madden' } })
       expect(spec.cols.every(col => col.desc)).toBe(true)
       const hunt = pictureFixture.conferences.find(c => c.name === name).hunt[0]
-      expect(exports.toRows(spec)[8]).toEqual(['', '8', hunt.team.displayName, '', `${hunt.wins}-${hunt.losses}`, 'In the hunt', hunt.reasons.join(' '), String(hunt.odds.playoffs)])
+      expect(exports.toRows(spec)[8]).toEqual(['', '8', hunt.team.displayName, '', `${hunt.wins}-${hunt.losses}`, 'Outside the field', hunt.reasons.join(' '), String(hunt.odds.playoffs)])
     }
     csv.mockRestore()
   })

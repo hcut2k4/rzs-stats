@@ -9,7 +9,7 @@ import { TeamLogo } from '../components/TeamLogo'
 import PageHeader from '../components/PageHeader'
 import ExportMenu from '../components/ExportMenu'
 import { seasonLabel } from '../utils/seasons'
-import { weekLabel } from '../utils/playoffRounds'
+import { weekLabel, shortWeekName } from '../utils/playoffRounds'
 import { SOS_TIP } from '../utils/siteCopy'
 import { COLORS } from '../utils/chartColors'
 import { lean, pct0, outlookText } from '../utils/eloLean'
@@ -273,22 +273,23 @@ function TrendsCard({ season, weekly, loading }) {
 const BEST_GAMES_BLURB = 'The closest unplayed games over the next two weeks.'
 const bestGrid = 'grid min-w-[440px] grid-cols-[2.5rem_minmax(0,1fr)_3.5rem_4rem_4.5rem] items-center gap-2'
 
-const shortWeek = w => (w >= 18 ? weekLabel(2, w) : `Wk ${w + 1}`)
+const shortWeek = w => (w >= 18 ? shortWeekName(w) : `Wk ${w + 1}`)
+const qualifierWeek = w => (w >= 18 ? weekLabel(2, w) : `Wk ${w + 1}`)
 
 function BestGames({ upcoming, loading }) {
   const season = Math.max(...upcoming.map(g => g.season))
   const seasonGames = upcoming.filter(g => g.season === season)
-  const week = Math.min(...seasonGames.map(g => g.week))
+  const weeks = [...new Set(seasonGames.map(g => g.week))].sort((a, b) => a - b).slice(0, 2)
   const best = seasonGames
-    .filter(g => g.week === week || g.week === week + 1)
+    .filter(g => weeks.includes(g.week))
     .map(game => ({ game, l: lean(game) }))
     .sort((a, b) => a.l.prob - b.l.prob || a.game.week - b.game.week)
     .slice(0, 5)
 
   const exportSpec = {
     name: 'Best Games Ahead',
-    qualifier: `${seasonLabel(season)} · ${shortWeek(week)}–${shortWeek(week + 1)} · ${best.length} games · closest first`,
-    description: 'The five closest unplayed games in the next two weeks of the latest season. Games are ranked by the favorite’s win probability, closest to a coin flip first.',
+    qualifier: `${seasonLabel(season)} · ${weeks.map(qualifierWeek).join('–')} · ${best.length} games · closest first`,
+    description: 'The five closest unplayed games in the two earliest unplayed weeks of the latest season. Games are ranked by the favorite’s win probability, closest to a coin flip first.',
     context: [{ kind: 'summary', text: BEST_GAMES_BLURB }, { kind: 'footnote', text: outlookText() }],
     rows: best,
     cols: [
@@ -301,7 +302,7 @@ function BestGames({ upcoming, loading }) {
     ],
     api: {
       path: '/elo/upcoming', params: {},
-      note: 'This card shows the 5 closest games in the next two weeks of the latest season, computed client-side from the full upcoming list. To reproduce it, fetch /api/elo/upcoming, keep the latest season and the earliest unplayed week plus the following week, sort by closeness (|home win prob - 0.5|), then week ascending for ties, and take 5 games.',
+      note: 'This card shows the 5 closest games in the two earliest unplayed weeks of the latest season, computed client-side from the full upcoming list. To reproduce it, fetch /api/elo/upcoming, keep the latest season and the two earliest unplayed weeks, sort by closeness (|home win prob - 0.5|), then week ascending for ties, and take 5 games.',
       fields: {
         Week: 'week formatted as a week label or playoff round.',
         Away: 'awayTeam.abbrName', Home: 'homeTeam.abbrName',

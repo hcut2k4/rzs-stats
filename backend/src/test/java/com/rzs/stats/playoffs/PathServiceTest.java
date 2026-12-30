@@ -33,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureCache(cacheProvider = CacheType.CAFFEINE)
 @EnableCaching
 @Import({com.rzs.stats.config.CacheNames.class, com.rzs.stats.playoffs.ScenarioService.class, com.rzs.stats.playoffs.ComputeGate.class, SeasonStateLoader.class, PathService.class, PlayoffsPathController.class, OddsService.class,
-        ClinchService.class, LeverageService.class, SimulationService.class, CacheNames.class, EloQueryService.class,
+        ClinchService.class, PlayoffPictureService.class, LeverageService.class, SimulationService.class, CacheNames.class, EloQueryService.class,
         EloHistoryService.class, EloService.class, EloConfigService.class, OwnerChangeService.class})
 class PathServiceTest {
     @Autowired GameRepository games;

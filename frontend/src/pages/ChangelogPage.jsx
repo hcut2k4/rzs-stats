@@ -15,14 +15,14 @@ function Screenshot({ name, alt }) {
 export default function ChangelogPage() {
   const syncLine = useSyncLine()
   return (
-    <article className="max-w-3xl mx-auto space-y-8 text-sm leading-relaxed" aria-label="Nov 11 – Dec 29, 2026">
+    <article className="max-w-3xl mx-auto space-y-8 text-sm leading-relaxed" aria-label="Nov 11 – Dec 30, 2026">
       <PageHeader
         title={<>What's new in the <span className="text-accent">Red Zone</span></>}
-        qualifier="Red Zone Stats · Nov 11 – Dec 29, 2026"
-        takeaway="Newest first: a round of fixes on Dec 29, then playoffs and team pages in late November, then the launch. The feature sections end with something to try."
+        qualifier="Red Zone Stats · Nov 11 – Dec 30, 2026"
+        takeaway="Newest first: a round of fixes on Dec 30, then playoffs and team pages in late November, then the launch. The feature sections end with something to try."
       />
       <nav className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 gap-px border border-line bg-line" aria-label="Jump to a feature">
-        <a href="#dec-29" className="flex flex-col bg-bg p-3 hover:bg-surface"><b className="font-display text-xl uppercase">Dec 29 fixes</b><small className="text-sm text-muted">Red zone, playoffs, teams</small></a>
+        <a href="#dec-30" className="flex flex-col bg-bg p-3 hover:bg-surface"><b className="font-display text-xl uppercase">Dec 30 fixes</b><small className="text-sm text-muted">Red zone, playoffs, teams</small></a>
         <a href="#playoffs" className="flex flex-col bg-bg p-3 hover:bg-surface"><b className="font-display text-xl uppercase">Playoffs</b><small className="text-sm text-muted">The field if the season ended today</small></a>
         <a href="#elo" className="flex flex-col bg-bg p-3 hover:bg-surface"><b className="font-display text-xl uppercase">Elo Ratings</b><small className="text-sm text-muted">Power ratings, predictions, upsets</small></a>
         <a href="#qbs" className="flex flex-col bg-bg p-3 hover:bg-surface"><b className="font-display text-xl uppercase">QB Rankings</b><small className="text-sm text-muted">Who's really the best passer</small></a>
@@ -32,14 +32,14 @@ export default function ChangelogPage() {
         <a href="#exports" className="flex flex-col bg-bg p-3 hover:bg-surface sm:col-span-2"><b className="font-display text-xl uppercase">Exports</b><small className="text-sm text-muted">Excel, images, and AI</small></a>
       </nav>
 
-      <section id="dec-29" className="space-y-3 border-t-2 border-rule pt-3 scroll-mt-20">
-        <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="font-display font-extrabold uppercase text-3xl">Latest fixes</h2><span className="rounded border border-accent px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-accent">Dec 29, 2026</span></div>
+      <section id="dec-30" className="space-y-3 border-t-2 border-rule pt-3 scroll-mt-20">
+        <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="font-display font-extrabold uppercase text-3xl">Latest fixes</h2><span className="rounded border border-accent px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-accent">Dec 30, 2026</span></div>
         <ul className="space-y-2 [&>li]:border-l-2 [&>li]:border-line [&>li]:pl-3">
           <li><b>Red zone TD % was too low.</b> Touchdowns scored from outside the 20 were counted as red zone trips. They no longer are, so rates on <Link to="/efficiency?tab=offense" className="text-accent hover:underline">Efficiency</Link> and team pages are noticeably higher, for past seasons too.</li>
-          <li><b>Season 103 efficiency numbers were wrong.</b> NeonSportz is missing many of that season's player stats, which gave the Cowboys a 73% sack rate and inflated points per drive. Points per drive and the other drive numbers are now blank for Season 103, and per-play numbers use only games with full stats.</li>
-          <li><b>Teams page order.</b> Each division is now ranked by Madden's tiebreakers, matching the Playoffs page.</li>
+          <li><b>Season 103 efficiency numbers were wrong.</b> NeonSportz is missing many of that season's player stats, which gave the Cowboys a 73% sack rate and inflated points per drive. Points per drive and the other drive numbers are now blank for Season 103, and per-play numbers skip games with missing stats in every season.</li>
+          <li><b>Teams page order.</b> Each division is now ranked by Madden's division tiebreakers instead of PyPAT.</li>
           <li><b>Eliminated teams</b> are listed as Eliminated on the playoff picture, not “In the hunt”.</li>
-          <li><b>Path to the playoffs</b> names the team instead of saying “we”, and says plainly when a team has clinched or is out.</li>
+          <li><b>Path to the playoffs</b> names the team instead of saying “we”, and says plainly when a team has clinched or is out. Once something is proven, it shows 100% or 0% instead of “&gt;99%” or “&lt;1%”.</li>
           <li><b>Probability sorting.</b> A clinched team now sorts above a team showing “&gt;99%”.</li>
           <li><b>Playoff games get Elo predictions</b> as soon as the matchups are set.</li>
           <li><b>QB page.</b> All-time stays selected when you switch between Leaderboard and Movement.</li>

@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.stream.Collectors;
 
 @Service
 public class QbStatsWeekWriter {
@@ -35,6 +36,16 @@ public class QbStatsWeekWriter {
         repository.saveAll(rows);
         teamRepository.saveAll(teamRows);
         return true;
+    }
+
+    @Transactional
+    @CacheEvict(value = "teamEfficiency", allEntries = true, condition = "#result")
+    public boolean backfillPlayerLinesMissing(int season, int week, List<TeamGameStatEntity> teamRows) {
+        var flags = teamRows.stream().collect(Collectors.toMap(t -> t.getTeam().getId(), TeamGameStatEntity::getPlayerLinesMissing));
+        var unflagged = teamRepository.findInScope(season, week, week).stream()
+                .filter(t -> t.getPlayerLinesMissing() == null).toList();
+        unflagged.forEach(t -> t.setPlayerLinesMissing(flags.getOrDefault(t.getTeam().getId(), true)));
+        return !unflagged.isEmpty();
     }
 
     private static List<Object> values(QbGameStatEntity row) {

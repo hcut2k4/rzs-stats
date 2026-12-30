@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.*;
 @AutoConfigureCache(cacheProvider = CacheType.CAFFEINE)
 @EnableCaching
 @Import({CacheNames.class, ComputeGate.class, SeasonStateLoader.class, SimulationService.class, OddsService.class,
-        LeverageService.class, ClinchService.class, PathService.class, ScenarioService.class, WhatIfService.class,
+        LeverageService.class, ClinchService.class, PlayoffPictureService.class, PathService.class, ScenarioService.class, WhatIfService.class,
         OddsSnapshotService.class, EloQueryService.class, EloHistoryService.class, EloService.class,
         EloConfigService.class, OwnerChangeService.class, SyncStatusService.class})
 class PlayoffComputeBenchmarkTest {

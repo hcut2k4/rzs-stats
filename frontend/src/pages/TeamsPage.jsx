@@ -14,9 +14,9 @@ const FORM = { W: 'bg-good', L: 'bg-bad', T: 'bg-muted' }
 const FORM_GAMES = 5
 const SCOPE = 'Record, PyPAT and last 5 are regular season only. Elo rank includes playoffs.'
 
-// Madden's own tiebreakers, as the playoff picture ranks them; null until a game has been played.
+// Madden's own division tiebreakers, as the playoff picture ranks them; null until a game has been played.
 const maddenPlaces = picture => !picture?.gamesPlayed ? null
-  : new Map(picture.conferences.flatMap(c => [...c.seeds, ...c.hunt]).map(r => [r.team.teamId, r.seed ?? r.rank]))
+  : new Map(picture.conferences.flatMap(c => [...c.seeds, ...c.hunt]).map(r => [r.team.teamId, { division: r.divisionRank ?? 0, conference: r.seed ?? r.rank }]))
 
 export default function TeamsPage() {
   const [data, setData] = useState(null)
@@ -45,9 +45,9 @@ export default function TeamsPage() {
   const form = teamId => teamGames(extras.games, teamId).filter(g => !g.playoff).slice(-FORM_GAMES)
   const eloRank = teamId => extras.ratings.find(r => r.teamId === teamId)?.rank
   const divisions = [...new Set(rows.map(r => r.division))].sort()
-  const places = data?.places
+  const places = data?.places && rows.every(r => data.places.has(r.teamId)) ? data.places : null
   const byPlace = places
-    ? (a, b) => places.get(a.teamId) - places.get(b.teamId)
+    ? (a, b) => places.get(a.teamId).division - places.get(b.teamId).division || places.get(a.teamId).conference - places.get(b.teamId).conference
     : (a, b) => b.winPct - a.winPct || b.pythagoreanPat - a.pythagoreanPat
   const ordered = divisions.flatMap(d => rows.filter(r => r.division === d).sort(byPlace))
   const spec = season == null ? null : {
@@ -65,7 +65,7 @@ export default function TeamsPage() {
       { label: 'Elo Rank', desc: 'Rank by Elo after the latest week, including playoffs.', text: r => String(eloRank(r.teamId) ?? ''), value: r => eloRank(r.teamId) ?? null, z: '0' },
       { label: 'Last 5', form: r => form(r.teamId).map(g => g.result), desc: 'Results of the last five regular-season games, oldest first.', text: r => form(r.teamId).map(g => g.result).join('') },
     ],
-    api: { path: '/standings', params: { season }, note: `Grouped by division, then ${places ? `Madden tiebreaker order from /api/playoffs/picture?season=${season}` : 'win % and PyPAT descending'}. Elo rank from /api/elo/ratings?season=${season}; last five from /api/elo/games?season=${season}.` },
+    api: { path: '/standings', params: { season }, note: `Grouped by division, then ${places ? `Madden tiebreaker order (divisionRank, then seed or rank) from /api/playoffs/picture?season=${season}` : 'win % and PyPAT descending'}. Elo rank from /api/elo/ratings?season=${season}; last five from /api/elo/games?season=${season}.` },
   }
 
   return (

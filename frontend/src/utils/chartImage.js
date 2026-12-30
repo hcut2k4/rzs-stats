@@ -129,8 +129,8 @@ export async function leveragePanel(ctx, width, rows, goal) {
         ctx.fillStyle = i % 2 ? IMAGE.surface : IMAGE.bg
         ctx.fillRect(0, top, width, 48)
         for (const [left, cellWidth, shade, text] of [
-          [285, 70, probShade(r.ifLoss[goal]), formatOdds(r.ifLoss[goal])],
-          [width - 155, 75, probShade(r.ifWin[goal]), formatOdds(r.ifWin[goal])],
+          [285, 70, probShade(r.ifLoss[goal]), formatOdds(r.ifLoss[goal], r.proven)],
+          [width - 155, 75, probShade(r.ifWin[goal]), formatOdds(r.ifWin[goal], r.proven)],
           [width - 75, 75, swingShade(swingPoints(r, goal)), `${Math.round(swingPoints(r, goal))} pp`],
         ]) {
           if (shade) { ctx.fillStyle = shade; ctx.fillRect(left, top, cellWidth, 48) }
@@ -160,7 +160,7 @@ export async function leveragePanel(ctx, width, rows, goal) {
         else { ctx.textAlign = 'center'; ctx.fillStyle = IMAGE.ink; ctx.fillText(r.team.abbrName, x(r.current[goal]), y) }
         ctx.textAlign = 'center'
         ctx.fillStyle = IMAGE.muted
-        ctx.fillText(formatOdds(r.current[goal]), x(r.current[goal]), y + 19)
+        ctx.fillText(formatOdds(r.current[goal], r.proven), x(r.current[goal]), y + 19)
       })
     },
   }
