@@ -66,6 +66,9 @@ public interface GameRepository extends JpaRepository<GameEntity, Long> {
     @Query("SELECT g FROM GameEntity g LEFT JOIN FETCH g.homeTeam LEFT JOIN FETCH g.awayTeam WHERE g.seasonIndex = :season AND g.stageIndex = 1 AND g.weekIndex BETWEEN 0 AND 17 AND g.status < 2")
     List<GameEntity> findFutureRegularSeasonGames(@Param("season") Integer season);
 
+    @Query("SELECT g FROM GameEntity g LEFT JOIN FETCH g.homeTeam LEFT JOIN FETCH g.awayTeam WHERE g.seasonIndex = :season AND g.stageIndex = 1 AND g.status < 2")
+    List<GameEntity> findUnplayedGames(@Param("season") Integer season);
+
     @Query("SELECT g.seasonIndex, g.stageIndex, COUNT(g) FROM GameEntity g GROUP BY g.seasonIndex, g.stageIndex ORDER BY g.seasonIndex, g.stageIndex")
     List<Object[]> countGamesBySeasonAndStage();
 

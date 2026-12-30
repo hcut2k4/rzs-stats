@@ -180,6 +180,16 @@ class GameRepositoryTest {
         assertThat(gameRepository.findDistinctPlayoffWeeks(1)).containsExactly(18, 20, 22);
     }
 
+    @Test
+    void findUnplayedGames_includesPlayoffWeeksAndExcludesPreseasonAndCompletedGames() {
+        save(game(1, 0, 1, 18, 0));
+        save(game(2, 0, 1, 4, 0));
+        save(game(3, 0, 0, 1, 0));
+        save(game(4, 0, 1, 3, 2));
+
+        assertThat(gameRepository.findUnplayedGames(0)).extracting(GameEntity::getGameId).containsExactlyInAnyOrder(1, 2);
+    }
+
     // ── findFutureRegularSeasonGames ───────────────────────────────────────────
 
     @Test

@@ -150,7 +150,7 @@ SoS: `oppPyPatCurr/Prev`, `oppPyPatRemainingCurr/Prev`, `oppPyPatTotalCurr/Prev`
 | GET | `/elo/ratings` | `season`, `week` | `List<EloDtos.Rating>` — elo, rank, change, rankChange |
 | GET | `/elo/history` | `season` (optional) | Rating per team per week; omit `season` for all |
 | GET | `/elo/games` | `season`, `week`, `teamId` | Per-game Elo deltas and pregame ratings |
-| GET | `/elo/upcoming` | `season`, `week` | Unplayed games with projected win probability |
+| GET | `/elo/upcoming` | `season`, `week` | Unplayed games, including playoff matchups once set, with projected win probability |
 | GET | `/elo/matchup` | `teamA`, `teamB`, `homeTeam` | Head-to-head win probability |
 
 ### Public — `PlayoffsController (/api/playoffs)`

@@ -30,8 +30,9 @@ public class EloQueryService {
         selected(timeline, target, null).forEach(s -> current.put(s.team().teamId(), s.endElo()));
         if (current.isEmpty()) return List.of();
         double advantage = timeline.config().homeFieldAdvantage();
-        return games.findFutureRegularSeasonGames(target).stream()
+        return games.findUnplayedGames(target).stream()
                 .filter(g -> week == null || g.getWeekIndex().equals(week))
+                .filter(g -> g.getHomeTeam() != null && g.getAwayTeam() != null)
                 .filter(g -> current.containsKey(g.getHomeTeam().getTeamId()) && current.containsKey(g.getAwayTeam().getTeamId()))
                 .sorted(Comparator.comparing(GameEntity::getWeekIndex).thenComparing(GameEntity::getGameId, Comparator.nullsLast(Comparator.naturalOrder())))
                 .map(g -> {

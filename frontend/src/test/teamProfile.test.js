@@ -105,6 +105,7 @@ it('reads remaining games from the team side', () => {
     { gameId: 2, season: 1, week: 8, homeTeam: A, awayTeam: C, homeElo: 1450, awayElo: 1400, homeWinProbability: 0.6, awayWinProbability: 0.4 },
     { gameId: 3, season: 1, week: 8, homeTeam: B, awayTeam: C, homeElo: 1550, awayElo: 1400, homeWinProbability: 0.8, awayWinProbability: 0.2 },
   ]
+  up.push({ ...up[0], gameId: 999, week: 18 })
   expect(teamUpcoming(up, A.teamId).map(r => [r.week, r.home, r.opp.abbrName, r.winProb, r.oppElo])).toEqual([
     [8, true, 'CCC', 0.6, 1400],
     [9, false, 'BBB', 0.3, 1550],

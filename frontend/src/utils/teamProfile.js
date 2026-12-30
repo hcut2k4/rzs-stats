@@ -139,8 +139,9 @@ export function seasonArc(games) {
 }
 
 export function teamUpcoming(upcoming, teamId) {
+  // Road Ahead and the projected record cover the regular season; playoff games start at week 18.
   return upcoming
-    .filter(u => u.homeTeam.teamId === teamId || u.awayTeam.teamId === teamId)
+    .filter(u => u.week < 18 && (u.homeTeam.teamId === teamId || u.awayTeam.teamId === teamId))
     .map(u => {
       const home = u.homeTeam.teamId === teamId
       return {
