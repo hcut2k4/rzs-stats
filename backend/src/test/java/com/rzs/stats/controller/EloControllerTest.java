@@ -52,7 +52,11 @@ class EloControllerTest {
         var future = game(9, 0, 5, 0);
         future.setStatus(1);
         when(games.findAllForElo()).thenReturn(List.of(game(1, 0, 0, 7)));
-        when(games.findFutureRegularSeasonGames(0)).thenReturn(List.of(future));
+        var unset = game(10, 0, 19, 0);
+        unset.setStatus(1);
+        unset.setHomeTeam(null);
+        unset.setAwayTeam(null);
+        when(games.findUnplayedGames(0)).thenReturn(List.of(unset, future));
         mvc.perform(get("/api/elo/upcoming")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].week").value(5))

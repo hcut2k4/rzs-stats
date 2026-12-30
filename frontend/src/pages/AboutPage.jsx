@@ -258,7 +258,7 @@ const PAGES = [
       'Ratings — all 32 teams ranked by Elo, with weekly change, rank movement, and biggest risers and fallers',
       'History — rating trends across every season; click teams to highlight them',
       'Matchup — pick any two teams for a predicted win probability',
-      'Games — game-by-game Elo changes and pregame ratings, plus unplayed games for This week or Rest of season. Sort projected games by Outlook to find the closest matchups',
+      'Games — game-by-game Elo changes and pregame ratings, plus unplayed games (playoff matchups included once they are set) for This week or Rest of season. Sort projected games by Outlook to find the closest matchups',
       'Every table and rating history exports to Excel, CSV, an image or an AI-ready text block',
     ],
   },
