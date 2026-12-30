@@ -1,5 +1,6 @@
 export const exportSurfaces = [
   { name: 'Bracket', file: 'components/playoffs/Bracket.jsx', specs: { 'playoff-bracket': 'test/bracket.test.jsx' } },
+  { name: 'ScheduleTab', file: 'components/ScheduleTab.jsx', specs: { 'schedule-strength': 'test/scheduleTab.test.jsx' } },
   { name: 'SeasonHistoryTab', file: 'components/SeasonHistoryTab.jsx', specs: { 'season-history': 'test/exportCoreTables.test.jsx' } },
   { name: 'WeeklyTab', file: 'components/WeeklyTab.jsx', specs: { 'weekly-trends': 'test/exportCharts.test.jsx' } },
   { name: 'LeverageTab', file: 'components/playoffs/LeverageTab.jsx', specs: { 'leverage-swings': 'test/exportPlayoffs.test.jsx', 'leverage-games': 'test/exportPlayoffs.test.jsx' } },

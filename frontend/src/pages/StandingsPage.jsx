@@ -12,6 +12,7 @@ import InfoTip from '../components/InfoTip'
 import Tabs from '../components/Tabs'
 import SeasonHistoryTab from '../components/SeasonHistoryTab'
 import WeeklyTab from '../components/WeeklyTab'
+import ScheduleTab from '../components/ScheduleTab'
 import { goodBadColor, divergeColor } from '../utils/heat'
 import { seasonLabel, seasonNumber } from '../utils/seasons'
 import { latestWeek, sosVariantForWeek } from '../utils/teamProfile'
@@ -24,6 +25,7 @@ const TABS = [
   { value: 'standings', label: 'Standings' },
   { value: 'history', label: 'Season History' },
   { value: 'weekly', label: 'Week by Week' },
+  { value: 'sos', label: <><span className="min-[360px]:hidden">SoS</span><span className="hidden min-[360px]:inline">Strength of Schedule</span></> },
 ]
 const TAB_VALUES = TABS.map(t => t.value)
 
@@ -200,7 +202,28 @@ export default function StandingsPage() {
     standings: season != null ? `${seasonLabel(season)}${gamesLabel ? ` · ${gamesLabel}` : ''} · ranked by PyPAT` : null,
     history: 'W-L, PyPAT and Luck across every season',
     weekly: season != null ? `${seasonLabel(season)} · Each team's PyPAT so far, after every week` : null,
+    sos: season != null ? `${seasonLabel(season)} · Schedule so far against schedule left` : null,
   }[tab]
+
+  const sosSwitch = sosToggleReady && (
+    <div className="flex items-center gap-2 text-sm">
+      <InfoTip text="Last season's results are more reliable early on. From Week 10 through the playoffs, this season's results are the default.">
+        <span className="text-muted">Opponent strength from</span>
+      </InfoTip>
+      <div className="flex border border-line rounded overflow-hidden">
+        {[['curr', 'This season'], ['prev', 'Last season']].map(([mode, label]) => (
+          <button
+            key={mode}
+            onClick={() => setSosMode(mode)}
+            aria-pressed={activeSosMode === mode}
+            className={`px-2 py-1 text-xs font-medium ${activeSosMode === mode ? 'bg-ink text-bg' : 'text-muted hover:text-ink'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
 
   return (
     <div>
@@ -240,6 +263,19 @@ export default function StandingsPage() {
         ? <p className="text-bad">{error}</p>
         : <WeeklyTab season={season} />)}
 
+      {tab === 'sos' && (
+        <>
+          {error && <div className="text-bad mb-4">{error}</div>}
+          {loading && !error && <div className="text-muted">Loading…</div>}
+          {!loading && !error && (
+            <>
+              {standingsSeason === latest && sosSwitch && <div className="mb-4">{sosSwitch}</div>}
+              <ScheduleTab key={standingsSeason} rows={standings} season={standingsSeason} isCurrent={standingsSeason === latest} prefix={sosPrefix} source={sosSource} />
+            </>
+          )}
+        </>
+      )}
+
       {tab === 'standings' && (
         <>
           <div className="flex items-center gap-4 flex-wrap mb-4">
@@ -255,24 +291,7 @@ export default function StandingsPage() {
 
             {!loading && !error && standings.some(r => clinchIcons(teamMarker(clinch, r.teamId)).length) && <ClinchKey />}
 
-            {sosToggleReady && (
-              <div className="flex items-center gap-2 text-sm">
-                <InfoTip text="Last season's results are more reliable early on. From Week 10 through the playoffs, this season's results are the default.">
-                  <span className="text-muted">Opponent strength from</span>
-                </InfoTip>
-                <div className="flex border border-line rounded overflow-hidden">
-                  {[['curr', 'This season'], ['prev', 'Last season']].map(([mode, label]) => (
-                    <button
-                      key={mode}
-                      onClick={() => setSosMode(mode)}
-                      className={`px-2 py-1 text-xs font-medium ${activeSosMode === mode ? 'bg-ink text-bg' : 'text-muted hover:text-ink'}`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+            {sosSwitch}
           </div>
 
           {error && <div className="text-bad mb-4">{error}</div>}

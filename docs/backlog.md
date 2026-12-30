@@ -13,7 +13,6 @@ Nothing right now. Release 1 is finished.
 Release 2: playoff push. Aim to be live by about Jan 8, 2027.
 
 - **9. Combined AFC and NFC export** on Picture and Probability, with a Conference column. Keep the single-conference exports.
-- **14. Strength of schedule chart**, on Standings. SoS Played across, SoS Left up, team logos as points, dashed lines at the league average, and four labeled corners: hard all season, hard part ahead, hard part over, easy all season. Has the same current-season / previous-season switch as the Standings table, with the same default (previous season through Week 9, current from Week 10) and the same rule for hiding it; the chart and its PNG say which is in use. Reuses the Efficiency Overview chart and today's SoS numbers. Only useful while games remain, so it ships before the regular season ends.
 - **10. Elimination grid:** team logos grouped by division, four to a row, NFC on the left and AFC on the right, with seeds 1–7 under each logo. A red X replaces each seed the team can no longer get; a green check marks a seed it has clinched something better than. Seed 1 and seeds 1–4 can use today's No. 1 seed and division proofs; the other seeds need new ones. Speed-test first; never show a simulated 0% as an X.
 - **11. Playoff scenarios for every team**, in one league-wide view. If time runs short it stays final-week only.
 - **12. Playoff review:** a rehearsal on a local database set to wild card week, then a live check once the real matchups appear.
@@ -99,6 +98,7 @@ New ideas land here and are sorted at each release.
 
 ## Done
 
+- 14. Strength of schedule chart, as its own Standings tab, with the lines at 50% rather than the league average (Dec 30, 2026)
 - Release 1 reviewed before deploy; judgment calls are in [Release 1 decisions](release-1-decisions.md) (Dec 30, 2026)
 - Season 103 efficiency numbers: NeonSportz has lost many player lines, so drive numbers are blank for that season and per-play numbers skip incomplete games (Dec 30, 2026)
 - Playoff simulator (using Madden logic)

@@ -12,6 +12,10 @@
   --accent: 29 78 216;
   --good: 22 163 74;
   --bad: 220 38 38;
+  --corner-amber: 180 83 9;
+  --corner-red: 185 28 28;
+  --corner-green: 21 128 61;
+  --corner-blue: 29 78 216;
   color-scheme: light;
 }
 
@@ -25,6 +29,10 @@
   --accent: 34 211 238;
   --good: 74 222 128;
   --bad: 244 114 182;
+  --corner-amber: 251 191 36;
+  --corner-red: 248 113 113;
+  --corner-green: 74 222 128;
+  --corner-blue: 96 165 250;
   color-scheme: dark;
 }
 
