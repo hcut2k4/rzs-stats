@@ -36,6 +36,7 @@ export default function ChangelogPage() {
         <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="font-display font-extrabold uppercase text-3xl">Latest fixes</h2><span className="rounded border border-accent px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-accent">Dec 29, 2026</span></div>
         <ul className="space-y-2 [&>li]:border-l-2 [&>li]:border-line [&>li]:pl-3">
           <li><b>Red zone TD % was too low.</b> Touchdowns scored from outside the 20 were counted as red zone trips. They no longer are, so rates on <Link to="/efficiency?tab=offense" className="text-accent hover:underline">Efficiency</Link> and team pages are noticeably higher, for past seasons too.</li>
+          <li><b>Season 103 efficiency numbers were wrong.</b> NeonSportz is missing many of that season's player stats, which gave the Cowboys a 73% sack rate and inflated points per drive. Points per drive and the other drive numbers are now blank for Season 103, and per-play numbers use only games with full stats.</li>
           <li><b>Teams page order.</b> Each division is now ranked by Madden's tiebreakers, matching the Playoffs page.</li>
           <li><b>Eliminated teams</b> are listed as Eliminated on the playoff picture, not “In the hunt”.</li>
           <li><b>Path to the playoffs</b> names the team instead of saying “we”, and says plainly when a team has clinched or is out.</li>

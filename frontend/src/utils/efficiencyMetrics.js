@@ -2,7 +2,16 @@ export const DASH = '—'
 export const n2 = v => (v == null ? DASH : v.toFixed(2))
 export const pct = v => (v == null ? DASH : (v * 100).toFixed(1) + '%')
 export const signed = v => (v == null ? DASH : (v > 0 ? '+' : '') + v.toFixed(2))
-export const perGame = (v, g) => (g ? (v / g).toFixed(1) : DASH)
+export const perGame = (v, g) => (v != null && g ? (v / g).toFixed(1) : DASH)
+
+export const NO_DRIVES_NOTE = 'NeonSportz is missing many player stats for this season, so drives cannot be counted. Points per drive, series %, turnovers per drive and drives per game are blank. Plays per game, per-play numbers and sack % use only games with full stats, and are blank for a team with fewer than half.'
+export const SKIPPED_GAMES_NOTE = 'Some games are missing player stats. Plays per game, per-play numbers and sack % skip them, and are blank for a team with fewer than half.'
+
+// Explains blanks and skipped games; null when the box scores are whole.
+export function gapNote(rows) {
+  if (rows.some(r => r.offense.drives === null)) return NO_DRIVES_NOTE
+  return rows.some(r => r.offense.playGames < r.games || r.defense.playGames < r.games) ? SKIPPED_GAMES_NOTE : null
+}
 
 export const METRICS = [
   {

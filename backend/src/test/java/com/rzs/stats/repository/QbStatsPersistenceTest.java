@@ -159,6 +159,7 @@ class QbStatsPersistenceTest {
         row.setSeasonIndex(0);
         row.setStageIndex(1);
         row.setWeekIndex(week);
+        row.setPlayerLinesMissing(false);
         return row;
     }
 

@@ -24,6 +24,9 @@ public class TeamEfficiencyService {
         this.calculator = calculator;
     }
 
+    // NeonSportz has lost punting lines for this season with no trace in the team totals, so its drives cannot be counted.
+    private static final int SEASON_WITHOUT_DRIVE_COUNTS = 0;
+
     private record Key(int week, Long teamPk) {}
 
     private static class Accumulator {
@@ -48,9 +51,9 @@ public class TeamEfficiencyService {
             record(byTeam, g.getHomeTeam(), home, away);
             record(byTeam, g.getAwayTeam(), away, home);
         }
-        return byTeam.values().stream().map(this::toDto)
+        return byTeam.values().stream().map(a -> toDto(a, season != SEASON_WITHOUT_DRIVE_COUNTS))
                 .sorted(Comparator.comparing(TeamEfficiencyDto::netPointsPerDrive, Comparator.nullsLast(Comparator.reverseOrder()))
-                        .thenComparing(TeamEfficiencyDto::teamId))
+                        .thenComparing(TeamEfficiencyDto::displayName))
                 .toList();
     }
 
@@ -61,9 +64,9 @@ public class TeamEfficiencyService {
         calculator.add(a.defense, opponent);
     }
 
-    private TeamEfficiencyDto toDto(Accumulator a) {
-        var offense = calculator.side(a.offense);
-        var defense = calculator.side(a.defense);
+    private TeamEfficiencyDto toDto(Accumulator a, boolean driveCounts) {
+        var offense = calculator.side(a.offense, driveCounts);
+        var defense = calculator.side(a.defense, driveCounts);
         Double net = offense.pointsPerDrive() == null || defense.pointsPerDrive() == null
                 ? null : offense.pointsPerDrive() - defense.pointsPerDrive();
         TeamEntity t = a.team;

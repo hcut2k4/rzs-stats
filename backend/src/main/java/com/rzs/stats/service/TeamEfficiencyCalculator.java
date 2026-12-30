@@ -7,8 +7,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class TeamEfficiencyCalculator {
     public static class Totals {
-        int drives, plays, yards, firstDowns, touchdowns, thirdAtt, thirdConv, redZones, redZoneTds, giveaways, sacks, passAtt;
-        double points;
+        int games, drives, firstDowns, touchdowns, thirdAtt, thirdConv, redZones, redZoneTds, giveaways;
+        int playGames, plays, yards, sacks, passAtt;
+        double points, playPoints;
     }
 
     public int touchdowns(TeamGameStatEntity r) { return r.getPassTds() + r.getRushTds(); }
@@ -31,11 +32,23 @@ public class TeamEfficiencyCalculator {
         return 6.0 * touchdowns(r) + 3.0 * r.getFgMade() + pat;
     }
 
+    // Pass and rush attempts come only from player lines, so a game missing some would undercount its plays.
+    public boolean hasPlayLines(TeamGameStatEntity r) {
+        return !Boolean.TRUE.equals(r.getPlayerLinesMissing()) && r.getPassAtt() > 0 && r.getRushAtt() > 0;
+    }
+
     public void add(Totals t, TeamGameStatEntity r) {
+        t.games++;
         t.drives += drives(r);
-        t.plays += plays(r);
         t.points += offensivePoints(r);
-        t.yards += r.getTotalYds();
+        if (hasPlayLines(r)) {
+            t.playGames++;
+            t.plays += plays(r);
+            t.playPoints += offensivePoints(r);
+            t.yards += r.getTotalYds();
+            t.sacks += r.getSacks();
+            t.passAtt += r.getPassAtt();
+        }
         t.firstDowns += r.getFirstDowns();
         t.touchdowns += touchdowns(r);
         t.thirdAtt += r.getThirdAtt();
@@ -45,15 +58,17 @@ public class TeamEfficiencyCalculator {
         t.redZones += Math.max(r.getRedZoneTds(), r.getRedZones() - longTds);
         t.redZoneTds += r.getRedZoneTds();
         t.giveaways += r.getIntsLost() + r.getFumLost();
-        t.sacks += r.getSacks();
-        t.passAtt += r.getPassAtt();
     }
 
-    public Side side(Totals t) {
-        return new Side(t.drives, t.plays, divide(t.points, t.drives), divide(t.points, t.plays),
-                divide(t.yards, t.plays), divide(t.firstDowns + t.touchdowns, t.firstDowns + t.drives),
-                divide(t.thirdConv, t.thirdAtt), divide(t.redZoneTds, t.redZones), divide(t.giveaways, t.drives),
-                divide(t.sacks, t.passAtt + t.sacks));
+    public Side side(Totals t, boolean driveCounts) {
+        boolean plays = t.playGames > 0 && t.playGames * 2 >= t.games;
+        return new Side(driveCounts ? t.drives : null, plays ? t.plays : null, plays ? t.playGames : 0,
+                driveCounts ? divide(t.points, t.drives) : null, plays ? divide(t.playPoints, t.plays) : null,
+                plays ? divide(t.yards, t.plays) : null,
+                driveCounts ? divide(t.firstDowns + t.touchdowns, t.firstDowns + t.drives) : null,
+                divide(t.thirdConv, t.thirdAtt), divide(t.redZoneTds, t.redZones),
+                driveCounts ? divide(t.giveaways, t.drives) : null,
+                plays ? divide(t.sacks, t.passAtt + t.sacks) : null);
     }
 
     static Double divide(double numerator, double denominator) {

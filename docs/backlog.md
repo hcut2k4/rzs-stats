@@ -10,10 +10,6 @@ Nothing right now. Release 1 is finished.
 
 ## Next
 
-Wrong numbers first:
-
-- **19. Season 103 efficiency numbers are wrong for some teams.** NeonSportz has no passing lines for many of that season's games (Cowboys, Lions and others), but the Efficiency and team pages count them anyway: the Cowboys show a 73% sack rate. Leave those games out.
-
 Release 2: playoff push. Aim to be live by about Jan 8, 2027.
 
 - **9. Combined AFC and NFC export** on Picture and Probability, with a Conference column. Keep the single-conference exports.
@@ -50,6 +46,7 @@ New ideas land here and are sorted at each release.
 
 ## Done
 
+- Season 103 efficiency numbers: NeonSportz has lost many player lines, so drive numbers are blank for that season and per-play numbers skip incomplete games (Dec 29, 2026)
 - Playoff simulator (using Madden logic)
 - Team overview page
 - Add an icon

@@ -84,11 +84,11 @@ class TeamEfficiencyServiceTest {
     void gamesMissingEitherStatRowAreExcludedFromTotalsAndGameCounts() {
         var a = team(1);
         var b = team(2);
-        when(games.findCompletedInScope(0, 0, 22)).thenReturn(List.of(
+        when(games.findCompletedInScope(2, 0, 22)).thenReturn(List.of(
                 game(0, a, b), game(1, a, b), game(2, a, b)));
-        when(stats.findInScope(0, 0, 22)).thenReturn(List.of(
+        when(stats.findInScope(2, 0, 22)).thenReturn(List.of(
                 row(0, a, 1, 1), row(0, b, 1, 1), row(1, a, 9, 0), row(2, b, 8, 0)));
-        var result = service().efficiency(0, Stage.BOTH);
+        var result = service().efficiency(2, Stage.BOTH);
         assertThat(result).hasSize(2).allSatisfy(t -> {
             assertThat(t.games()).isEqualTo(1);
             assertThat(t.offense().drives()).isEqualTo(2);
@@ -102,17 +102,33 @@ class TeamEfficiencyServiceTest {
         var a = team(1);
         var b = team(2);
         var c = team(3);
-        when(games.findCompletedInScope(0, 0, 17)).thenReturn(List.of(
+        when(games.findCompletedInScope(2, 0, 17)).thenReturn(List.of(
                 game(0, a, b), game(1, missingHome ? null : c, missingHome ? c : null)));
-        when(stats.findInScope(0, 0, 17)).thenReturn(List.of(
+        when(stats.findInScope(2, 0, 17)).thenReturn(List.of(
                 row(0, a, 1, 1), row(0, b, 1, 1), row(1, c, 9, 0)));
 
-        var result = service().efficiency(0, Stage.REGULAR);
+        var result = service().efficiency(2, Stage.REGULAR);
 
         assertThat(result).extracting(TeamEfficiencyDto::teamId).containsExactly(1, 2);
         assertThat(result).allSatisfy(t -> {
             assertThat(t.games()).isEqualTo(1);
             assertThat(t.offense().pointsPerDrive()).isEqualTo(3.0);
+        });
+    }
+
+    @Test
+    void season103HasNoDriveNumbersBecauseItsPuntsCannotBeCounted() {
+        var a = team(1);
+        var b = team(2);
+        when(games.findCompletedInScope(0, 0, 17)).thenReturn(List.of(game(0, b, a)));
+        when(stats.findInScope(0, 0, 17)).thenReturn(List.of(row(0, a, 3, 1), row(0, b, 1, 3)));
+
+        assertThat(service().efficiency(0, Stage.REGULAR)).extracting(TeamEfficiencyDto::teamId).containsExactly(1, 2);
+        assertThat(service().efficiency(0, Stage.REGULAR)).allSatisfy(t -> {
+            assertThat(t.netPointsPerDrive()).isNull();
+            assertThat(t.offense().drives()).isNull();
+            assertThat(t.defense().pointsPerDrive()).isNull();
+            assertThat(t.offense().thirdDownRate()).isEqualTo(0.4);
         });
     }
 

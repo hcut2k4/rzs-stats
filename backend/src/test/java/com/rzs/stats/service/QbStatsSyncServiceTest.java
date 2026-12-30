@@ -603,4 +603,42 @@ class QbStatsSyncServiceTest {
                 argThat(rows -> rows.size() == 1 && rows.getFirst().getFgAtt() == 2 && rows.getFirst().getPunts() == 3));
         assertThat(service.getStatus().success()).isTrue();
     }
+
+    private boolean linesMissing(int playerPassYds, int playerRushYds, boolean kicker, int touchdowns) {
+        var context = new NsTeamStat();
+        context.team__abbrName = "AAA";
+        context.offTotalPassYds = 200;
+        context.offTotalRushYds = 100;
+        context.offTotalPassTDs = touchdowns;
+        var rush = rusher("b", "HB", 0);
+        rush.rushTotalYds = playerRushYds;
+        var kick = new NsKickingStat();
+        kick.team__abbrName = "AAA";
+        return service.buildTeamRows(0, 0, List.of(passer("a", "QB", playerPassYds)), List.of(rush), List.of(context),
+                kicker ? List.of(kick) : List.of(), List.of(), Map.of("AAA", team), Set.of("AAA")).getFirst().getPlayerLinesMissing();
+    }
+
+    @Test
+    void teamRowsAreFlaggedWhenPlayerLinesFallWellShortOfTheTeamTotals() {
+        assertThat(linesMissing(210, 100, true, 2)).isFalse();
+        assertThat(linesMissing(190, 95, true, 2)).isFalse();
+        assertThat(linesMissing(15, 100, true, 2)).isTrue();
+        assertThat(linesMissing(210, 20, true, 2)).isTrue();
+        assertThat(linesMissing(210, 100, false, 2)).isTrue();
+        assertThat(linesMissing(210, 100, false, 0)).isFalse();
+    }
+
+    @Test
+    void incrementalRefetchesSeason103WeeksStoredBeforeMissingLinesWereFlagged() {
+        league();
+        when(games.findCompletedInScope(0, 0, 22)).thenReturn(List.of(game(0), game(1)));
+        when(games.findCompletedInScope(1, 0, 22)).thenReturn(List.of(game(0)));
+        when(repository.existsBySeasonIndexAndStageIndexAndWeekIndex(anyInt(), eq(1), anyInt())).thenReturn(true);
+        when(teamRepository.countBySeasonIndexAndStageIndexAndWeekIndex(anyInt(), eq(1), anyInt())).thenReturn(1L);
+        when(teamRepository.existsBySeasonIndexAndStageIndexAndWeekIndexAndPlayerLinesMissingIsNull(0, 1, 0)).thenReturn(true);
+        service.syncIncremental(1, java.util.Set.of());
+        verify(client).fetchTeamsStats(0, 1, 0);
+        verify(client, never()).fetchTeamsStats(0, 1, 1);
+        verify(client, never()).fetchTeamsStats(1, 1, 0);
+    }
 }

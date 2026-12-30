@@ -11,7 +11,7 @@ vi.mock('../api/client')
 globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
 
 const side = (extra = {}) => ({
-  drives: 20, plays: 100, pointsPerDrive: 2.5, pointsPerPlay: 0.5, yardsPerPlay: 5,
+  drives: 20, plays: 100, playGames: 2, pointsPerDrive: 2.5, pointsPerPlay: 0.5, yardsPerPlay: 5,
   seriesRate: 0.7, thirdDownRate: 0.4, redZoneTdRate: 0.6, giveawayRate: 0.1, sackRate: 0.05,
   ...extra,
 })
@@ -129,11 +129,11 @@ describe('EfficiencyPage', () => {
   })
 
   it('renders undefined metrics as em dashes without NaN or zero rates', async () => {
-    const empty = side(Object.fromEntries(Object.keys(side()).filter(k => !['drives', 'plays'].includes(k)).map(k => [k, null])))
+    const empty = side(Object.fromEntries(Object.keys(side()).filter(k => !['drives', 'plays', 'playGames'].includes(k)).map(k => [k, null])))
     client.getEfficiency.mockResolvedValue([row(1, 'Aces', { offense: empty, defense: empty, netPointsPerDrive: null })])
     renderAt()
     await screen.findByRole('table')
-    expect(within(teamRow('Aces')).getAllByText('—')).toHaveLength(5)
+    expect(within(teamRow('Aces')).getAllByText('—')).toHaveLength(6)
     for (const tab of ['Offense', 'Defense']) {
       await userEvent.click(screen.getByRole('tab', { name: tab }))
       expect(within(teamRow('Aces')).getAllByText('—')).toHaveLength(8)
@@ -197,6 +197,27 @@ describe('EfficiencyPage', () => {
     await userEvent.click(header)
     expect(teamOrder()).toEqual(['Aces', 'Wolves', 'Nulls'])
     expect(header).toHaveAttribute('aria-sort', 'ascending')
+  })
+
+  it('blanks drive numbers, rank and drives per game for a season without drive counts, and says why', async () => {
+    const noDrives = side({ drives: null, pointsPerDrive: null, seriesRate: null, giveawayRate: null })
+    client.getEfficiency.mockResolvedValue([row(1, 'Aces', { offense: noDrives, defense: noDrives, netPointsPerDrive: null })])
+    renderAt()
+    await screen.findByRole('table')
+    expect(screen.getByText(/drives cannot be counted/)).toBeInTheDocument()
+    expect(cells('Aces')[0]).toHaveTextContent('—')
+    await userEvent.click(screen.getByRole('tab', { name: 'Offense' }))
+    expect(cells('Aces')[2]).toHaveTextContent('—')
+    expect(cells('Aces')[3]).toHaveTextContent('50.0')
+    expect(screen.getByText(/drives cannot be counted/)).toBeInTheDocument()
+  })
+
+  it('averages plays over only the games with full stats and notes that some were skipped', async () => {
+    client.getEfficiency.mockResolvedValue([row(1, 'Aces', { offense: side({ playGames: 1 }) })])
+    renderAt('/efficiency?tab=offense')
+    await screen.findByRole('table')
+    expect(cells('Aces')[3]).toHaveTextContent('100.0')
+    expect(screen.getByText(/Some games are missing player stats/)).toBeInTheDocument()
   })
 
   it('shows signed net points per drive on Overview', async () => {

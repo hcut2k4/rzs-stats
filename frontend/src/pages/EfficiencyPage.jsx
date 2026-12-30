@@ -12,7 +12,7 @@ import { goodBadColor, divergeColor } from '../utils/heat'
 import { copyChartImage } from '../utils/chartImage'
 import { teamLogoUrl } from '../utils/teamLogo'
 import { seasonLabel, seasonNumber } from '../utils/seasons'
-import { DASH, METRICS, halfPointScale, leaguePointsPerDrive, n2, pct, perGame, signed, tierPoints } from '../utils/efficiencyMetrics'
+import { DASH, METRICS, NO_DRIVES_NOTE, gapNote, halfPointScale, leaguePointsPerDrive, n2, pct, perGame, signed, tierPoints } from '../utils/efficiencyMetrics'
 
 const TABS = [
   { value: 'overview', label: 'Overview' },
@@ -56,12 +56,13 @@ const EFFICIENCY_NOTES = [
 ]
 
 function efficiencySpec(rows, cols, request, tab, sortLabel, sort) {
+  const gap = gapNote(rows)
   return {
     name: `Efficiency ${tab}`,
     qualifier: `${seasonLabel(request.season)} · ${STAGES.find(s => s.value === request.stage).label} · through ${Math.max(...rows.map(r => r.games))} games · ${tab} · sorted by ${sortLabel} ${sort.asc ? 'ascending' : 'descending'}`,
     description: 'One row per team with season efficiency rebuilt from game box-score totals.',
-    notes: EFFICIENCY_NOTES,
-    context: [{ kind: 'footnote', text: tab === 'Overview' ? OVERVIEW_NOTE : tab === 'Defense' ? DEFENSE_NOTE : OFFENSE_NOTE }],
+    notes: gap ? [...EFFICIENCY_NOTES, gap] : EFFICIENCY_NOTES,
+    context: [{ kind: 'footnote', text: tab === 'Overview' ? OVERVIEW_NOTE : tab === 'Defense' ? DEFENSE_NOTE : OFFENSE_NOTE }, ...(gap ? [{ kind: 'footnote', text: gap }] : [])],
     rows, cols,
     api: { path: '/efficiency', params: request, fields: Object.fromEntries(cols.map(c => [c.label, c.field])) },
   }
@@ -72,7 +73,7 @@ function sideSpec(side, rows, columns, all, getters, request, sort) {
     { label: 'Team', desc: TIPS.team, text: r => r.displayName, logo: r => r.abbrName, field: 'displayName', align: 'left', weight: () => 'bold' },
     { label: 'G', desc: TIPS.games, text: r => String(r.games), value: r => r.games, z: '0', tone: () => 'muted', field: 'games' },
     { label: 'Drives/G', desc: TIPS.drivesPg, text: r => perGame(r[side].drives, r.games), value: getters.drivesPg, z: '0.0', tone: () => 'muted', field: `${side}.drives / games` },
-    { label: 'Plays/G', desc: TIPS.playsPg, text: r => perGame(r[side].plays, r.games), value: getters.playsPg, z: '0.0', tone: () => 'muted', field: `${side}.plays / games` },
+    { label: 'Plays/G', desc: TIPS.playsPg, text: r => perGame(r[side].plays, r[side].playGames), value: getters.playsPg, z: '0.0', tone: () => 'muted', field: `${side}.plays / playGames` },
     ...columns.map(c => ({
       label: c.label, desc: c.tip, text: r => c.fmt(r[side][c.key]), value: r => r[side][c.key],
       z: c.fmt === pct ? '0.0%' : '0.00',
@@ -168,9 +169,10 @@ function TiersChart({ rows, name, qualifier }) {
 function OverviewTab({ rows, request }) {
   const { sort, click, apply } = useSorter({ key: 'net', asc: false })
   const rankOf = useMemo(() => new Map(rows.map((r, i) => [r.teamId, i + 1])), [rows])
+  const rankNumber = r => (r.netPointsPerDrive == null ? null : rankOf.get(r.teamId))
   const maxNet = Math.max(1, ...rows.map(r => Math.abs(r.netPointsPerDrive ?? 0)))
   const sorted = apply(rows, {
-    rank: r => rankOf.get(r.teamId),
+    rank: r => rankNumber(r),
     team: r => r.displayName,
     games: r => r.games,
     net: r => r.netPointsPerDrive,
@@ -180,7 +182,7 @@ function OverviewTab({ rows, request }) {
     defPpp: r => r.defense.pointsPerPlay,
   })
   const cols = [
-    { label: '#', key: 'rank', field: 'Position in the response ranked by netPointsPerDrive descending', text: r => String(rankOf.get(r.teamId)), value: r => rankOf.get(r.teamId), z: '0' },
+    { label: '#', key: 'rank', field: 'Position in the response ranked by netPointsPerDrive descending; empty without one', text: r => String(rankNumber(r) ?? DASH), value: r => rankNumber(r), z: '0' },
     { label: 'Team', key: 'team', field: 'displayName', text: r => r.displayName, logo: r => r.abbrName, align: 'left', weight: () => 'bold' },
     { label: 'G', key: 'games', field: 'games', tone: () => 'muted', text: r => String(r.games), value: r => r.games, z: '0' },
     { label: 'Net Pts/Drive', key: 'net', weight: () => 'bold', field: 'netPointsPerDrive', text: r => signed(r.netPointsPerDrive), value: r => r.netPointsPerDrive, z: '+0.00;-0.00;0.00', color: r => divergeColor(r.netPointsPerDrive, maxNet) },
@@ -216,7 +218,7 @@ function OverviewTab({ rows, request }) {
           <tbody>
             {sorted.map((r, i) => (
               <tr key={r.teamId} className={`border-t border-line ${i % 2 ? 'bg-surface' : 'bg-bg'}`}>
-                <td className="px-2 py-1.5">{rankOf.get(r.teamId)}</td>
+                <td className="px-2 py-1.5">{rankNumber(r) ?? DASH}</td>
                 <td className="px-2 py-1.5 font-semibold whitespace-nowrap"><TeamCell abbr={r.abbrName} name={r.displayName} /></td>
                 <td className="px-2 py-1.5 text-right text-muted">{r.games}</td>
                 <td className="px-2 py-1.5 text-right font-semibold" style={{ backgroundColor: divergeColor(r.netPointsPerDrive, maxNet) }}>{signed(r.netPointsPerDrive)}</td>
@@ -243,8 +245,8 @@ function SideTab({ rows, side, request }) {
   const getters = {
     team: r => r.displayName,
     games: r => r.games,
-    drivesPg: r => (r.games ? r[side].drives / r.games : null),
-    playsPg: r => (r.games ? r[side].plays / r.games : null),
+    drivesPg: r => (r.games && r[side].drives != null ? r[side].drives / r.games : null),
+    playsPg: r => (r[side].playGames ? r[side].plays / r[side].playGames : null),
     ...Object.fromEntries(columns.map(c => [c.key, r => r[side][c.key]])),
   }
   const sorted = apply(rows, getters)
@@ -272,7 +274,7 @@ function SideTab({ rows, side, request }) {
                 <td className="px-2 py-1.5 font-semibold whitespace-nowrap sticky left-0 bg-inherit"><TeamCell abbr={r.abbrName} name={r.displayName} /></td>
                 <td className="px-2 py-1.5 text-right text-muted">{r.games}</td>
                 <td className="px-2 py-1.5 text-right text-muted">{perGame(r[side].drives, r.games)}</td>
-                <td className="px-2 py-1.5 text-right text-muted">{perGame(r[side].plays, r.games)}</td>
+                <td className="px-2 py-1.5 text-right text-muted">{perGame(r[side].plays, r[side].playGames)}</td>
                 {columns.map(c => (
                   <td key={c.key} className="px-2 py-1.5 text-right" style={{ backgroundColor: goodBadColor(r[side][c.key], all[c.key], c.better) }}>
                     {c.fmt(r[side][c.key])}
@@ -333,11 +335,12 @@ export default function EfficiencyPage() {
     return () => { live = false }
   }, [season, stage])
 
+  const gap = gapNote(rows)
   const qualifier = season == null ? null : [
     seasonLabel(season),
     STAGES.find(s => s.value === stage).label,
     rows.length ? `through ${Math.max(...rows.map(r => r.games))} games` : null,
-    { overview: 'ranked by net points per drive', offense: 'what each offense did with the ball', defense: 'what opposing offenses did against each defense' }[tab],
+    { overview: gap === NO_DRIVES_NOTE ? 'drive numbers unavailable' : 'ranked by net points per drive', offense: 'what each offense did with the ball', defense: 'what opposing offenses did against each defense' }[tab],
   ].filter(Boolean).join(' · ')
 
   return (
@@ -373,6 +376,7 @@ export default function EfficiencyPage() {
       )}
       {!loading && !error && rows.length > 0 && (
         <>
+          {gap && <p className="text-sm text-muted mb-3">{gap}</p>}
           {tab === 'overview' && <OverviewTab rows={rows} request={request} />}
           {tab === 'offense' && <SideTab rows={rows} request={request} side="offense" />}
           {tab === 'defense' && <SideTab rows={rows} request={request} side="defense" />}
