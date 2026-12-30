@@ -141,7 +141,7 @@ it('sorts the disclosed data and exports the visible order with probability shad
 it('sorts every Path table column and exports the displayed order', async () => {
   const csv = vi.spyOn(exports, 'exportCsv').mockReturnValue('saved')
   showPath()
-  const table = await screen.findByRole('table', { name: 'How many wins do we need?' })
+  const table = await screen.findByRole('table', { name: /How many wins|Chances by final record/ })
   for (const th of within(table).getAllByRole('columnheader')) {
     await userEvent.click(within(th).getByRole('button'))
     expect(th).toHaveAttribute('aria-sort', 'descending')

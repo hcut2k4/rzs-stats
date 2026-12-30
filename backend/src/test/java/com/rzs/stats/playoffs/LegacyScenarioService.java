@@ -117,6 +117,6 @@ class LegacyScenarioService {
     private static String phrase(SeasonStateLoader.State state, Condition condition) {
         var game = state.remainingGames().stream().filter(g -> g.gameId() == condition.gameId()).findFirst().orElseThrow();
         String loser = condition.winner().equals(game.home()) ? game.away() : game.home();
-        return state.identities().get(condition.winner()).displayName() + " beat " + state.identities().get(loser).displayName();
+        return "the " + state.identities().get(condition.winner()).displayName() + " beat the " + state.identities().get(loser).displayName();
     }
 }

@@ -8,9 +8,6 @@ Item numbers are stable IDs, not priority order.
 
 Release 1: fix what is wrong. Built in this order: 1, 2, 3–5 (one branch), 7, 18a, 6, 8.
 
-- **3. "In the hunt" for eliminated teams.** Show them as eliminated, on screen and in exports.
-- **4. Path to the playoffs wording.** Use team names, with separate text for clinched, alive and eliminated.
-- **5. Playoff probability sorting.** ">99%" must not sort above clinched.
 - **7. Wild card games have no Elo predictions.**
 - **18a. Record when playoff games finish**, for the league calendar. Must be live before the playoffs.
 - **6. QB All-time selection** is lost when switching tabs.
@@ -59,3 +56,6 @@ New ideas land here and are sorted at each release.
 - Make the admin page more useful
 - 1. Red zone TD rate no longer counts long touchdowns as trips
 - 2. Teams page ranks each division by Madden tiebreakers
+- 3. Eliminated teams are labeled Eliminated, not "In the hunt"
+- 4. Path to the playoffs uses team names and matches clinched, alive or eliminated
+- 5. A simulated ">99%" no longer sorts above a clinched team

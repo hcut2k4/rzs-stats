@@ -204,7 +204,7 @@ class PathServiceTest {
                 .andExpect(jsonPath("scenarios.remainingGames").value(2))
                 .andExpect(jsonPath("scenarios.assumes").value("No tie games; point-differential tiebreaks are treated as unknown"))
                 .andExpect(jsonPath("scenarios.goals.division.status").value("open"))
-                .andExpect(jsonPath("scenarios.goals.division.clinchedBy[0].text").value("A beat B"))
+                .andExpect(jsonPath("scenarios.goals.division.clinchedBy[0].text").value("the A beat the B"))
                 .andExpect(jsonPath("scenarios.goals.division.clinchedBy[0].conditions[0].gameId").isNumber())
                 .andExpect(jsonPath("scenarios.goals.division.clinchedBy[0].conditions[0].winner").value("A"))
                 .andExpect(jsonPath("scenarios.goals.oneSeed.eliminatedBy").isArray())

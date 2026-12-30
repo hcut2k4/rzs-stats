@@ -1,6 +1,6 @@
 import { getPlayoffOdds, getPlayoffPicture, getPlayoffClinch } from '../../api/client'
 import { usePlayoffLoad } from '../../utils/usePlayoffLoad'
-import { teamMarker, markerOdds, markerValue, clinchTexts } from '../playoffs/ClinchBadge'
+import { teamMarker, markerOdds, markerValue, markerSort, clinchTexts } from '../playoffs/ClinchBadge'
 import { rankIn } from '../../utils/teamProfile'
 import ExportMenu from '../ExportMenu'
 import { headerSpec } from './specs'
@@ -44,7 +44,7 @@ export default function Masthead({ team, season, seasons, onSeason, kpis }) {
     label: 'Playoffs', rawValue: available ? markerValue(probability, markers?.playoffs) : null, value: available ? markerOdds(probability, markers?.playoffs) : '—',
     note: available ? [seed, ...clinchTexts(markers)].filter(Boolean).join(' · ') : null,
     tip: 'Probability of making the playoffs from simulations of the remaining season. Clinched and eliminated values are proven under Madden tiebreak rules. Rank compares all teams; the note shows the current playoff seed.',
-    rank: available ? rankIn(markerValue(probability, markers?.playoffs), rows.map(r => markerValue(r.odds?.playoffs, teamMarker(clinch.data, r.team.teamId)?.playoffs))) : null,
+    rank: available ? rankIn(markerSort(probability, markers?.playoffs), rows.map(r => markerSort(r.odds?.playoffs, teamMarker(clinch.data, r.team.teamId)?.playoffs))) : null,
   }]
   const wash = 'linear-gradient(100deg, color-mix(in srgb, var(--team-c) 26%, transparent) 0%, color-mix(in srgb, var(--team-c) 10%, transparent) 40%, transparent 78%)'
   return (
