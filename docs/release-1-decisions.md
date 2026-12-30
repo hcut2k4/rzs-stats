@@ -17,7 +17,7 @@ Two independent model reviews of the whole release, then one more of the fixes. 
 
 - **CSV files carry no explanatory notes.** That is the documented rule; Excel, image and AI exports do.
 - **Spotting an incomplete box score is a rule of thumb** (75% of yards accounted for, a kicker listed when there was a touchdown, some attempts). About explains it.
-- **The one-time flag backfill holds the sync for about 95 seconds after the first start.** Current games are saved first. A failed download is retried by the next sync and does not mark the sync failed.
+- **The one-time flag backfill holds the sync once, after the first start.** It took about 95 seconds in rehearsal and about nine minutes in production, where the playoff caches were rebuilt at the end. Current games are saved first. A failed download is retried by the next sync and does not mark the sync failed.
 - **For a few minutes during a deploy** the new page can talk to the old server or the reverse. No compatibility layer was added.
 - **Title chances stay frozen** at the end of the regular season, and are labeled that way.
 - **A scheduled game with no week number** from NeonSportz would still fail a sync, as before. None has been seen.
