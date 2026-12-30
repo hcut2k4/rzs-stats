@@ -6,7 +6,7 @@ Item numbers are stable IDs, not priority order.
 
 ## In progress
 
-Nothing right now. Release 1 is finished.
+Release 2 is under way. Item 14 is done; nothing is being built right now.
 
 ## Next
 
@@ -91,6 +91,8 @@ Release 3: Games hub.
 
 New ideas land here and are sorted at each release.
 
+- On wide screens QB Room shares a row with the taller Road Ahead, so its table scrolls sideways and the later columns are hidden until scrolled.
+- On the dark theme, faded team logos on the schedule and points-per-drive charts are very hard to see, dark ones especially.
 - NeonSportz sometimes changes a player's roster ID in old seasons (seen in Season 103). A full QB re-sync would then split one quarterback's all-time record in two. Match returning QBs by name and team, or keep the first ID.
 - The Super Bowl is a neutral site, but game predictions would give the listed home team home-field advantage. No effect while the Elo home advantage setting is 0.
 - Between the first and third wild card game appearing in a conference, the picture can already show an actual matchup that the clinch marks do not reflect. Check whether NeonSportz ever posts them separately.
