@@ -6,9 +6,7 @@ Item numbers are stable IDs, not priority order.
 
 ## In progress
 
-Release 1: fix what is wrong. Built in this order: 1, 2, 3–5 (one branch), 7, 18a, 6, 8.
-
-- **8. Changelog** is out of date.
+Nothing right now. Release 1 is finished; Release 2 is next.
 
 ## Next
 
@@ -59,3 +57,4 @@ New ideas land here and are sorted at each release.
 - 7. Unplayed playoff games get Elo predictions
 - 18a. Game finish times are recorded from now on, for the league calendar
 - 6. QB All-time selection is kept when switching tabs
+- 8. Changelog is up to date and grouped by release date
