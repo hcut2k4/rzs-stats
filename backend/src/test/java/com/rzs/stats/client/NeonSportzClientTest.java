@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpClientErrorException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,6 +31,40 @@ class NeonSportzClientTest {
                 assertThat(r.fGTotalMade).isEqualTo(2);
             });
             assertThat(requests.get()).isEqualTo(2);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void defenseStatsUseTheWeeklyUrlAndParseCountsAcrossPages() throws Exception {
+        var requests = new CopyOnWriteArrayList<String>();
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/leagues/TEST/stats/defense/", exchange -> {
+            var uri = exchange.getRequestURI().toString();
+            requests.add(uri);
+            String response = uri.endsWith("page=2")
+                    ? """
+                      {"results":[{"team__abbrName":"BBB","defTotalCatchAllowed":0}],"next":null}
+                      """
+                    : """
+                      {"results":[{"team__abbrName":"AAA","defTotalCatchAllowed":16,"extra":1}],
+                       "next":"http://127.0.0.1:%d%s&page=2"}
+                      """.formatted(server.getAddress().getPort(), uri);
+            byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (var output = exchange.getResponseBody()) {
+                output.write(bytes);
+            }
+        });
+        server.start();
+        try {
+            var rows = client(server).fetchDefenseStats(2, 1, 3);
+            String url = "/leagues/TEST/stats/defense/?size=100&seasonIndex=2&stageIndex=1&weekIndex=3";
+            assertThat(requests).containsExactly(url, url + "&page=2");
+            assertThat(rows).extracting(r -> r.team__abbrName).containsExactly("AAA", "BBB");
+            assertThat(rows).extracting(r -> r.defTotalCatchAllowed).containsExactly(16, 0);
         } finally {
             server.stop(0);
         }
@@ -132,6 +167,7 @@ class NeonSportzClientTest {
         assertThatThrownBy(() -> client.fetchPassingStats(0, stage, week)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> client.fetchKickingStats(0, stage, week)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> client.fetchPuntingStats(0, stage, week)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> client.fetchDefenseStats(0, stage, week)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> client.fetchTeamsStats(0, stage, week)).isInstanceOf(IllegalArgumentException.class);
     }
 }

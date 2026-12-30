@@ -117,7 +117,7 @@ const STATS = config => [
     def: 'Supporting rates on the Efficiency page.',
     bullets: [
       '3rd %: third downs converted ÷ third downs attempted',
-      'RZ TD %: red-zone trips (inside the 20) that ended in a touchdown. The league data also counts longer touchdowns as trips, so those are taken out',
+      'RZ TD %: red-zone trips (inside the 20) that ended in a touchdown. Madden also counts most longer touchdowns as trips when a game is played by users, so those are taken out. In simulated games it usually does not, so its count is used as is; those games can read slightly low, because Madden misses some red-zone touchdowns when it simulates',
       'TO/Drive: turnovers (interceptions plus lost fumbles) per drive; on defense, takeaways',
       'Sack %: sacks ÷ dropbacks; on defense, the share of opposing dropbacks sacked',
     ],

@@ -8,6 +8,7 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
+import java.util.Map;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.stream.Collectors;
@@ -27,7 +28,13 @@ public class QbStatsWeekWriter {
     public boolean replaceWeek(int season, int stage, int week, List<QbGameStatEntity> rows, List<TeamGameStatEntity> teamRows) {
         var oldQb = repository.findInScope(season, week, week).stream().sorted(Comparator.comparing(QbGameStatEntity::getRosterId)).map(QbStatsWeekWriter::values).toList();
         var newQb = rows.stream().sorted(Comparator.comparing(QbGameStatEntity::getRosterId)).map(QbStatsWeekWriter::values).toList();
-        var oldTeams = teamRepository.findInScope(season, week, week).stream().sorted(Comparator.comparing(t -> t.getTeam().getId())).map(QbStatsWeekWriter::values).toList();
+        var storedTeams = teamRepository.findInScope(season, week, week);
+        var storedCatches = storedTeams.stream().filter(t -> t.getCatchesAllowed() != null)
+                .collect(Collectors.toMap(t -> t.getTeam().getId(), TeamGameStatEntity::getCatchesAllowed));
+        for (var row : teamRows) {
+            if (row.getCatchesAllowed() == null) row.setCatchesAllowed(storedCatches.get(row.getTeam().getId()));
+        }
+        var oldTeams = storedTeams.stream().sorted(Comparator.comparing(t -> t.getTeam().getId())).map(QbStatsWeekWriter::values).toList();
         var newTeams = teamRows.stream().sorted(Comparator.comparing(t -> t.getTeam().getId())).map(QbStatsWeekWriter::values).toList();
         if (oldQb.equals(newQb) && oldTeams.equals(newTeams)) return false;
         repository.deleteBySeasonIndexAndStageIndexAndWeekIndex(season, stage, week);
@@ -40,12 +47,11 @@ public class QbStatsWeekWriter {
 
     @Transactional
     @CacheEvict(value = "teamEfficiency", allEntries = true, condition = "#result")
-    public boolean backfillPlayerLinesMissing(int season, int week, List<TeamGameStatEntity> teamRows) {
-        var flags = teamRows.stream().collect(Collectors.toMap(t -> t.getTeam().getId(), TeamGameStatEntity::getPlayerLinesMissing));
-        var unflagged = teamRepository.findInScope(season, week, week).stream()
-                .filter(t -> t.getPlayerLinesMissing() == null).toList();
-        unflagged.forEach(t -> t.setPlayerLinesMissing(flags.getOrDefault(t.getTeam().getId(), true)));
-        return !unflagged.isEmpty();
+    public boolean backfillCatchesAllowed(int season, int week, Map<String, Integer> catchesAllowed) {
+        var missing = teamRepository.findInScope(season, week, week).stream()
+                .filter(t -> t.getCatchesAllowed() == null && catchesAllowed.containsKey(t.getTeam().getAbbrName())).toList();
+        missing.forEach(t -> t.setCatchesAllowed(catchesAllowed.get(t.getTeam().getAbbrName())));
+        return !missing.isEmpty();
     }
 
     private static List<Object> values(QbGameStatEntity row) {
@@ -64,6 +70,6 @@ public class QbStatsWeekWriter {
                 row.getFourthConv(), row.getRedZones(), row.getRedZoneTds(), row.getPassTds(),
                 row.getRushTds(), row.getIntsLost(), row.getFumLost(), row.getPunts(),
                 row.getFgAtt(), row.getFgMade(), row.getXpAtt(), row.getXpMade(),
-                row.getTwoPtAtt(), row.getTwoPtConv(), row.getPlayerLinesMissing());
+                row.getTwoPtAtt(), row.getTwoPtConv(), row.getPlayerLinesMissing(), row.getCatchesAllowed());
     }
 }

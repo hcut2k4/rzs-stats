@@ -34,6 +34,28 @@ Release 3: Games hub.
   - Needs completions, passing yards, rushing yards, 20+ yard runs, deflections and defensive interceptions stored per team, then a re-sync of past seasons.
 - **13. Actual wins vs expected wins chart**, on Standings. One bar per team, all 32, sorted from most over-performing to most under-performing, in team colors with logo, difference and "8.0 vs. 6.05". Expected wins add up each game's postgame win expectancy, which comes from the box score, not the final score (Luck already covers the final score). The same number appears on each game page.
 
+**19. Played games only.** A site-wide switch that leaves simulated games out, plus analysis only this split makes possible. Not in a release yet; it touches most calculations.
+
+- **Why:** we can now tell the two apart ([Statistics](statistics.md)). 120 of 947 games so far were simulated, spread very unevenly: most team-seasons have 0 to 2, a few have 8 to 10. They also play differently: about 18% more passing yards and half the interceptions (0.6 a team against 1.3), so they flatter quarterbacks.
+- **The switch:** one control in the header, "All games" (default) or "Played only". It is kept in the page link, so shared links and exports show the same thing, and every export says which was used. Pages it cannot affect say so instead of quietly ignoring it.
+- **What it changes:** PyPAT, Luck, SoS, Elo, QB stats, efficiency and team profiles.
+- **What it never changes:** the official record, seeds, tiebreakers, clinch marks and everything on the Playoffs page, including saved odds history. Simulated games count in the league. Standings can show the played-only record beside the real one.
+- **Small samples:** always show how many games are left, and grey out a team or QB with too few. Leave them out of ranks, percentiles, color scales and league averages, as unqualified QBs are today. QB minimums scale with played games.
+
+Build in this order, each useful on its own:
+
+1. **Mark the games.** Store played, simulated or unknown on the game itself, worked out from `catchesAllowed`, with an admin override. Use new columns: every sync overwrites the current `simmed` column with NeonSportz's flag, and games sync before box scores do. Fix the Games page first: its SIM badge and "Simmed" export column read NeonSportz's flag, so they say "No" for every game.
+2. **Splits, no switch yet.** A small "played / simulated" line on team pages and QB pages: record, points per drive, TANY/A.
+3. **The switch** for QB, efficiency, standings, trends, Home and team profiles. QB rows need a link to their game. Luck and SoS use one scope throughout: played wins against played PyPAT, opponents rated on played games. Cache keys gain the scope; compute the played-only version on first request rather than warming both.
+4. **Elo and predictions.** Ratings carry across seasons, so played-only needs its own full history. Backtest first: skip simulated games, count them at reduced weight, or keep as is. Change the default only if it clearly beats today's log loss. Early sign: the team with the better season so far wins 65% of both kinds.
+
+Ideas to try once games are marked:
+
+- **Owner boost.** A simulation knows only the roster; a played game adds the person holding the controller. Rate each team both ways and the gap is what the owner adds. Needs several seasons per owner, and owner changes handled.
+- **Helped or hurt by the sim.** Wins gained or lost in simulated games against what Elo expected, as a season-long league table.
+- **What if nobody had simmed?** Replay simulated games as Elo predictions and compare the standings with the real ones. Clearly labeled as a what-if.
+- **Likely to be simulated.** Some teams have far more simulated games than others. Flag their upcoming games and show the prediction for both cases.
+
 ## Later
 
 - **15. More predictive Elo.** Needs new inputs, not more tuning. Test after the season; change the site only if it clearly beats log loss 0.5948 in most seasons.
@@ -62,7 +84,7 @@ New ideas land here and are sorted at each release.
 - Make tooltips work on mobile
 - Add more frequent syncs
 - Make the admin page more useful
-- 1. Red zone TD rate no longer counts long touchdowns as trips
+- 1. Red zone TD rate no longer counts long touchdowns as trips; simulated games, which needed no correction, are left alone (Dec 30, 2026)
 - 2. Teams page ranks each division by Madden tiebreakers
 - 3. Eliminated teams are labeled Eliminated, not "In the hunt"
 - 4. Path to the playoffs uses team names and matches clinched, alive or eliminated
