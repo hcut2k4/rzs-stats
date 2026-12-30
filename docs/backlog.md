@@ -30,7 +30,7 @@ Release 3: Games hub.
 
 - Replaces the Elo Matchup and Elo Games tabs. Each game shows its Elo prediction or result and a short team comparison; the week picker includes upcoming weeks. Clicking a game opens a detailed matchup page. Elo keeps Ratings and History.
 - **Matchup preview** on the game page, also exported as one image: each offense beside the defense it faces, then the reverse, each cell with value, league rank and heat color. Stats were chosen by what predicted results in this league ([Statistics](statistics.md#what-predicts-results-in-this-league)), adjusted for opponent strength, over the whole season rather than recent weeks:
-  - Points per drive, series success %, ANY/A, turnovers per drive.
+  - Overall: points per drive, series success %, TANY/A. Passing: ANY/A. Turnovers per drive.
   - Pass disruption: deflections plus interceptions per pass attempt.
   - Rushing: touchdown-and-fumble-adjusted yards per carry and 20+ yard run rate, labeled as weak predictors (no rushing stat predicts much here).
   - Not used: yards per carry, broken tackles, yards after contact, sack rate, drops, penalties.
