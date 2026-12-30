@@ -6,14 +6,18 @@ Item numbers are stable IDs, not priority order.
 
 ## In progress
 
-Nothing right now. Release 1 is finished; Release 2 is next.
+Nothing right now. Release 1 is finished.
 
 ## Next
+
+Wrong numbers first:
+
+- **19. Season 103 efficiency numbers are wrong for some teams.** NeonSportz has no passing lines for many of that season's games (Cowboys, Lions and others), but the Efficiency and team pages count them anyway: the Cowboys show a 73% sack rate. Leave those games out.
 
 Release 2: playoff push. Aim to be live by about Jan 8, 2027.
 
 - **9. Combined AFC and NFC export** on Picture and Probability, with a Conference column. Keep the single-conference exports.
-- **14. Strength of schedule chart**, on Standings. SoS Played across, SoS Left up, team logos as points, dashed lines at the league average, and four labeled corners: hard all season, hard part ahead, hard part over, easy all season. Reuses the Efficiency Overview chart and today's SoS numbers. Only useful while games remain, so it ships before the regular season ends.
+- **14. Strength of schedule chart**, on Standings. SoS Played across, SoS Left up, team logos as points, dashed lines at the league average, and four labeled corners: hard all season, hard part ahead, hard part over, easy all season. Has the same current-season / previous-season switch as the Standings table, with the same default (previous season through Week 9, current from Week 10) and the same rule for hiding it; the chart and its PNG say which is in use. Reuses the Efficiency Overview chart and today's SoS numbers. Only useful while games remain, so it ships before the regular season ends.
 - **10. Elimination grid:** team logos grouped by division, four to a row, NFC on the left and AFC on the right, with seeds 1–7 under each logo. A red X replaces each seed the team can no longer get; a green check marks a seed it has clinched something better than. Seed 1 and seeds 1–4 can use today's No. 1 seed and division proofs; the other seeds need new ones. Speed-test first; never show a simulated 0% as an X.
 - **11. Playoff scenarios for every team**, in one league-wide view. If time runs short it stays final-week only.
 - **12. Playoff review:** a rehearsal on a local database set to wild card week, then a live check once the real matchups appear.
@@ -25,7 +29,13 @@ Then:
 Release 3: Games hub.
 
 - Replaces the Elo Matchup and Elo Games tabs. Each game shows its Elo prediction or result and a short team comparison; the week picker includes upcoming weeks. Clicking a game opens a detailed matchup page. Elo keeps Ratings and History.
-- **Matchup preview** on the game page, also exported as one image: each offense beside the defense it faces, then the reverse, then special teams. Rows for all plays, per dropback and per rush, each with the value, league rank and heat color.
+- **Matchup preview** on the game page, also exported as one image: each offense beside the defense it faces, then the reverse, each cell with value, league rank and heat color. Stats were chosen by what predicted results in this league ([Statistics](statistics.md#what-predicts-results-in-this-league)), adjusted for opponent strength, over the whole season rather than recent weeks:
+  - Points per drive, series success %, ANY/A, turnovers per drive.
+  - Pass disruption: deflections plus interceptions per pass attempt.
+  - Rushing: touchdown-and-fumble-adjusted yards per carry and 20+ yard run rate, labeled as weak predictors (no rushing stat predicts much here).
+  - Not used: yards per carry, broken tackles, yards after contact, sack rate, drops, penalties.
+  - Special teams (net punting, touchbacks, field goals) predicted nothing; show only as a labeled side note, or leave out.
+  - Needs completions, passing yards, rushing yards, 20+ yard runs, deflections and defensive interceptions stored per team, then a re-sync of past seasons.
 - **13. Actual wins vs expected wins chart**, on Standings. One bar per team, all 32, sorted from most over-performing to most under-performing, in team colors with logo, difference and "8.0 vs. 6.05". Expected wins add up each game's postgame win expectancy, which comes from the box score, not the final score (Luck already covers the final score). The same number appears on each game page.
 
 ## Later

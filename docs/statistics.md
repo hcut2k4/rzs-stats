@@ -110,3 +110,32 @@ Net Pts/Drive = offense Pts/Drive - defense Pts/Drive
 - **Defense** is the same formulas applied to the opponent's row in the same game. A game counts only when both teams have a row, which skips forfeits and concessions.
 - `3rd %`, `RZ TD %`, `TO/Drive` and `Sack %` (sacks / (pass attempts + sacks)) complete the table. On defense, turnovers and sacks become takeaways and sacks made.
 - Raw only: no opponent adjustment yet.
+
+---
+
+## What predicts results in this league
+
+Tested 2026-12-29 on NeonSportz weekly box scores, regular season, seasons 103-106 (through Week 6). Each game was predicted from both teams' season-to-date numbers (offense minus defense allowed), needing 4 prior games each: 520 games. Score is the correlation with the final margin (0 = no use, 1 = perfect). Gaps under about 0.05 are not meaningful. 120 games were dropped because player and team passing totals disagree (107 of them in season 103).
+
+| Stat | Score | Adjusted for opponents |
+|---|---|---|
+| Point differential (baseline) | 0.45 | |
+| Points per drive | 0.45 | 0.46 |
+| Passer rating | 0.43 | 0.45 |
+| Series success % | 0.42 | 0.44 |
+| TANY/A, team (pass + rush) | 0.42 | 0.44 |
+| ANY/A | 0.40 | 0.43 |
+| Yards per attempt | 0.36 | |
+| Completion % | 0.35 | |
+| Interception rate (lower is better) | 0.33 | |
+| Yards per play | 0.32 | |
+| Turnovers per drive (lower is better) | 0.29 | |
+| Deflections + interceptions per attempt (defense) | 0.25 | |
+| 20+ yard run rate | 0.16 | 0.16 |
+| Rush yards per carry with TD +20, fumble -45 | 0.12 | 0.14 |
+| Yards per carry | 0.07 | |
+| Broken tackles, yards after contact, sack rate, drops, penalty yards, FG %, net punting | about 0 | |
+
+- Whole-season numbers beat last-4-games numbers for points per drive, series success, TANY/A and ANY/A.
+- Passer rating did about as well as ANY/A here; ANY/A is preferred because it counts sacks.
+
