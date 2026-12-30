@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router-dom'
 import * as tableImage from '../utils/tableImage'
+import { recordingCanvas } from './exportParity'
 import * as client from '../api/client'
 import App from '../App'
 import { TeamCell } from '../components/TeamLogo'
@@ -73,6 +74,19 @@ describe('Team profile', () => {
     const landscape = await screen.findByRole('region', { name: 'League Landscape' })
     expect(await within(landscape).findByText(/points per drive cannot be worked out/)).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Team Fingerprint' })).getByText(/drives cannot be counted/)).toBeInTheDocument()
+    expect(within(kpi('Net Pts/Drive')).getByText('—')).toBeInTheDocument()
+    expect(within(kpi('Net Pts/Drive')).getByText('No drive data for this season')).toBeInTheDocument()
+    const copy = vi.spyOn(tableImage, 'copyImage').mockResolvedValue('copied')
+    await userEvent.click(within(screen.getByRole('heading', { level: 1, name: 'Aces' }).closest('header')).getByRole('button', { name: 'PNG' }))
+    const spec = copy.mock.calls[0][0]
+    const netRow = spec.rows.find(r => r.label === 'Net Pts/Drive')
+    expect(spec.cols.find(c => c.label === 'Note').text(netRow)).toBe('No drive data for this season')
+    const ctx = recordingCanvas()
+    ctx.createLinearGradient = () => ({ addColorStop() {} })
+    const panel = await spec.image.draw(ctx, spec.image.width ?? 390)
+    await panel.draw(ctx)
+    expect(ctx.log.filter(c => c.type === 'text').map(c => c.text).join(' ')).toContain('No drive data for this season')
+    copy.mockRestore()
   })
 
   it('shows the latest season profile with every section', async () => {

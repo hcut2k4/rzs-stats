@@ -13,7 +13,7 @@ import QbRoom from '../components/team/QbRoom'
 import FranchiseHistory from '../components/team/FranchiseHistory'
 import Rivalries from '../components/team/Rivalries'
 import { arcSpec, fingerprintSpec, franchiseSpec, qbSpec, rivalrySpec, roadSpec, truthSpec } from '../components/team/specs'
-import { gapNote, pct, signed } from '../utils/efficiencyMetrics'
+import { gapNote, NO_DRIVES_NOTE, pct, signed } from '../utils/efficiencyMetrics'
 import { useLoad } from '../utils/useLoad'
 import { PYPAT_TIP, LUCK_TIP, franchiseSummary } from '../utils/teamProfileCopy'
 import { SEASON_OFFSET, seasonLabel, seasonNumber } from '../utils/seasons'
@@ -97,6 +97,7 @@ export default function TeamPage() {
   const prevStanding = trends.data?.find(t => t.seasonIndex === season - 1)?.standings.find(r => r.teamId === teamId)
   const effRows = efficiency.data ?? []
   const eff = effRows.find(r => r.teamId === teamId)
+  const gap = gapNote(effRows)
   const played = team.gamesPlayed > 0
   const playedRows = all.filter(r => r.gamesPlayed)
   const prevLabel = `S${seasonNumber(season - 1)}`
@@ -128,6 +129,7 @@ export default function TeamPage() {
     {
       label: 'Net Pts/Drive', rawValue: eff?.netPointsPerDrive ?? null, value: signed(eff?.netPointsPerDrive ?? null), tip: 'Offense points per drive minus defense points per drive. Regular season only.',
       rank: rankIn(eff?.netPointsPerDrive, effRows.map(r => r.netPointsPerDrive)),
+      note: gap === NO_DRIVES_NOTE ? 'No drive data for this season' : null,
     },
     {
       label: 'Strength of Schedule', rawValue: team[playedField] ?? null, value: sosText(playedField), tip: `${SOS_TIP} Covers games played so far. Uses ${sosSource}.`, neutral: true,
@@ -136,7 +138,6 @@ export default function TeamPage() {
   ]
 
   const groups = fingerprint(team, all, effRows)
-  const gap = gapNote(effRows)
   const seasonGames = seasonArc(allGames.filter(g => g.season === season))
   const regularArc = seasonArc(seasonGames.filter(g => !g.playoff))
   const lanes = [

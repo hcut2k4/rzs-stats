@@ -29,7 +29,7 @@ class DietComputeTest {
             })));
             try {
                 assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
-                var clinch = new ClinchService(loader, 12, Duration.ofSeconds(20), gate);
+                var clinch = new ClinchService(loader, 12, Duration.ofSeconds(20), gate, null);
                 var scenarios = new ScenarioService(new ConcurrentMapCacheManager(), gate);
                 var simulations = new SimulationService(gate);
                 assertThatThrownBy(() -> clinch.clinch(state.season(), "madden")).isInstanceOf(ComputeGate.BusyException.class);

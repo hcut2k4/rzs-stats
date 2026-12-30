@@ -39,7 +39,7 @@ public class GameEntity {
     private Integer awayScore;
     private Integer status;
     private Boolean simmed;
-    // When a sync first saw this game turn final; null for games that were already final when first stored.
+    // When a sync saw the game turn final or first found it final in stage 1 of the already tracked current season.
     private Instant completedAt;
 
     public Long getId() { return id; }

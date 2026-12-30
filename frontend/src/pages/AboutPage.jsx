@@ -100,7 +100,7 @@ const STATS = config => [
     bullets: [
       'Expected points added (EPA) per play is the best public measure of efficiency, but it needs play-by-play data, which Madden does not provide. One goal of this site is to get as close to that insight as possible from box-score data. Points per play, points per drive and the other efficiency rates are those stand-ins. They use actual points, not expected points.',
       'Plays = pass attempts + rush attempts + sacks taken',
-      'Attempts come from player stats. A game where those are missing for a team is left out of its plays, points per play, yards per play and sack %, and a team with fewer than half its games complete shows a blank. This mostly affects Season 103',
+      'Attempts come from player stats. A game is left out of plays, points per play, yards per play and sack % when a team has no pass or rush attempts listed, when its players account for under 75% of its passing or rushing yards, or when it scored a touchdown with no kicker listed. A team with fewer than half its games left shows a blank. This mostly affects Season 103',
       'Same offensive points as Points per Drive, but divided by plays instead of possessions, so a fast, short-drive offense can rate differently on the two',
     ],
   },
@@ -128,7 +128,7 @@ const PAGES = [
   {
     name: 'Teams',
     bullets: [
-      'Every team grouped by division and ranked by Madden 27\'s tiebreaker rules, the same order as the Playoffs page; click one for its profile, or click a team name in any table',
+      'Every team grouped by division and ranked by Madden 27\'s division tiebreakers; click one for its profile, or click a team name in any table',
       'Profile: headline numbers with league ranks, a percentile fingerprint for offense and defense beside the league efficiency map, and actual wins against PyPAT and Elo expectations week by week',
       'Game-by-game season arc with upset flags and Elo after every game, the remaining schedule with Elo win probabilities and a projected record, and the team\'s quarterbacks',
       'Franchise history: Elo across every season with its peak and low, season-by-season results, and the all-time record against every opponent',
@@ -150,7 +150,7 @@ const PAGES = [
     name: 'Playoffs',
     bullets: [
       'Picture — “If the season ended today” applies end-of-season tiebreakers to completed regular-season games only. Unplayed games do not count; this is the current field, not a forecast.',
-      'The top four seeds in each conference are division leaders; seeds five through seven are wild cards. Every remaining team is shown in the hunt, and teams proven out are listed below them as Eliminated.',
+      'The top four seeds in each conference are division leaders; seeds five through seven are wild cards. Every remaining team is shown in the hunt, and teams proven out are listed below them as Eliminated. If the elimination check is still loading or unavailable, they show as Outside the field. Once the wild card games are set, clinched and eliminated follow the actual matchups.',
       "Seeds follow Madden 27's tiebreaker rules.",
       "Actual postseason matchups override engine pairings. Only completed results with both scores advance teams; later-round participants help settle earlier slots. Confirmed seeds agree across every consistent bracket; inferred seeds use engine order when actual games cannot settle the exact position.",
       'Picture shows the conference standings with the teams in the hunt, then the bracket below. What-If opens on Teams, with a Bracket switch. Seed 1 has a bye; Wild Card pairs 2–7, 3–6 and 4–5. The Divisional round reseeds: seed 1 hosts the lowest remaining seed, and the other two winners meet. Tiebreak explanations appear under the info icon. The hunt divider appears only in ascending seed order. Each conference exports the displayed order to Excel, CSV, an image or an AI-ready text block. Bracket exports name the team owning each clinch status and use Home/Away designations for the neutral-site Super Bowl. NFL, AFC and NFC marks come from ESPN like the team logos; the Lombardi Trophy illustration is by Teo\'s89 on Wikimedia Commons (CC BY-SA 4.0).',

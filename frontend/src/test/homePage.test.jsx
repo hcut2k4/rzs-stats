@@ -95,6 +95,22 @@ describe('HomePage', () => {
     expect(card.getAllByText(/^(Toss-up|Tilt|Lean|Likely|Solid)$/).map(n => n.textContent)).toEqual(['Toss-up', 'Solid'])
   })
 
+  it('includes both Conference and Super Bowl games across the week-21 gap with compact labels', async () => {
+    stubHomeData()
+    client.getEloUpcoming.mockResolvedValue([
+      upcomingGame(50, 20, team(1, 'KC'), team(2, 'SF'), 0.62),
+      upcomingGame(51, 22, team(3, 'BUF'), team(4, 'MIA'), 0.51),
+    ])
+
+    render(<MemoryRouter><HomePage /></MemoryRouter>)
+
+    const card = within(await screen.findByRole('link', { name: /Best Games Ahead/ }))
+    expect(await card.findByText('SB')).toBeInTheDocument()
+    expect(card.getByText('CONF')).toBeInTheDocument()
+    expect(card.queryByText('Conference')).not.toBeInTheDocument()
+    expect(card.queryByText('Super Bowl')).not.toBeInTheDocument()
+  })
+
   it('names the favored team and its rounded win chance', async () => {
     stubHomeData()
 

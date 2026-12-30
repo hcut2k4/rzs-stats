@@ -26,7 +26,7 @@ public class PlayoffPictureService {
     public record Conference(String name, List<Row> seeds, List<Row> hunt) {}
     public record Row(@JsonInclude(JsonInclude.Include.NON_NULL) Integer seed,
                       @JsonInclude(JsonInclude.Include.NON_NULL) Integer rank,
-                      EloService.Team team, String division, boolean divisionWinner,
+                      EloService.Team team, String division, int divisionRank, boolean divisionWinner,
                       int wins, int losses, int ties, Integer otherRulesSeed, List<String> reasons,
                       @JsonInclude(JsonInclude.Include.NON_NULL) Source seedSource,
                       @JsonInclude(JsonInclude.Include.NON_NULL) OddsService.Odds odds) {}
@@ -51,9 +51,7 @@ public class PlayoffPictureService {
         }
         var state = loader.load(season);
         var schedule = playoffGames(state);
-        var result = rules.equals("madden")
-                ? MaddenSeeding.madden27().seed(state.teams(), state.completedGames())
-                : PlayoffSeeding.seedForPicture(state.teams(), state.completedGames());
+        var result = seed(state, rules);
         return picture(state, rules, result, schedule, nflComparison);
     }
 
@@ -94,9 +92,10 @@ public class PlayoffPictureService {
                 int position = i + 1;
                 int enginePosition = engineOrder.indexOf(abbr) + 1;
                 boolean changed = (position <= 7 || enginePosition <= 7) && position != enginePosition;
+                int divisionRank = result.divisionRanks().get(abbr).position();
                 var row = new Row(position <= 7 ? position : null, position > 7 ? position : null,
-                        state.identities().get(abbr), teams.get(abbr).division(),
-                        (changed ? position <= 4 : result.divisionRanks().get(abbr).position() == 1), record.wins(), record.losses(), record.ties(),
+                        state.identities().get(abbr), teams.get(abbr).division(), divisionRank,
+                        (changed ? position <= 4 : divisionRank == 1), record.wins(), record.losses(), record.ties(),
                         changed ? null : otherSeeds.get(abbr), changed
                                 ? List.of("This team's seed comes from the actual playoff matchups.")
                                 : reasons.getOrDefault(abbr, List.of()),
@@ -139,6 +138,29 @@ public class PlayoffPictureService {
     private static boolean usableResult(com.rzs.stats.model.entity.GameEntity game) {
         return game.getStatus() != null && game.getStatus() >= 2 && game.getStatus() != 4
                 && game.getHomeScore() != null && game.getAwayScore() != null;
+    }
+
+    private static PlayoffSeeding.Result seed(SeasonStateLoader.State state, String rules) {
+        return rules.equals("madden") ? MaddenSeeding.madden27().seed(state.teams(), state.completedGames())
+                : PlayoffSeeding.seedForPicture(state.teams(), state.completedGames());
+    }
+
+    Map<String, Map<String, Integer>> actualSeeds(SeasonStateLoader.State state, String rules) {
+        var matchups = playoffGames(state).matchups();
+        if (matchups.stream().filter(g -> g.round() == Round.WILD_CARD).count() < 3) return Map.of();
+        var seeds = new HashMap<String, Map<String, Integer>>();
+        seed(state, rules).conferences().forEach((conference, ranks) -> {
+            var order = engineOrder(ranks);
+            var members = new HashSet<>(order);
+            if (matchups.stream().filter(g -> g.round() == Round.WILD_CARD
+                    && (members.contains(g.home()) || members.contains(g.away()))).count() != 3) return;
+            var reconciled = reconcile(order, matchups);
+            if (reconciled.seeds().stream().allMatch(s -> s.source() == Source.ENGINE)) return;
+            var positions = new HashMap<String, Integer>();
+            reconciled.seeds().forEach(s -> positions.put(s.team(), s.seed()));
+            seeds.put(conference, positions);
+        });
+        return seeds;
     }
 
     private static List<String> engineOrder(List<PlayoffSeeding.Rank> ranks) {

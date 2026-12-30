@@ -71,6 +71,7 @@ public class QbStatsSyncService {
         try {
             pending.addAll(changedWeeks);
             Map<String, TeamEntity> byAbbr = teams.findAll().stream().collect(Collectors.toMap(TeamEntity::getAbbrName, t -> t));
+            Map<SyncService.Week, Set<String>> flagBackfill = new LinkedHashMap<>();
             for (int season = requestedSeason == null ? 0 : requestedSeason;
                  season <= (requestedSeason == null ? current : requestedSeason); season++) {
                 List<GameEntity> completed = games.findCompletedInScope(season, 0, 22);
@@ -83,23 +84,23 @@ public class QbStatsSyncService {
                         if (g.getHomeTeam() != null) completedTeams.add(g.getHomeTeam().getAbbrName());
                         if (g.getAwayTeam() != null) completedTeams.add(g.getAwayTeam().getAbbrName());
                     });
-                    if (!full && !pending.contains(new SyncService.Week(season, week))
+                    var key = new SyncService.Week(season, week);
+                    if (!full && !pending.contains(key)
                             && repository.existsBySeasonIndexAndStageIndexAndWeekIndex(season, 1, week)
-                            && teamRepository.countBySeasonIndexAndStageIndexAndWeekIndex(season, 1, week) >= completedTeams.size()
-                            // Season 0 has gaps in its player lines, so its older rows are fetched once more to flag them.
-                            && !(season == 0 && teamRepository.existsBySeasonIndexAndStageIndexAndWeekIndexAndPlayerLinesMissingIsNull(season, 1, week))) continue;
-                    pending.add(new SyncService.Week(season, week));
-                    status = new Status(true, "Syncing QB season " + season + ", week " + week, null, null);
-                    List<NsPassingStat> passing = client.fetchPassingStats(season, 1, week);
-                    List<NsRushingStat> rushing = client.fetchRushingStats(season, 1, week);
-                    List<NsTeamStat> teamStats = client.fetchTeamsStats(season, 1, week);
-                    List<NsKickingStat> kicking = client.fetchKickingStats(season, 1, week);
-                    List<NsPuntingStat> punting = client.fetchPuntingStats(season, 1, week);
-                    if (writer.replaceWeek(season, 1, week, buildRows(season, week, passing, rushing, teamStats, byAbbr, completedTeams),
-                            buildTeamRows(season, week, passing, rushing, teamStats, kicking, punting, byAbbr, completedTeams))) { changed++; committedChanges++; }
-                    pending.remove(new SyncService.Week(season, week));
+                            && teamRepository.countBySeasonIndexAndStageIndexAndWeekIndex(season, 1, week) >= completedTeams.size()) {
+                        if (teamRepository.existsBySeasonIndexAndStageIndexAndWeekIndexAndPlayerLinesMissingIsNull(season, 1, week))
+                            flagBackfill.put(key, completedTeams);
+                        continue;
+                    }
+                    pending.add(key);
+                    if (syncWeek(key, byAbbr, completedTeams, false)) { changed++; committedChanges++; }
+                    pending.remove(key);
                     weeksSynced++;
                 }
+            }
+            for (var entry : flagBackfill.entrySet()) {
+                if (syncWeek(entry.getKey(), byAbbr, entry.getValue(), true)) { changed++; committedChanges++; }
+                weeksSynced++;
             }
             success = true;
         } catch (Exception e) {
@@ -112,6 +113,20 @@ public class QbStatsSyncService {
             status = new Status(false, success ? weeksSynced + " QB weeks synced" + (requestedSeason == null ? "" : " for season " + requestedSeason) : "QB sync failed: " + failure, Instant.now(), success);
         }
         return changed;
+    }
+
+    private boolean syncWeek(SyncService.Week key, Map<String, TeamEntity> teams, Set<String> completedTeams, boolean flagsOnly) {
+        int season = key.season(), week = key.week();
+        status = new Status(true, (flagsOnly ? "Backfilling player-line flags for season " : "Syncing QB season ")
+                + season + ", week " + week, null, null);
+        var passing = client.fetchPassingStats(season, 1, week);
+        var rushing = client.fetchRushingStats(season, 1, week);
+        var teamStats = client.fetchTeamsStats(season, 1, week);
+        var kicking = client.fetchKickingStats(season, 1, week);
+        var punting = client.fetchPuntingStats(season, 1, week);
+        var teamRows = buildTeamRows(season, week, passing, rushing, teamStats, kicking, punting, teams, completedTeams);
+        return flagsOnly ? writer.backfillPlayerLinesMissing(season, week, teamRows)
+                : writer.replaceWeek(season, 1, week, buildRows(season, week, passing, rushing, teamStats, teams, completedTeams), teamRows);
     }
 
     List<QbGameStatEntity> buildRows(int season, int week, List<NsPassingStat> passing, List<NsRushingStat> rushing,

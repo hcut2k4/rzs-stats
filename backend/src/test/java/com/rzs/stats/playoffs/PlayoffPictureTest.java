@@ -118,6 +118,23 @@ class PlayoffPictureTest {
     }
 
     @Test
+    void divisionRankFollowsDivisionTiebreakersEvenWhenWildCardOrderDiffers() throws Exception {
+        var clubs = List.of(new PlayoffSeeding.Team("A", "AFC", "East"), new PlayoffSeeding.Team("B", "AFC", "East"),
+                new PlayoffSeeding.Team("W", "AFC", "East"), new PlayoffSeeding.Team("C", "AFC", "West"),
+                new PlayoffSeeding.Team("X", "AFC", "West"), new PlayoffSeeding.Team("L", "AFC", "West"));
+        var schedule = List.of(new PlayoffSeeding.Game(0, "A", "B", 21, 14), new PlayoffSeeding.Game(1, "B", "C", 21, 14),
+                new PlayoffSeeding.Game(2, "B", "C", 21, 14), new PlayoffSeeding.Game(3, "C", "A", 21, 14),
+                new PlayoffSeeding.Game(4, "C", "A", 21, 14), new PlayoffSeeding.Game(5, "W", "B", 21, 14),
+                new PlayoffSeeding.Game(6, "A", "L", 21, 14), new PlayoffSeeding.Game(7, "X", "L", 21, 14));
+        seed(0, new Fixture(clubs, schedule, Map.of()));
+
+        var picture = picture("?season=0");
+        assertThat(row(picture, "B").get("seed").asInt()).isLessThan(row(picture, "A").get("seed").asInt());
+        assertThat(row(picture, "A").get("divisionRank").asInt()).isEqualTo(2);
+        assertThat(row(picture, "B").get("divisionRank").asInt()).isEqualTo(3);
+    }
+
+    @Test
     void regularSeasonPictureHasNoPlayoffGames() throws Exception {
         var entities = seed(0, fixtures.get("103"));
         save(1000, 0, 1, 17, 0, entities.get("BUF"), entities.get("NYG"), null, null);
@@ -174,6 +191,9 @@ class PlayoffPictureTest {
         var oldHunt = abbreviations(conference.get("hunt"));
         String promoted = oldHunt.getFirst();
         String displaced = engine.getLast();
+        var engineClinch = http.perform(get("/api/playoffs/clinch?season=0")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        caches.getCache("playoffClinch").clear();
         save(1000, 0, 1, 18, 2, entities.get(engine.get(1)), entities.get(promoted), 24, 17);
         save(1001, 0, 1, 18, 2, entities.get(engine.get(2)), entities.get(engine.get(5)), 24, 17);
         save(1002, 0, 1, 18, 2, entities.get(engine.get(3)), entities.get(engine.get(4)), 24, 17);
@@ -200,6 +220,20 @@ class PlayoffPictureTest {
             assertThat(row(after, team).get("divisionWinner").asBoolean()).isFalse();
         }
         assertThat(row(after, oldHunt.get(1)).get("reasons")).isEqualTo(row(before, oldHunt.get(1)).get("reasons"));
+        var clinch = json.readTree(http.perform(get("/api/playoffs/clinch?season=0")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        for (String team : List.of(promoted, displaced, engine.getFirst(), engine.get(1))) {
+            int seed = row(after, team).path("seed").asInt(8);
+            var marker = java.util.stream.StreamSupport.stream(clinch.get("teams").spliterator(), false)
+                    .filter(r -> r.get("team").get("abbrName").asText().equals(team))
+                    .findFirst().orElseThrow();
+            assertThat(marker.path("playoffs").asText()).as(team + " playoffs").isEqualTo(seed <= 7 ? "clinched" : "eliminated");
+            assertThat(marker.path("division").asText()).as(team + " division").isEqualTo(seed <= 4 ? "clinched" : "eliminated");
+            assertThat(marker.path("oneSeed").asText()).as(team + " first seed").isEqualTo(seed == 1 ? "clinched" : "eliminated");
+        }
+        save(1005, 0, 1, 19, 0, entities.get(engine.get(0)), entities.get(promoted), null, null);
+        caches.getCache("playoffClinch").clear();
+        http.perform(get("/api/playoffs/clinch?season=0")).andExpect(status().isOk()).andExpect(content().json(engineClinch));
     }
 
     @Test

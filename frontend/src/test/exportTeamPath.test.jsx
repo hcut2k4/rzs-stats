@@ -122,6 +122,7 @@ it('exports Road Ahead summary tiles, schedule probabilities and caveat', async 
   expect(() => expectExportParity({ surface: 'team-road', container, spec: withoutSos, scope: teamScope(container), ignore: sectionIgnore })).toThrow(/context/)
   for (const text of ['Projected record: 1-2', 'Favored in: 0 of 1', 'Remaining SoS: 45.7% · 2nd hardest of 32', roadFooter(team.displayName)]) noteCheck(spec, text)
   expect(textCell(spec, 0, 'Win probability')).toBe('0.456789')
+  expect(spec.api.note).toContain('playoff games (week index 18 and up) are left out')
   expect(await draw(spec)).toContain('46%')
 })
 
@@ -220,6 +221,43 @@ it.each([true, false])('exports outlook panel details and sorted data tables wit
     expect(panel.cols.some(c => c.label === 'Next game')).toBe(false)
     noteCheck(panel, 'Pre-playoff projection (end of regular season)')
   }
+})
+
+it('shows proven 100%/0% next-game chips, table cells and clinched story on screen, in exports and in PNG', async () => {
+  const odds = structuredClone(oddsFixture)
+  const row = odds.conferences.flatMap(c => c.teams).find(r => r.team.teamId === 1)
+  const leverage = structuredClone(leverageFixture)
+  const nextEntry = leverage.games.flatMap(g => g.teams).find(t => t.team.teamId === 1)
+  nextEntry.ifWin = { playoffs: 1, division: 0, oneSeed: 0 }
+  nextEntry.ifLoss = { playoffs: 1, division: 0, oneSeed: 0 }
+  loads.set('playoffs-odds-2-madden', odds)
+  loads.set('playoffs-picture-2-madden', pictureFixture)
+  loads.set(`playoffs-leverage-2-madden-${odds.nextWeek}`, leverage)
+  loads.set('playoffs-championship-2-madden', championshipFixture)
+  loads.set('playoffs-clinch-2-madden', { teams: [{ team: row.team, playoffs: 'clinched', division: 'eliminated', oneSeed: 'eliminated' }] })
+  loads.set('playoffs-history-2', { ...historyFixture, snapshots: [] })
+  const view = show(<PlayoffOutlook teamId={1} season={2} nextWeek={16} />)
+  expect(screen.getByText('Win → 100% ▲')).toBeInTheDocument()
+  expect(screen.getByText('Lose → 100% ▼')).toBeInTheDocument()
+  expect(screen.getByText(/clinched a playoff spot\./)).toHaveTextContent(/division winner|wild card/)
+  expect(screen.queryByText(/a win over/)).not.toBeInTheDocument()
+  const table = screen.getByRole('table', { name: 'Playoff outlook' })
+  const body = within(table).getAllByRole('row').slice(1)
+  expect([...body[0].cells].slice(1, 4).map(c => c.textContent)).toEqual(['100%', '100%', '100%'])
+  expect([...body[1].cells].slice(1, 4).map(c => c.textContent)).toEqual(['0%', '0%', '0%'])
+  const png = await draw(captured[0])
+  expect(png).toContain('Win → 100% ▲')
+  expect(png).toContain('Lose → 100% ▼')
+  expect(png).toContain('clinched a playoff spot.')
+  view.unmount()
+  captured.length = 0
+  loads.set('playoffs-clinch-2-madden', { teams: [{ team: row.team, playoffs: 'eliminated', division: 'eliminated', oneSeed: 'eliminated' }] })
+  show(<PlayoffOutlook teamId={1} season={2} nextWeek={16} />)
+  expect(screen.getByText('Win → 0% ▲')).toBeInTheDocument()
+  expect(screen.getByText('Lose → 0% ▼')).toBeInTheDocument()
+  const elimPng = await draw(captured[0])
+  expect(elimPng).toContain('Win → 0% ▲')
+  expect(elimPng).toContain('Lose → 0% ▼')
 })
 
 it.each(['both empty', 'risks empty', 'rooting empty', 'both populated'])('exports every Path table and meaningful empty state: %s', async state => {

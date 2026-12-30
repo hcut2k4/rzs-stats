@@ -61,6 +61,42 @@ it('falls back to win % then PyPAT before any game is played', async () => {
   await waitFor(() => expect(specs.get('Teams')?.rows.map(r => r.teamId)).toEqual([1, 2]))
 })
 
+it('sorts within a division by divisionRank ahead of conference rank', async () => {
+  const tied = [
+    { ...teams[0], wins: 8, losses: 8, ties: 0, winPct: 0.5, pythagoreanPat: 0.4 },
+    { ...teams[1], wins: 8, losses: 8, ties: 0, winPct: 0.5, pythagoreanPat: 0.6 },
+    teams[2],
+  ]
+  const place = (teamId, at) => ({ ...at, team: { teamId } })
+  client.getStandings.mockResolvedValue(tied)
+  client.getPlayoffPicture.mockResolvedValue({
+    gamesPlayed: 16,
+    conferences: [
+      { name: 'AFC', seeds: [], hunt: [place(2, { rank: 9, divisionRank: 3 }), place(1, { rank: 10, divisionRank: 2 })] },
+      { name: 'NFC', seeds: [place(3, { seed: 1, divisionRank: 1 })], hunt: [] },
+    ],
+  })
+  const { container } = render(<MemoryRouter><TeamsPage /></MemoryRouter>)
+  await waitFor(() => expect(container.querySelectorAll('li a')).toHaveLength(3))
+  expect([...container.querySelectorAll('li a')].map(a => a.getAttribute('href'))).toEqual(['/teams/BUF', '/teams/NE', '/teams/SEA'])
+  expect(specs.get('Teams').rows.map(r => r.teamId)).toEqual([1, 2, 3])
+  expect(specs.get('Teams').api.note).toContain('divisionRank')
+})
+
+it('falls back to win % then PyPAT for the whole page when any team has no picture place', async () => {
+  client.getStandings.mockResolvedValue([teams[1], teams[0], teams[2]])
+  client.getPlayoffPicture.mockResolvedValue({
+    gamesPlayed: 13,
+    conferences: [
+      { name: 'AFC', seeds: [{ seed: 1, divisionRank: 1, team: { teamId: 2 } }, { seed: 2, divisionRank: 2, team: { teamId: 1 } }], hunt: [] },
+      { name: 'NFC', seeds: [], hunt: [] },
+    ],
+  })
+  render(<MemoryRouter><TeamsPage /></MemoryRouter>)
+  await waitFor(() => expect(specs.get('Teams')?.rows.map(r => r.teamId)).toEqual([1, 2, 3]))
+  expect(specs.get('Teams').qualifier).toContain('win % descending')
+})
+
 it.each([false, true])('preserves division order, accents and regular-season form with reversed API order: %s', async reverse => {
   client.getStandings.mockResolvedValue(reverse ? [...teams].reverse() : teams)
   const { container } = render(<MemoryRouter><TeamsPage /></MemoryRouter>)

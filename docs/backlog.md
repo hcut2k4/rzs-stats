@@ -46,7 +46,7 @@ New ideas land here and are sorted at each release.
 
 ## Done
 
-- Season 103 efficiency numbers: NeonSportz has lost many player lines, so drive numbers are blank for that season and per-play numbers skip incomplete games (Dec 29, 2026)
+- Season 103 efficiency numbers: NeonSportz has lost many player lines, so drive numbers are blank for that season and per-play numbers skip incomplete games (Dec 30, 2026)
 - Playoff simulator (using Madden logic)
 - Team overview page
 - Add an icon

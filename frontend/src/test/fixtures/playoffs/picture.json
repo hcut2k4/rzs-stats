@@ -15,6 +15,7 @@
         "displayName" : "LV"
       },
       "division" : "AFC West",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 9,
       "losses" : 6,
@@ -35,6 +36,7 @@
         "displayName" : "IND"
       },
       "division" : "AFC South",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 9,
       "losses" : 6,
@@ -55,6 +57,7 @@
         "displayName" : "BUF"
       },
       "division" : "AFC East",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 9,
       "losses" : 6,
@@ -75,6 +78,7 @@
         "displayName" : "CIN"
       },
       "division" : "AFC North",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 9,
       "losses" : 6,
@@ -95,6 +99,7 @@
         "displayName" : "NE"
       },
       "division" : "AFC East",
+      "divisionRank" : 2,
       "divisionWinner" : false,
       "wins" : 9,
       "losses" : 6,
@@ -115,6 +120,7 @@
         "displayName" : "LAC"
       },
       "division" : "AFC West",
+      "divisionRank" : 3,
       "divisionWinner" : false,
       "wins" : 9,
       "losses" : 6,
@@ -135,6 +141,7 @@
         "displayName" : "DEN"
       },
       "division" : "AFC West",
+      "divisionRank" : 2,
       "divisionWinner" : false,
       "wins" : 9,
       "losses" : 6,
@@ -156,6 +163,7 @@
         "displayName" : "PIT"
       },
       "division" : "AFC North",
+      "divisionRank" : 3,
       "divisionWinner" : false,
       "wins" : 9,
       "losses" : 6,
@@ -175,6 +183,7 @@
         "displayName" : "CLE"
       },
       "division" : "AFC North",
+      "divisionRank" : 2,
       "divisionWinner" : false,
       "wins" : 9,
       "losses" : 6,
@@ -194,6 +203,7 @@
         "displayName" : "BAL"
       },
       "division" : "AFC North",
+      "divisionRank" : 4,
       "divisionWinner" : false,
       "wins" : 8,
       "losses" : 7,
@@ -213,6 +223,7 @@
         "displayName" : "JAX"
       },
       "division" : "AFC South",
+      "divisionRank" : 2,
       "divisionWinner" : false,
       "wins" : 8,
       "losses" : 7,
@@ -232,6 +243,7 @@
         "displayName" : "NYJ"
       },
       "division" : "AFC East",
+      "divisionRank" : 3,
       "divisionWinner" : false,
       "wins" : 7,
       "losses" : 8,
@@ -251,6 +263,7 @@
         "displayName" : "TEN"
       },
       "division" : "AFC South",
+      "divisionRank" : 3,
       "divisionWinner" : false,
       "wins" : 7,
       "losses" : 8,
@@ -270,6 +283,7 @@
         "displayName" : "KC"
       },
       "division" : "AFC West",
+      "divisionRank" : 4,
       "divisionWinner" : false,
       "wins" : 6,
       "losses" : 9,
@@ -289,6 +303,7 @@
         "displayName" : "HOU"
       },
       "division" : "AFC South",
+      "divisionRank" : 4,
       "divisionWinner" : false,
       "wins" : 6,
       "losses" : 9,
@@ -308,6 +323,7 @@
         "displayName" : "MIA"
       },
       "division" : "AFC East",
+      "divisionRank" : 4,
       "divisionWinner" : false,
       "wins" : 2,
       "losses" : 13,
@@ -330,6 +346,7 @@
         "displayName" : "LAR"
       },
       "division" : "NFC West",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 10,
       "losses" : 5,
@@ -350,6 +367,7 @@
         "displayName" : "DET"
       },
       "division" : "NFC North",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 10,
       "losses" : 5,
@@ -370,6 +388,7 @@
         "displayName" : "PHI"
       },
       "division" : "NFC East",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 9,
       "losses" : 6,
@@ -390,6 +409,7 @@
         "displayName" : "CAR"
       },
       "division" : "NFC South",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 7,
       "losses" : 8,
@@ -410,6 +430,7 @@
         "displayName" : "SEA"
       },
       "division" : "NFC West",
+      "divisionRank" : 2,
       "divisionWinner" : false,
       "wins" : 10,
       "losses" : 5,
@@ -430,6 +451,7 @@
         "displayName" : "SF"
       },
       "division" : "NFC West",
+      "divisionRank" : 3,
       "divisionWinner" : false,
       "wins" : 9,
       "losses" : 6,
@@ -450,6 +472,7 @@
         "displayName" : "WAS"
       },
       "division" : "NFC East",
+      "divisionRank" : 2,
       "divisionWinner" : false,
       "wins" : 8,
       "losses" : 7,
@@ -471,6 +494,7 @@
         "displayName" : "NYG"
       },
       "division" : "NFC East",
+      "divisionRank" : 3,
       "divisionWinner" : false,
       "wins" : 8,
       "losses" : 7,
@@ -490,6 +514,7 @@
         "displayName" : "GB"
       },
       "division" : "NFC North",
+      "divisionRank" : 2,
       "divisionWinner" : false,
       "wins" : 8,
       "losses" : 7,
@@ -509,6 +534,7 @@
         "displayName" : "CHI"
       },
       "division" : "NFC North",
+      "divisionRank" : 3,
       "divisionWinner" : false,
       "wins" : 7,
       "losses" : 8,
@@ -528,6 +554,7 @@
         "displayName" : "ATL"
       },
       "division" : "NFC South",
+      "divisionRank" : 2,
       "divisionWinner" : false,
       "wins" : 6,
       "losses" : 9,
@@ -547,6 +574,7 @@
         "displayName" : "AZ"
       },
       "division" : "NFC West",
+      "divisionRank" : 4,
       "divisionWinner" : false,
       "wins" : 6,
       "losses" : 9,
@@ -566,6 +594,7 @@
         "displayName" : "DAL"
       },
       "division" : "NFC East",
+      "divisionRank" : 4,
       "divisionWinner" : false,
       "wins" : 6,
       "losses" : 9,
@@ -585,6 +614,7 @@
         "displayName" : "NO"
       },
       "division" : "NFC South",
+      "divisionRank" : 3,
       "divisionWinner" : false,
       "wins" : 5,
       "losses" : 10,
@@ -604,6 +634,7 @@
         "displayName" : "MIN"
       },
       "division" : "NFC North",
+      "divisionRank" : 4,
       "divisionWinner" : false,
       "wins" : 4,
       "losses" : 11,
@@ -623,6 +654,7 @@
         "displayName" : "TB"
       },
       "division" : "NFC South",
+      "divisionRank" : 4,
       "divisionWinner" : false,
       "wins" : 2,
       "losses" : 13,

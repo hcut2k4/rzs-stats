@@ -1,4 +1,5 @@
 import { probShade, chanceShade, formatOdds, SEED_COLORS } from '../../utils/playoffOdds'
+import { markerOdds, markerValue } from '../playoffs/ClinchBadge'
 import { snapshotLabel } from './PlayoffMomentum'
 import { IMAGE, roundedRect, drawCellVisual, layoutTable, wrapText } from '../../utils/tableImage'
 import { loadLogo } from '../../utils/teamLogo'
@@ -244,7 +245,7 @@ export const franchiseImage = (team, points, spec) => ({ async draw(ctx, width) 
   } }
 } })
 
-export const playoffOutlookImage = ({ team, probability, probabilityText, badges, status, finished, story, stages, preplayoff, seedOdds, points, next, opp, week, rank }) => ({ async draw(ctx, width) {
+export const playoffOutlookImage = ({ team, probability, probabilityText, badges, status, finished, story, stages, preplayoff, seedOdds, points, next, opp, week, rank, markers }) => ({ async draw(ctx, width) {
   const img = next ? await loadLogo(opp.abbrName) : null
   const gap = 24, padding = 20, w = (width - padding * 2 - gap * 2) / 3
   const xs = [padding, padding + w + gap, padding + (w + gap) * 2]
@@ -365,10 +366,11 @@ export const playoffOutlookImage = ({ team, probability, probabilityText, badges
       logo(ctx, img, opp.abbrName, xs[2] + 12, y + 22, 20)
       const bottom = block(opponentRows, xs[2] + 40, y + 32, 14, IMAGE.ink, true)
       const chipWidth = (w - 32) / 2
-      ;[[next.ifWin.playoffs, 'Win →', '▲'], [next.ifLoss.playoffs, 'Lose →', '▼']].forEach(([p, label, arrow], i) => {
+      ;[[next.ifWin.playoffs, 'Win →', '▲'], [next.ifLoss.playoffs, 'Lose →', '▼']].forEach(([raw, label, arrow], i) => {
+        const p = markerValue(raw, markers?.playoffs)
         const x = xs[2] + 12 + i * (chipWidth + 8)
         box(x, bottom + 2, chipWidth, 28, probShade(p) ?? IMAGE.surface)
-        text(ctx, `${label} ${formatOdds(p)} ${arrow}`, x + 6, bottom + 16, 12)
+        text(ctx, `${label} ${markerOdds(raw, markers?.playoffs)} ${arrow}`, x + 6, bottom + 16, 12)
       })
       text(ctx, `${ordinal(rank)} biggest game this week`, xs[2] + 12, bottom + 48, 12, IMAGE.muted)
       y += gameHeight + 8

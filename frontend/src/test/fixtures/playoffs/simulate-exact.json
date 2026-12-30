@@ -320,6 +320,7 @@
         "displayName" : "BUF"
       },
       "division" : "AFC East",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 11,
       "losses" : 6,
@@ -341,6 +342,7 @@
         "displayName" : "CLE"
       },
       "division" : "AFC North",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 11,
       "losses" : 6,
@@ -362,6 +364,7 @@
         "displayName" : "LV"
       },
       "division" : "AFC West",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 10,
       "losses" : 7,
@@ -383,6 +386,7 @@
         "displayName" : "IND"
       },
       "division" : "AFC South",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 10,
       "losses" : 7,
@@ -404,6 +408,7 @@
         "displayName" : "LAC"
       },
       "division" : "AFC West",
+      "divisionRank" : 2,
       "divisionWinner" : false,
       "wins" : 10,
       "losses" : 7,
@@ -425,6 +430,7 @@
         "displayName" : "BAL"
       },
       "division" : "AFC North",
+      "divisionRank" : 4,
       "divisionWinner" : false,
       "wins" : 10,
       "losses" : 7,
@@ -446,6 +452,7 @@
         "displayName" : "PIT"
       },
       "division" : "AFC North",
+      "divisionRank" : 2,
       "divisionWinner" : false,
       "wins" : 10,
       "losses" : 7,
@@ -468,6 +475,7 @@
         "displayName" : "BUF"
       },
       "division" : "AFC East",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 11,
       "losses" : 6,
@@ -489,6 +497,7 @@
         "displayName" : "CLE"
       },
       "division" : "AFC North",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 11,
       "losses" : 6,
@@ -510,6 +519,7 @@
         "displayName" : "LV"
       },
       "division" : "AFC West",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 10,
       "losses" : 7,
@@ -531,6 +541,7 @@
         "displayName" : "IND"
       },
       "division" : "AFC South",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 10,
       "losses" : 7,
@@ -552,6 +563,7 @@
         "displayName" : "LAC"
       },
       "division" : "AFC West",
+      "divisionRank" : 2,
       "divisionWinner" : false,
       "wins" : 10,
       "losses" : 7,
@@ -573,6 +585,7 @@
         "displayName" : "BAL"
       },
       "division" : "AFC North",
+      "divisionRank" : 4,
       "divisionWinner" : false,
       "wins" : 10,
       "losses" : 7,
@@ -594,6 +607,7 @@
         "displayName" : "PIT"
       },
       "division" : "AFC North",
+      "divisionRank" : 2,
       "divisionWinner" : false,
       "wins" : 10,
       "losses" : 7,
@@ -923,6 +937,7 @@
         "displayName" : "DET"
       },
       "division" : "NFC North",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 11,
       "losses" : 6,
@@ -944,6 +959,7 @@
         "displayName" : "PHI"
       },
       "division" : "NFC East",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 11,
       "losses" : 6,
@@ -965,6 +981,7 @@
         "displayName" : "LAR"
       },
       "division" : "NFC West",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 11,
       "losses" : 6,
@@ -986,6 +1003,7 @@
         "displayName" : "CAR"
       },
       "division" : "NFC South",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 8,
       "losses" : 9,
@@ -1007,6 +1025,7 @@
         "displayName" : "SEA"
       },
       "division" : "NFC West",
+      "divisionRank" : 2,
       "divisionWinner" : false,
       "wins" : 11,
       "losses" : 6,
@@ -1028,6 +1047,7 @@
         "displayName" : "SF"
       },
       "division" : "NFC West",
+      "divisionRank" : 3,
       "divisionWinner" : false,
       "wins" : 10,
       "losses" : 7,
@@ -1049,6 +1069,7 @@
         "displayName" : "WAS"
       },
       "division" : "NFC East",
+      "divisionRank" : 2,
       "divisionWinner" : false,
       "wins" : 9,
       "losses" : 8,
@@ -1071,6 +1092,7 @@
         "displayName" : "DET"
       },
       "division" : "NFC North",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 11,
       "losses" : 6,
@@ -1092,6 +1114,7 @@
         "displayName" : "PHI"
       },
       "division" : "NFC East",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 11,
       "losses" : 6,
@@ -1113,6 +1136,7 @@
         "displayName" : "LAR"
       },
       "division" : "NFC West",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 11,
       "losses" : 6,
@@ -1134,6 +1158,7 @@
         "displayName" : "CAR"
       },
       "division" : "NFC South",
+      "divisionRank" : 1,
       "divisionWinner" : true,
       "wins" : 8,
       "losses" : 9,
@@ -1155,6 +1180,7 @@
         "displayName" : "SEA"
       },
       "division" : "NFC West",
+      "divisionRank" : 2,
       "divisionWinner" : false,
       "wins" : 11,
       "losses" : 6,
@@ -1176,6 +1202,7 @@
         "displayName" : "SF"
       },
       "division" : "NFC West",
+      "divisionRank" : 3,
       "divisionWinner" : false,
       "wins" : 10,
       "losses" : 7,
@@ -1197,6 +1224,7 @@
         "displayName" : "WAS"
       },
       "division" : "NFC East",
+      "divisionRank" : 2,
       "divisionWinner" : false,
       "wins" : 9,
       "losses" : 8,

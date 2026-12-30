@@ -627,18 +627,4 @@ class QbStatsSyncServiceTest {
         assertThat(linesMissing(210, 100, false, 2)).isTrue();
         assertThat(linesMissing(210, 100, false, 0)).isFalse();
     }
-
-    @Test
-    void incrementalRefetchesSeason103WeeksStoredBeforeMissingLinesWereFlagged() {
-        league();
-        when(games.findCompletedInScope(0, 0, 22)).thenReturn(List.of(game(0), game(1)));
-        when(games.findCompletedInScope(1, 0, 22)).thenReturn(List.of(game(0)));
-        when(repository.existsBySeasonIndexAndStageIndexAndWeekIndex(anyInt(), eq(1), anyInt())).thenReturn(true);
-        when(teamRepository.countBySeasonIndexAndStageIndexAndWeekIndex(anyInt(), eq(1), anyInt())).thenReturn(1L);
-        when(teamRepository.existsBySeasonIndexAndStageIndexAndWeekIndexAndPlayerLinesMissingIsNull(0, 1, 0)).thenReturn(true);
-        service.syncIncremental(1, java.util.Set.of());
-        verify(client).fetchTeamsStats(0, 1, 0);
-        verify(client, never()).fetchTeamsStats(0, 1, 1);
-        verify(client, never()).fetchTeamsStats(1, 1, 0);
-    }
 }

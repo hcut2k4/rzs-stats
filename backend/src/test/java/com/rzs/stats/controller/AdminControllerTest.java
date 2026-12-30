@@ -33,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         TeamEfficiencyCalculator.class, EloHistoryService.class, EloQueryService.class, EloService.class,
         EloConfigService.class, OwnerChangeService.class, ComputeGate.class, SeasonStateLoader.class,
         OddsService.class, OddsSnapshotService.class, LeverageService.class, ChampionshipService.class,
-        SimulationService.class, ClinchService.class})
+        SimulationService.class, ClinchService.class, PlayoffPictureService.class})
 class AdminControllerTest {
     @Autowired SyncService sync;
     @Autowired SyncSettingsService settings;

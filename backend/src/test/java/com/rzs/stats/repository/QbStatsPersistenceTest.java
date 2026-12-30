@@ -7,6 +7,7 @@ import com.rzs.stats.model.entity.TeamGameStatEntity;
 import com.rzs.stats.client.NeonSportzClient;
 import com.rzs.stats.service.QbStatsSyncService;
 import com.sun.net.httpserver.HttpServer;
+import jakarta.persistence.EntityManager;
 import org.springframework.test.util.ReflectionTestUtils;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -30,6 +31,7 @@ class QbStatsPersistenceTest {
     @Autowired QbStatsService stats;
     @Autowired GameRepository games;
     @Autowired TeamGameStatRepository teamStats;
+    @Autowired EntityManager entityManager;
 
     private QbGameStatEntity row(int week, int yards) {
         TeamEntity team = teams.findByTeamId(1).orElseGet(() -> {
@@ -79,6 +81,110 @@ class QbStatsPersistenceTest {
         repository.flush();
         assertThat(repository.findInScope(0, 0, 17)).extracting(QbGameStatEntity::getPassYds).containsExactly(300, 200);
         assertThat(repository.existsBySeasonIndexAndStageIndexAndWeekIndex(0, 1, 0)).isTrue();
+    }
+
+    @Test
+    void backfillPreservesStoredQuarterbackRowsAndTeamCounts() {
+        var qb = row(0, 300);
+        var home = teamRow(qb.getTeam(), 0);
+        home.setPassAtt(28);
+        home.setRushAtt(16);
+        home.setTotalYds(390);
+        home.setPlayerLinesMissing(null);
+        var awayTeam = new TeamEntity();
+        awayTeam.setTeamId(2);
+        awayTeam.setAbbrName("BBB");
+        var away = teamRow(teams.save(awayTeam), 0);
+        away.setPunts(4);
+        away.setPlayerLinesMissing(null);
+        writer.replaceWeek(0, 1, 0, List.of(qb), List.of(home, away));
+        entityManager.flush();
+        entityManager.clear();
+
+        var fresh = teamRow(home.getTeam(), 0);
+        fresh.setPassAtt(12);
+        assertThat(writer.backfillPlayerLinesMissing(0, 0, List.of(fresh))).isTrue();
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(repository.findInScope(0, 0, 0)).singleElement()
+                .usingRecursiveComparison().ignoringFields("team").isEqualTo(qb);
+        var stored = teamStats.findInScope(0, 0, 0);
+        assertThat(stored).usingRecursiveComparison().ignoringFields("team", "playerLinesMissing").isEqualTo(List.of(home, away));
+        assertThat(stored).extracting(TeamGameStatEntity::getPlayerLinesMissing).containsExactly(false, true);
+        fresh.setPlayerLinesMissing(true);
+        assertThat(writer.backfillPlayerLinesMissing(0, 0, List.of(fresh))).isFalse();
+    }
+
+    @Test
+    void incrementalSyncBackfillsFlagsAfterCurrentWeeksAndRetriesFailuresWithoutReplacingRows() throws Exception {
+        var older = row(4, 300);
+        older.setSeasonIndex(1);
+        var oldTeam = teamRow(older.getTeam(), 4);
+        oldTeam.setSeasonIndex(1);
+        oldTeam.setPlayerLinesMissing(null);
+        writer.replaceWeek(1, 1, 4, List.of(older), List.of(oldTeam));
+        for (int season : List.of(1, 2)) {
+            var game = new GameEntity();
+            game.setGameId(season);
+            game.setSeasonIndex(season);
+            game.setStageIndex(1);
+            game.setWeekIndex(4);
+            game.setStatus(2);
+            game.setHomeTeam(older.getTeam());
+            games.save(game);
+        }
+        games.flush();
+        var passingRequests = new java.util.concurrent.CopyOnWriteArrayList<Integer>();
+        var fail = new java.util.concurrent.atomic.AtomicBoolean(true);
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/leagues/TEST/stats/", exchange -> {
+            int season = exchange.getRequestURI().getQuery().contains("seasonIndex=1") ? 1 : 2;
+            String path = exchange.getRequestURI().getPath();
+            if (path.endsWith("/passing/")) {
+                passingRequests.add(season);
+                if (season == 1 && fail.get()) {
+                    exchange.sendResponseHeaders(500, -1);
+                    exchange.close();
+                    return;
+                }
+            }
+            String response = switch (path) {
+                case "/leagues/TEST/stats/passing/" -> """
+                        {"results":[{"player__rosterId":"new-id","player__fullName":"Quarterback",
+                        "player__position":"QB","team__abbrName":"AAA","passTotalYds":200}],"next":null}
+                        """;
+                case "/leagues/TEST/stats/teams/" -> """
+                        {"results":[{"team__abbrName":"AAA","offTotalPassYds":200}],"next":null}
+                        """;
+                default -> "{\"results\":[],\"next\":null}";
+            };
+            byte[] body = response.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            try (var output = exchange.getResponseBody()) { output.write(body); }
+        });
+        server.start();
+        try {
+            var client = new NeonSportzClient();
+            ReflectionTestUtils.setField(client, "baseUrl", "http://127.0.0.1:" + server.getAddress().getPort());
+            ReflectionTestUtils.setField(client, "league", "TEST");
+            var sync = new QbStatsSyncService(client, games, teams, repository, teamStats, writer);
+            assertThat(sync.syncIncremental(2, java.util.Set.of())).isEqualTo(1);
+            assertThat(sync.getStatus().success()).isFalse();
+            assertThat(passingRequests).containsExactly(2, 1);
+            assertThat(repository.findInScope(2, 4, 4)).extracting(QbGameStatEntity::getRosterId).containsExactly("new-id");
+
+            fail.set(false);
+            assertThat(sync.syncIncremental(2, java.util.Set.of())).isEqualTo(1);
+            assertThat(sync.getStatus().success()).isTrue();
+            assertThat(sync.committedChanges()).isEqualTo(2);
+            assertThat(passingRequests).containsExactly(2, 1, 1);
+            assertThat(repository.findInScope(1, 4, 4)).extracting(QbGameStatEntity::getRosterId).containsExactly("123");
+            assertThat(teamStats.findInScope(1, 4, 4)).extracting(TeamGameStatEntity::getPlayerLinesMissing).containsExactly(false);
+        } finally {
+            server.stop(0);
+        }
     }
 
     @Test

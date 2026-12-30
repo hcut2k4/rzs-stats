@@ -119,6 +119,7 @@ public class SyncService {
             Map<Integer, Map<Integer, GameEntity>> existing = new HashMap<>();
             for (NsGame game : incoming) existing.computeIfAbsent(game.getSeasonIndex(), season -> gameRepository.findBySeasonIndex(season)
                     .stream().collect(Collectors.toMap(GameEntity::getGameId, g -> g)));
+            boolean trackingCurrent = !existing.getOrDefault(current, Map.of()).isEmpty();
             var newPks = incoming.stream().filter(g -> !existing.get(g.getSeasonIndex()).containsKey(g.getGameId()))
                     .map(NsGame::getPk).filter(Objects::nonNull).distinct().toList();
             Map<Integer, GameEntity> byPk = newPks.isEmpty() ? Map.of() : gameRepository.findByNsPkIn(newPks).stream()
@@ -128,7 +129,7 @@ public class SyncService {
                 var seasonGames = existing.get(game.getSeasonIndex());
                 if (!seasonGames.containsKey(game.getGameId()) && game.getPk() != null && byPk.containsKey(game.getPk()))
                     seasonGames.put(game.getGameId(), byPk.get(game.getPk()));
-                Change outcome = upsertGame(game, seasonGames, byId, byNsId, changedWeeks);
+                Change outcome = upsertGame(game, seasonGames, byId, byNsId, changedWeeks, trackingCurrent && game.getSeasonIndex() == current);
                 if (outcome != Change.UNCHANGED) changed++;
                 details.add("[GAME] season=" + game.getSeasonIndex() + ", week=" + game.getWeekIndex()
                         + ", gameId=" + game.getGameId() + ": " + outcome);
@@ -173,7 +174,7 @@ public class SyncService {
 
     private Change upsertGame(NsGame ns, Map<Integer, GameEntity> existingByGameId,
                                 Map<Integer, TeamEntity> teamsByTeamId,
-                                Map<Integer, TeamEntity> teamsByNsId, Set<Week> changedWeeks) {
+                                Map<Integer, TeamEntity> teamsByNsId, Set<Week> changedWeeks, boolean trackedCurrentSeason) {
         GameEntity existing = existingByGameId.get(ns.getGameId());
         boolean isNew = existing == null;
         GameEntity game = isNew ? new GameEntity() : existing;
@@ -202,7 +203,9 @@ public class SyncService {
 
         if (!isNew && Integer.valueOf(1).equals(game.getStageIndex())) changedWeeks.add(new Week(game.getSeasonIndex(), game.getWeekIndex()));
         if (Integer.valueOf(1).equals(ns.getStageIndex())) changedWeeks.add(new Week(ns.getSeasonIndex(), ns.getWeekIndex()));
-        if (!isNew && game.getCompletedAt() == null && game.getStatus() != null && game.getStatus() < 2 && ns.getStatus() >= 2)
+        if (game.getCompletedAt() == null && ns.getStatus() >= 2 && (isNew
+                ? trackedCurrentSeason && Integer.valueOf(1).equals(ns.getStageIndex())
+                : game.getStatus() != null && game.getStatus() < 2))
             game.setCompletedAt(Instant.now());
         game.setGameId(ns.getGameId());
         game.setNsPk(ns.getPk());

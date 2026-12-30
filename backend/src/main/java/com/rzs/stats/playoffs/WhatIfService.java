@@ -215,8 +215,9 @@ public class WhatIfService {
                 if (rank.position() > 7) continue;
                 String abbr = rank.teams().iterator().next();
                 var record = result.records().get(abbr);
+                int divisionRank = result.divisionRanks().get(abbr).position();
                 var row = new PlayoffPictureService.Row(rank.position(), null, state.identities().get(abbr), divisions.get(abbr),
-                        result.divisionRanks().get(abbr).position() == 1, record.wins(), record.losses(), record.ties(),
+                        divisionRank, divisionRank == 1, record.wins(), record.losses(), record.ties(),
                         otherSeeds.get(abbr), reasons.getOrDefault(abbr, List.of()), PlayoffPictureService.Source.ENGINE, null);
                 rows.add(new Seed(row, odds.get(abbr), uncertain.contains(abbr)));
             }

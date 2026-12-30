@@ -21,7 +21,7 @@ import { recordText } from '../utils/teamProfile'
 
 const TABS = [{ value: 'picture', label: 'Picture' }, { value: 'probability', label: 'Probability' }, { value: 'leverage', label: 'Leverage' }, { value: 'whatif', label: 'What-If' }]
 const isOut = row => row.seed == null && row.markers?.playoffs === 'eliminated'
-const status = row => row.seed != null ? row.divisionWinner ? 'Division leader' : 'Wild card' : isOut(row) ? 'Eliminated' : 'In the hunt'
+const status = (row, hasClinch) => row.seed != null ? row.divisionWinner ? 'Division leader' : 'Wild card' : !hasClinch ? 'Outside the field' : isOut(row) ? 'Eliminated' : 'In the hunt'
 const tiebreakBadges = r => r.reasons.length ? [{ kind: 'chip', text: 'i' }] : []
 const oddsText = row => row.odds?.playoffs == null ? '' : markerOdds(row.odds.playoffs, row.markers?.playoffs)
 
@@ -31,11 +31,12 @@ function pictureLabel(data) {
 }
 
 function Conference({ conference, data, clinch }) {
+  const hasClinch = clinch != null
   const sorter = useSorter({ key: 'seed', asc: true })
   const rows = sorter.apply([...conference.seeds, ...conference.hunt].map(r => ({ ...r, markers: teamMarker(clinch, r.team.teamId) })), {
     seed: r => (r.seed ?? r.rank) + (isOut(r) ? 100 : 0), team: r => r.team.displayName,
     record: r => (r.wins + (r.ties ?? 0) / 2) / (r.wins + r.losses + (r.ties ?? 0) || 1),
-    position: status, playoffs: r => markerSort(r.odds?.playoffs, r.markers?.playoffs), reasons: r => r.reasons.join(' '),
+    position: r => status(r, hasClinch), playoffs: r => markerSort(r.odds?.playoffs, r.markers?.playoffs), reasons: r => r.reasons.join(' '),
   })
   const showHunt = sorter.sort.key === 'seed' && sorter.sort.asc
   const hasOdds = rows.some(row => row.odds != null)
@@ -43,7 +44,7 @@ function Conference({ conference, data, clinch }) {
     ['seed', 'Seed', 'Conference seed; teams outside the field show a dash.'],
     ['team', 'Team', 'Team and proven clinch or elimination status.'],
     ['record', 'Record', 'Completed regular-season record; sorts by winning percentage.'],
-    ['position', 'Position', 'Division leader, wild card, in the hunt or eliminated.'],
+    ['position', 'Position', 'Division leader, wild card, in the hunt, eliminated, or outside the field when clinch status is unavailable.'],
     ...(hasOdds ? [['playoffs', 'Playoff probability', 'Chance of making the playoffs. Green is high; red is low.']] : []),
     ['reasons', 'Tiebreak', 'Why a tiebreak determined this position.'],
   ]
@@ -61,7 +62,7 @@ function Conference({ conference, data, clinch }) {
       { label: 'Team', desc: 'Team name.', text: r => r.team.displayName, logo: r => r.team.abbrName, weight: () => 'bold' },
       { label: 'Seed source', desc: 'Engine, confirmed by actual playoff matchups, or inferred when matchups leave ambiguity.', text: r => r.seed == null ? '' : r.seedSource ?? 'engine' },
       { label: 'Record', desc: 'Completed regular-season wins, losses and ties.', text: recordText },
-      { label: 'Position', desc: 'Division leader, wild card, in the hunt or eliminated.', text: status, tone: () => 'muted' },
+      { label: 'Position', desc: 'Division leader, wild card, in the hunt, eliminated, or outside the field when clinch status is unavailable.', text: r => status(r, hasClinch), tone: () => 'muted' },
       { label: 'Tiebreak', desc: 'Reasons a tiebreak determined this position.', text: r => r.reasons.join(' '), image: { text: () => '' }, badges: tiebreakBadges },
       ...(hasOdds ? [{ label: 'Playoff probability', desc: 'Chance of making the playoffs, rounded to a whole percent.', text: oddsText, value: r => markerValue(r.odds?.playoffs, r.markers?.playoffs), z: '0%', color: r => probShade(markerValue(r.odds?.playoffs, r.markers?.playoffs)) }] : []),
     ],
@@ -78,12 +79,12 @@ function Conference({ conference, data, clinch }) {
     <div className="overflow-x-auto border-y border-rule whitespace-nowrap"><table className="w-full text-sm num" aria-label={`${conference.name} playoff picture`}>
       <thead><tr className="border-b border-rule">{headers.map(([key, label, tip]) => <SortTh key={key} sortKey={key} tip={tip} state={sorter.sort} onSort={sorter.click} className={['seed', 'record', 'playoffs'].includes(key) ? 'text-right' : ''}>{label}</SortTh>)}</tr></thead>
       <tbody>{rows.map((row, i) => <Fragment key={row.team.teamId}>
-        {showHunt && row.seed == null && (i === 0 || status(rows[i - 1]) !== status(row)) && <tr><th colSpan={headers.length} className="text-left px-2 py-1 border-y border-rule bg-surface text-xs uppercase tracking-wide">{status(row)}</th></tr>}
+        {showHunt && row.seed == null && (i === 0 || status(rows[i - 1], hasClinch) !== status(row, hasClinch)) && <tr><th colSpan={headers.length} className="text-left px-2 py-1 border-y border-rule bg-surface text-xs uppercase tracking-wide">{status(row, hasClinch)}</th></tr>}
         <tr className={`border-t border-line ${i % 2 ? 'bg-surface' : 'bg-bg'}`}>
           <td className="px-2 py-1.5 num text-muted">{row.seed ?? '—'}<SeedSource row={row} /></td>
           <td className="px-2 py-1.5"><span className="inline-flex items-center gap-1.5"><TeamLogo abbr={row.team.abbrName} size={20} /><Link to={`/teams/${row.team.abbrName}?season=${seasonNumber(data.season)}`} className="font-semibold hover:text-accent hover:underline">{row.team.displayName}</Link><ClinchBadge markers={row.markers} compact /></span></td>
           <td className="px-2 num text-right">{recordText(row)}</td>
-          <td className="px-2 text-xs text-muted">{status(row)}</td>
+          <td className="px-2 text-xs text-muted">{status(row, hasClinch)}</td>
           {hasOdds && <td className="px-2 text-right num" style={{ background: probShade(markerValue(row.odds?.playoffs, row.markers?.playoffs)) }}>{oddsText(row) || '—'}</td>}
           <td className="px-2 text-center">{row.reasons.length > 0 ? <InfoTip text={row.reasons.join(' ')} label={`Tiebreak for ${row.team.displayName}`}><span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-rule text-[10px] font-semibold leading-none cursor-help">i</span></InfoTip> : '—'}</td>
         </tr>

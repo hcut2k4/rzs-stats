@@ -179,11 +179,11 @@ describe('Home Best Games exports', () => {
     for (const [, away, home, favored, , outlook] of toRows(spec).slice(1)) for (const cell of [away, home, favored, outlook]) expect(region).toHaveTextContent(cell)
     expect(toRows(spec)[0]).toEqual(['Week', 'Away', 'Home', 'Favored', 'Favored Win Prob', 'Outlook'])
     expect(toRows(spec).slice(1)).toEqual([
-      ['Wild Card', 'A5', 'H5', 'H5', '0.51', TIERS[0].label],
-      ['Divisional', 'A4', 'H4', 'A4', '0.58', TIERS[1].label],
-      ['Wild Card', 'A3', 'H3', 'H3', '0.65', TIERS[2].label],
-      ['Divisional', 'A2', 'H2', 'A2', '0.75', TIERS[3].label],
-      ['Wild Card', 'A1', 'H1', 'H1', '0.85', TIERS[4].label],
+      ['WC', 'A5', 'H5', 'H5', '0.51', TIERS[0].label],
+      ['DIV', 'A4', 'H4', 'A4', '0.58', TIERS[1].label],
+      ['WC', 'A3', 'H3', 'H3', '0.65', TIERS[2].label],
+      ['DIV', 'A2', 'H2', 'A2', '0.75', TIERS[3].label],
+      ['WC', 'A1', 'H1', 'H1', '0.85', TIERS[4].label],
     ])
     const card = within(screen.getByRole('link', { name: /Best Games Ahead/ }))
     expect(card.getAllByText(/^(A|H)\d+$/).map(n => n.textContent)).toEqual(toRows(spec).slice(1).flatMap(r => [r[1], r[2], r[3]]))
@@ -205,9 +205,28 @@ describe('Home Best Games exports', () => {
     expect(spec.api).toMatchObject({ path: '/elo/upcoming', params: {} })
     expect(client.getEloUpcoming).toHaveBeenCalledWith()
     expect(aiText(spec, 'https://example.com')).toContain('GET https://example.com/api/elo/upcoming\n')
+    expect(spec.api.note).toContain('the two earliest unplayed weeks')
     expect(spec.api.note).toContain('|home win prob - 0.5|')
     const wb = buildWorkbook(spec)
     expect(wb.Sheets[wb.SheetNames[0]].E2).toMatchObject({ t: 'n', v: 0.51, z: '0%' })
+  })
+
+  it('uses the two earliest distinct weeks across the playoff gap and one label when only one week remains', async () => {
+    client.getEloUpcoming.mockResolvedValue([upcoming(1, 20, 0.55), upcoming(2, 22, 0.51)])
+    const view = render(<MemoryRouter><HomePage /><Location /></MemoryRouter>)
+    await waitFor(() => expect(specs.has('Best Games Ahead')).toBe(true))
+    let spec = specs.get('Best Games Ahead')
+    expect(toRows(spec).slice(1).map(r => r[0])).toEqual(['SB', 'CONF'])
+    expect(spec.qualifier).toBe('Season 108 · Conference–Super Bowl · 2 games · closest first')
+    expect(spec.api.note).toContain('the two earliest unplayed weeks')
+    view.unmount()
+    specs.clear()
+    client.getEloUpcoming.mockResolvedValue([upcoming(3, 22, 0.52)])
+    render(<MemoryRouter><HomePage /><Location /></MemoryRouter>)
+    await waitFor(() => expect(specs.has('Best Games Ahead')).toBe(true))
+    spec = specs.get('Best Games Ahead')
+    expect(toRows(spec).slice(1).map(r => r[0])).toEqual(['SB'])
+    expect(spec.qualifier).toBe('Season 108 · Super Bowl · 1 games · closest first')
   })
 
   it('copies an export beside the card link without navigating', async () => {

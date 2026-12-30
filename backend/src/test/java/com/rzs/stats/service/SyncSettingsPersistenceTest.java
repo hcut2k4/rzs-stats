@@ -5,6 +5,10 @@ import com.rzs.stats.config.CacheNames;
 import com.rzs.stats.controller.AdminController;
 import com.rzs.stats.model.entity.*;
 import com.rzs.stats.repository.*;
+import com.sun.net.httpserver.HttpServer;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.cache.CacheType;
@@ -40,6 +44,53 @@ class SyncSettingsPersistenceTest {
     @Autowired QbGameStatRepository qbRows;
     @Autowired TeamGameStatRepository teamRows;
     @Autowired CacheManager caches;
+    @Autowired SyncStatusService persistedStatus;
+
+    @Test
+    void firstSeenFinalGamesGetCompletionTimesOnlyInAnAlreadyTrackedCurrentSeason() throws Exception {
+        var laterPoll = new AtomicBoolean();
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/leagues/TEST/", exchange -> {
+            String rows = "";
+            if (exchange.getRequestURI().getPath().endsWith("/games/")) {
+                int season = exchange.getRequestURI().getQuery().contains("seasonIndex=1") ? 1 : 0;
+                rows = finalGame(season, 1, 17, 1) + "," + finalGame(season, 2, 18, 1);
+                if (laterPoll.get()) rows += "," + finalGame(season, 3, 19, 1) + "," + finalGame(season, 4, 0, 0);
+            }
+            var body = ("{\"results\":[" + rows + "],\"next\":null}").getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            try (var output = exchange.getResponseBody()) { output.write(body); }
+        });
+        server.start();
+        try {
+            var client = new NeonSportzClient();
+            org.springframework.test.util.ReflectionTestUtils.setField(client, "baseUrl", "http://127.0.0.1:" + server.getAddress().getPort());
+            org.springframework.test.util.ReflectionTestUtils.setField(client, "league", "TEST");
+            var sync = new SyncService(client, teams, games, qbRows, teamRows, persistedStatus);
+            var league = new NsLeague();
+            league.setSeason(1);
+            var initial = sync.sync(league, false, true);
+            assertThat(initial.success()).as(initial.message()).isTrue();
+            assertThat(games.findBySeasonIndexAndGameId(1, 2).orElseThrow().getCompletedAt()).isNull();
+
+            laterPoll.set(true);
+            var next = sync.sync(league, false, true);
+            assertThat(next.success()).as(next.message()).isTrue();
+            assertThat(games.findBySeasonIndexAndGameId(1, 3).orElseThrow().getCompletedAt()).isNotNull();
+            assertThat(games.findBySeasonIndexAndGameId(0, 3).orElseThrow().getCompletedAt()).isNull();
+            assertThat(games.findBySeasonIndexAndGameId(1, 4).orElseThrow().getCompletedAt()).isNull();
+            assertThat(games.findBySeasonIndexAndGameId(1, 2).orElseThrow().getCompletedAt()).isNull();
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    private String finalGame(int season, int gameId, int week, int stage) {
+        return """
+                {"gameId":%d,"seasonIndex":%d,"weekIndex":%d,"stageIndex":%d,"status":2,"homeScore":28,"awayScore":14}
+                """.formatted(gameId, season, week, stage);
+    }
 
     @Test
     void asyncReservationRejectsEveryCompetingEntryPointUntilCompletion() throws Exception {

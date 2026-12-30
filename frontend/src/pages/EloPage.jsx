@@ -349,7 +349,7 @@ export function MatchupTab({ ratedTeams, config }) {
   )
 }
 
-function GamesTab({ season, week, upcoming, config }) {
+function GamesTab({ season, week, setWeek, upcoming, config }) {
   const [{ rows: games, params: gamesParams }, setGames] = useState({ rows: [], params: {} })
   const [loading, setLoading] = useState(false)
   const played = useSorter({ key: null, asc: false })
@@ -366,6 +366,10 @@ function GamesTab({ season, week, upcoming, config }) {
   }, [season, week])
 
   const projected = useMemo(() => upcoming.filter(u => u.season === season && (scope === 'season' || u.week === week)), [upcoming, season, week, scope])
+  const nextWeek = useMemo(() => {
+    const later = upcoming.filter(u => u.season === season && u.week > week).map(u => u.week)
+    return later.length ? Math.min(...later) : null
+  }, [upcoming, season, week])
 
   if (loading) return <p className="text-muted">Loading…</p>
   if (!games.length && !upcoming.some(u => u.season === season)) return <p className="text-muted">No games for this week.</p>
@@ -431,7 +435,7 @@ function GamesTab({ season, week, upcoming, config }) {
       { label: 'Favored Win Prob', imageHidden: true, desc: TIPS.projFav, text: r => pct0(r.l.prob), value: r => r.l.prob, z: '0%' },
       { label: 'Outlook', desc: TIPS.projOutlook, text: r => r.l.tier.label, weight: () => 'bold', color: r => r.l.shade },
     ],
-    api: { path: '/elo/upcoming', params: {}, fields: { Edge: 'min((max(homeWinProbability, awayWinProbability) - 0.5) * 2, 1)', Favored: 'abbrName of the team with the larger win probability; home wins ties.', 'Favored Win Prob': 'max(homeWinProbability, awayWinProbability)', Outlook: 'Favorite probability tier: <55% Toss-up, <60% Tilt, <70% Lean, <80% Likely, otherwise Solid.' }, note: `With no season the endpoint returns the latest season's unplayed games. This view shows ${scope === 'week' ? `week ${week + 1} only (add week=${week} to reproduce it)` : 'the rest of the season'}. Sort is client-side.` },
+    api: { path: '/elo/upcoming', params: {}, fields: { Edge: 'min((max(homeWinProbability, awayWinProbability) - 0.5) * 2, 1)', Favored: 'abbrName of the team with the larger win probability; home wins ties.', 'Favored Win Prob': 'max(homeWinProbability, awayWinProbability)', Outlook: 'Favorite probability tier: <55% Toss-up, <60% Tilt, <70% Lean, <80% Likely, otherwise Solid.' }, note: `With no season the endpoint returns the latest season's unplayed games. This view shows ${scope === 'week' ? `${label(week)} only (add week=${week} to reproduce it)` : 'the rest of the season'}. Sort is client-side.` },
   }
 
   const side = (team, elo, delta, fav = null) => (
@@ -499,50 +503,63 @@ function GamesTab({ season, week, upcoming, config }) {
               ))}
             </div>
           </div>
-          <p className="text-sm text-muted mt-1 mb-2">
-            Who Elo favors in each unplayed game, and by how much.{' '}
-            {tossUps > 0
-              ? <span className="text-ink font-medium">{tossUps} toss-up{tossUps > 1 ? 's' : ''} {scope === 'week' ? 'this week' : 'remaining this season'}. Projections default to closest first.</span>
-              : <span>No toss-ups {scope === 'week' ? 'this week' : 'remaining this season'}.</span>}
-          </p>
-          {sortedProjected.length > 0 && <div className="flex justify-end mb-2"><ExportMenu spec={projectedSpec} /></div>}
-          <div className="overflow-x-auto border-y border-rule">
-            <table className="w-full text-sm num">
-              <thead>
-                <tr className="border-b border-rule">
-                  {scope === 'season' && <SortTh tip={TIPS.projWeek} sortKey="week" state={proj.sort} onSort={proj.click}>Week</SortTh>}
-                  <SortTh tip={TIPS.projElo} sortKey="away" state={proj.sort} onSort={proj.click}>Away</SortTh>
-                  <SortTh tip={TIPS.projElo} sortKey="home" state={proj.sort} onSort={proj.click}>Home</SortTh>
-                  <SortTh tip={TIPS.projLean} sortKey="lean" state={proj.sort} onSort={proj.click} className="min-w-[200px] text-center">Away ◀ Edge ▶ Home</SortTh>
-                  <SortTh tip={TIPS.projFav} sortKey="prob" state={proj.sort} onSort={proj.click} className="text-right">Favored</SortTh>
-                  <SortTh tip={TIPS.projOutlook} sortKey="tier" state={proj.sort} onSort={proj.click}>Outlook</SortTh>
-                </tr>
-              </thead>
-              <tbody>
-                {sortedProjected.map(({ game: g, l }, i) => (
-                  <tr key={g.gameId} className={`border-t border-line ${i % 2 ? 'bg-surface' : 'bg-bg'}`}>
-                    {scope === 'season' && <td className="px-2 py-1.5 whitespace-nowrap">{label(g.week)}</td>}
-                    {side(g.awayTeam, g.awayElo, null, l.tossUp ? null : !l.homeFav)}
-                    {side(g.homeTeam, g.homeElo, null, l.tossUp ? null : l.homeFav)}
-                    <td className="px-2 py-1.5"><LeanBar homeFav={l.homeFav} edge={l.edge} /></td>
-                    <td className="px-2 py-1.5 text-right whitespace-nowrap">
-                      <span className="font-semibold">{l.leansTo.abbrName}</span>{' '}
-                      <span className="text-muted">{pct0(l.prob)}</span>
-                    </td>
-                    <td
-                      className={`px-2 py-1.5 whitespace-nowrap text-xs uppercase tracking-wide ${l.tossUp ? 'font-bold' : 'font-semibold'}`}
-                      style={{ backgroundColor: l.shade }}
-                    >
-                      {l.tier.label}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="text-xs text-muted px-2 py-2">
-              {TIPS.projOutlook} Win probabilities use today's ratings and don't account for how ratings change before each game.
-            </p>
-          </div>
+          {sortedProjected.length === 0 ? (
+            <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-muted">
+              <p>No unplayed games in {label(week)}.</p>
+              {nextWeek != null && (
+                <button type="button" onClick={() => setWeek(nextWeek)} className="field text-ink hover:text-accent">
+                  Show {label(nextWeek)}
+                </button>
+              )}
+            </div>
+          ) : (
+            <>
+              <p className="text-sm text-muted mt-1 mb-2">
+                Who Elo favors in each unplayed game, and by how much.{' '}
+                {tossUps > 0
+                  ? <span className="text-ink font-medium">{tossUps} toss-up{tossUps > 1 ? 's' : ''} {scope === 'week' ? 'this week' : 'remaining this season'}. Projections default to closest first.</span>
+                  : <span>No toss-ups {scope === 'week' ? 'this week' : 'remaining this season'}.</span>}
+              </p>
+              <div className="flex justify-end mb-2"><ExportMenu spec={projectedSpec} /></div>
+              <div className="overflow-x-auto border-y border-rule">
+                <table className="w-full text-sm num">
+                  <thead>
+                    <tr className="border-b border-rule">
+                      {scope === 'season' && <SortTh tip={TIPS.projWeek} sortKey="week" state={proj.sort} onSort={proj.click}>Week</SortTh>}
+                      <SortTh tip={TIPS.projElo} sortKey="away" state={proj.sort} onSort={proj.click}>Away</SortTh>
+                      <SortTh tip={TIPS.projElo} sortKey="home" state={proj.sort} onSort={proj.click}>Home</SortTh>
+                      <SortTh tip={TIPS.projLean} sortKey="lean" state={proj.sort} onSort={proj.click} className="min-w-[200px] text-center">Away ◀ Edge ▶ Home</SortTh>
+                      <SortTh tip={TIPS.projFav} sortKey="prob" state={proj.sort} onSort={proj.click} className="text-right">Favored</SortTh>
+                      <SortTh tip={TIPS.projOutlook} sortKey="tier" state={proj.sort} onSort={proj.click}>Outlook</SortTh>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sortedProjected.map(({ game: g, l }, i) => (
+                      <tr key={g.gameId} className={`border-t border-line ${i % 2 ? 'bg-surface' : 'bg-bg'}`}>
+                        {scope === 'season' && <td className="px-2 py-1.5 whitespace-nowrap">{label(g.week)}</td>}
+                        {side(g.awayTeam, g.awayElo, null, l.tossUp ? null : !l.homeFav)}
+                        {side(g.homeTeam, g.homeElo, null, l.tossUp ? null : l.homeFav)}
+                        <td className="px-2 py-1.5"><LeanBar homeFav={l.homeFav} edge={l.edge} /></td>
+                        <td className="px-2 py-1.5 text-right whitespace-nowrap">
+                          <span className="font-semibold">{l.leansTo.abbrName}</span>{' '}
+                          <span className="text-muted">{pct0(l.prob)}</span>
+                        </td>
+                        <td
+                          className={`px-2 py-1.5 whitespace-nowrap text-xs uppercase tracking-wide ${l.tossUp ? 'font-bold' : 'font-semibold'}`}
+                          style={{ backgroundColor: l.shade }}
+                        >
+                          {l.tier.label}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="text-xs text-muted px-2 py-2">
+                  {TIPS.projOutlook} Win probabilities use today's ratings and don't account for how ratings change before each game.
+                </p>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>
@@ -647,7 +664,7 @@ export default function EloPage() {
       {tab === 'ratings' && <RatingsTab ratings={ratings} loading={loading} params={ratingsParams} />}
       {tab === 'history' && <HistoryTab history={history} teams={teams} params={historyParams} />}
       {tab === 'matchup' && <MatchupTab ratedTeams={teams} config={config} />}
-      {tab === 'games' && <GamesTab season={season} week={week} upcoming={upcoming} config={config} />}
+      {tab === 'games' && <GamesTab season={season} week={week} setWeek={setWeek} upcoming={upcoming} config={config} />}
     </div>
   )
 }

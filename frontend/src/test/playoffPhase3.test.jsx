@@ -316,7 +316,59 @@ it('hides final-week scenarios entirely when the response has null scenarios', a
   expect(screen.getByText('No playoff seed is possible.')).toBeInTheDocument()
   expect(within(screen.getByRole('table', { name: 'Seed distribution' })).getAllByRole('cell', { name: '0%' })).toHaveLength(7)
   expect(screen.queryByText(/win out:/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /Load win out/ })).not.toBeInTheDocument()
   expect(screen.getByText('Eliminated from the playoffs')).toBeInTheDocument()
+})
+
+it('applies proven markers to winsNeeded goal cells only when the simulated value agrees', async () => {
+  const csv = vi.spyOn(exports, 'exportCsv').mockReturnValue('saved')
+  const data = path()
+  data.markers = { playoffs: 'clinched', division: 'eliminated', oneSeed: null }
+  data.winsNeeded = [
+    { finalWins: 11, record: '11-6', chance: 0.6, playoffs: 1, division: 0, oneSeed: 0 },
+    { finalWins: 10, record: '10-7', chance: 0.4, playoffs: 0.999, division: 0.001, oneSeed: 1 },
+  ]
+  client.getPlayoffPath.mockResolvedValue(data)
+  showPath()
+  const table = await screen.findByRole('table', { name: 'Chances by final record' })
+  const rows = within(table).getAllByRole('row').slice(1)
+  expect([...rows[0].cells].map(c => c.textContent)).toEqual(['11-6', '60%', '100%', '0%', '<1%'])
+  expect([...rows[1].cells].map(c => c.textContent)).toEqual(['10-7', '40%', '>99%', '<1%', '>99%'])
+  await userEvent.click(within(table.parentElement.parentElement).getByRole('button', { name: 'CSV' }))
+  expect(exports.toRows(csv.mock.lastCall[0]).slice(1)).toEqual([
+    ['11-6', '0.6', '1', '0', '0'],
+    ['10-7', '0.4', '0.999', '0.001', '1'],
+  ])
+  csv.mockRestore()
+})
+
+it('drops win-out content once the team and the league have no games left', async () => {
+  const data = path()
+  data.remainingGames = 0
+  data.markers = { playoffs: null, division: null, oneSeed: null }
+  data.winOutRisks = []
+  data.rootThisWeek = []
+  client.getPlayoffPath.mockResolvedValue(data)
+  showPath()
+  expect(await screen.findByText(/^Not settled\. .* have played all their games/)).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: `How high can the ${A.displayName} finish?` })).toBeInTheDocument()
+  expect(screen.queryByText(/If the .* win out:/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/what can still go wrong/)).not.toBeInTheDocument()
+  expect(screen.queryByText('Root for this week')).not.toBeInTheDocument()
+  expect(screen.queryByText(/No games with a meaningful swing/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /Load win out/ })).not.toBeInTheDocument()
+})
+
+it('keeps the games to root for when a team has finished but others have not', async () => {
+  const data = path()
+  data.remainingGames = 0
+  data.rootThisWeek = data.winOutRisks
+  data.markers = { playoffs: null, division: null, oneSeed: null }
+  client.getPlayoffPath.mockResolvedValue(data)
+  showPath()
+  expect(await screen.findByRole('region', { name: 'Root for this week' })).toBeInTheDocument()
+  expect(screen.queryByText(/what can still go wrong/)).not.toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: /Load win out/ })).toBeInTheDocument()
 })
 
 it('pins the API-resolved season when copying a latest-season scenario', async () => {

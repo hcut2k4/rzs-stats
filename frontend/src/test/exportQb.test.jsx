@@ -76,6 +76,22 @@ it('keeps the All-time choice when switching tabs', async () => {
   await waitFor(() => expect(client.getQbLeaderboard).toHaveBeenLastCalledWith(expect.objectContaining({ scope: 'alltime' })))
 })
 
+it('keeps All-time selected when clicking the already active tab', async () => {
+  await show()
+  const tab = name => fireEvent.click(screen.getByRole('tab', { name }))
+  const pick = name => fireEvent.click(screen.getByRole('button', { name, exact: true }))
+  pick('All-time')
+  await waitFor(() => expect(leaderboardSpec().api.params.scope).toBe('alltime'))
+  tab('Leaderboard')
+  await act(async () => {})
+  expect(leaderboardSpec().api.params.scope).toBe('alltime')
+  tab('Movement')
+  await waitFor(() => expect(specs.get('QB Movement').api.params.basis).toBe('alltime'))
+  tab('Movement')
+  await act(async () => {})
+  expect(specs.get('QB Movement').api.params.basis).toBe('alltime')
+})
+
 describe('QB exports', () => {
   it('drops loaded rows and their export when the new stage has no weeks', async () => {
     await show()
