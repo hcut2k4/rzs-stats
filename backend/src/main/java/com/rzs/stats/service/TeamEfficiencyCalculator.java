@@ -40,7 +40,9 @@ public class TeamEfficiencyCalculator {
         t.touchdowns += touchdowns(r);
         t.thirdAtt += r.getThirdAtt();
         t.thirdConv += r.getThirdConv();
-        t.redZones += r.getRedZones();
+        // NeonSportz counts a touchdown scored from outside the 20 as a red zone trip.
+        int longTds = Math.max(0, touchdowns(r) - r.getRedZoneTds());
+        t.redZones += Math.max(r.getRedZoneTds(), r.getRedZones() - longTds);
         t.redZoneTds += r.getRedZoneTds();
         t.giveaways += r.getIntsLost() + r.getFumLost();
         t.sacks += r.getSacks();

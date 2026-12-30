@@ -105,6 +105,7 @@ Net Pts/Drive = offense Pts/Drive - defense Pts/Drive
 ```
 
 - **Offensive points only.** Each touchdown earns one PAT try, so tries beyond our own touchdowns followed defensive or return scores. The PAT points are scaled down to the share that followed offensive touchdowns. Rebuilding the whole scoreboard from the feeds (offensive and defensive touchdowns, field goals, PATs, safeties) matched 109 of 116 sampled team-games exactly; the misses fit kick and punt return touchdowns, which no feed reports, so those points are never charged to either side.
+- **Red zone trips are corrected.** NeonSportz counts a touchdown scored from outside the 20 as a trip. Per team-game, `trips = max(RZ TDs, reported trips - (offTD - RZ TDs))`. A few games also under-report red zone TDs by one; that is left as is.
 - **Drives are estimated** from how each one ended. End-of-half kneel-downs and clock-outs are not visible in the box score and are not counted.
 - **Defense** is the same formulas applied to the opponent's row in the same game. A game counts only when both teams have a row, which skips forfeits and concessions.
 - `3rd %`, `RZ TD %`, `TO/Drive` and `Sack %` (sacks / (pass attempts + sacks)) complete the table. On defense, turnovers and sacks become takeaways and sacks made.

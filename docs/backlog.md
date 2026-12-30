@@ -8,7 +8,6 @@ Item numbers are stable IDs, not priority order.
 
 Release 1: fix what is wrong. Built in this order: 1, 2, 3–5 (one branch), 7, 18a, 6, 8.
 
-- **1. Red zone stats.** Touchdowns scored from outside the 20 are counted as red zone trips, so the TD rate is too low.
 - **2. Teams page order.** Order each division by Madden tiebreakers, not PyPAT.
 - **3. "In the hunt" for eliminated teams.** Show them as eliminated, on screen and in exports.
 - **4. Path to the playoffs wording.** Use team names, with separate text for clinched, alive and eliminated.
@@ -58,3 +57,4 @@ New ideas land here and are sorted at each release.
 - Make tooltips work on mobile
 - Add more frequent syncs
 - Make the admin page more useful
+- 1. Red zone TD rate no longer counts long touchdowns as trips

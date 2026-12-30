@@ -115,7 +115,7 @@ const STATS = config => [
     def: 'Supporting rates on the Efficiency page.',
     bullets: [
       '3rd %: third downs converted ÷ third downs attempted',
-      'RZ TD %: red-zone trips (inside the 20) that ended in a touchdown',
+      'RZ TD %: red-zone trips (inside the 20) that ended in a touchdown. The league data also counts longer touchdowns as trips, so those are taken out',
       'TO/Drive: turnovers (interceptions plus lost fumbles) per drive; on defense, takeaways',
       'Sack %: sacks ÷ dropbacks; on defense, the share of opposing dropbacks sacked',
     ],

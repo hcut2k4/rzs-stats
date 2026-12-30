@@ -117,6 +117,29 @@ class TeamEfficiencyCalculatorTest {
     }
 
     @Test
+    void touchdownsFromOutsideTheRedZoneAreNotCountedAsTrips() {
+        var row = new TeamGameStatEntity();
+        row.setPassTds(2);
+        row.setRushTds(1);
+        row.setRedZones(4);
+        row.setRedZoneTds(1);
+        var totals = new TeamEfficiencyCalculator.Totals();
+        calculator.add(totals, row);
+        assertThat(calculator.side(totals).redZoneTdRate()).isEqualTo(1.0 / 2);
+    }
+
+    @Test
+    void redZoneTripsNeverDropBelowRedZoneTouchdowns() {
+        var row = new TeamGameStatEntity();
+        row.setPassTds(4);
+        row.setRedZones(1);
+        row.setRedZoneTds(1);
+        var totals = new TeamEfficiencyCalculator.Totals();
+        calculator.add(totals, row);
+        assertThat(calculator.side(totals).redZoneTdRate()).isEqualTo(1.0);
+    }
+
+    @Test
     void everyRateIsNullWithoutAnyTotals() {
         var side = calculator.side(new TeamEfficiencyCalculator.Totals());
         assertThat(side.drives()).isZero();
