@@ -55,7 +55,7 @@ public class TeamEfficiencyCalculator {
         t.touchdowns += touchdowns(r);
         t.thirdAtt += r.getThirdAtt();
         t.thirdConv += r.getThirdConv();
-        // NeonSportz counts a touchdown scored from outside the 20 as a red zone trip.
+        // Madden itself counts a touchdown scored from outside the 20 as a red zone trip; NeonSportz passes that through.
         int longTds = Math.max(0, touchdowns(r) - r.getRedZoneTds());
         t.redZones += Math.max(r.getRedZoneTds(), r.getRedZones() - longTds);
         t.redZoneTds += r.getRedZoneTds();
