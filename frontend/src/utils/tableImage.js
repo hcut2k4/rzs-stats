@@ -171,6 +171,24 @@ export function layoutContext(ctx, blocks = [], width) {
 
 export const imageContext = spec => (spec.context ?? []).filter(block => !block.imageHidden && !(block.kind === 'summary' && block.text && spec.qualifier?.includes(block.text)))
 
+export function drawTiles(ctx, tiles, width) {
+  tiles?.forEach((tile, i) => {
+    const w = width / tiles.length
+    ctx.font = '12px sans-serif'
+    ctx.fillStyle = IMAGE.surface
+    ctx.fillRect(i * w + 1, 0, w - 2, 72)
+    ctx.textAlign = 'left'
+    ctx.fillStyle = IMAGE.muted
+    ctx.fillText(tile.label, i * w + 10, 15)
+    ctx.font = 'bold 22px sans-serif'
+    ctx.fillStyle = IMAGE.ink
+    ctx.fillText(tile.value ?? '—', i * w + 10, 38)
+    ctx.font = '12px sans-serif'
+    ctx.fillStyle = IMAGE.muted
+    ctx.fillText(tile.note ?? '', i * w + 10, 59)
+  })
+}
+
 export async function layoutTable(spec, ctx) {
   spec = { ...spec, cols: spec.cols.filter(col => !col.imageHidden).map(col => ({ ...col, ...col.image })) }
   const text = (col, row, i) => {
@@ -190,6 +208,8 @@ export async function layoutTable(spec, ctx) {
     spec.rows.forEach((row, i) => { ctx.font = `${col.weight?.(row, i) === 'bold' ? 'bold ' : ''}12px sans-serif`; width = Math.max(width, ctx.measureText(text(col, row, i)).width + logos[i][c].filter(Boolean).length * 26 + badgesWidth(ctx, badges[i][c])) })
     return Math.max(Math.ceil(width) + 20, col.winShare ? 100 : col.bar || col.stack || col.meter || col.chance ? (col.barWidth ?? 140) + 20 : col.form ? 110 : col.pill ? width + 36 : 0)
   })
+  const spare = (spec.minWidth ?? 0) - widths.reduce((sum, value) => sum + value, 0)
+  if (spare > 0) widths.forEach((value, i) => { widths[i] = value + spare / widths.length })
   ctx.font = 'bold 18px sans-serif'
   let width = Math.max(widths.reduce((sum, value) => sum + value, 0), ctx.measureText(title).width + 20)
   ctx.font = '12px sans-serif'
@@ -219,20 +239,7 @@ export async function layoutTable(spec, ctx) {
     ctx.translate(offsetX, offsetY)
     ctx.textBaseline = 'middle'
     ctx.font = '12px sans-serif'
-    spec.tiles?.forEach((tile, i) => {
-      const w = width / spec.tiles.length
-      ctx.fillStyle = IMAGE.surface
-      ctx.fillRect(i * w + 1, 0, w - 2, 72)
-      ctx.textAlign = 'left'
-      ctx.fillStyle = IMAGE.muted
-      ctx.fillText(tile.label, i * w + 10, 15)
-      ctx.font = 'bold 22px sans-serif'
-      ctx.fillStyle = IMAGE.ink
-      ctx.fillText(tile.value ?? '—', i * w + 10, 38)
-      ctx.font = '12px sans-serif'
-      ctx.fillStyle = IMAGE.muted
-      ctx.fillText(tile.note ?? '', i * w + 10, 59)
-    })
+    drawTiles(ctx, spec.tiles, width)
     context.above.draw(ctx, 0, legendTop)
     context.below.draw(ctx, 0, bottomY)
     if (grouped) {

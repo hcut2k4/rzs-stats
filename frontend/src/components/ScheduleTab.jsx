@@ -1,55 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceArea, ReferenceLine, ResponsiveContainer } from 'recharts'
 import ExportMenu from './ExportMenu'
-import QuadrantLabel from './QuadrantLabel'
+import ScheduleChart from './ScheduleChart'
 import { drawChartPlot } from '../utils/chartImage'
-import { AVERAGE_OPPONENT, CORNERS, changeText, scheduleScale, scheduleTeams } from '../utils/schedule'
+import { detailText, scheduleCaption, scheduleChartImage, scheduleTeams } from '../utils/schedule'
 import { seasonLabel } from '../utils/seasons'
-import { teamLogoUrl } from '../utils/teamLogo'
 
 const pct = v => (v * 100).toFixed(1) + '%'
-const axisPct = v => `${Math.round(v * 100)}%`
-const EASIER = '← Easier'
-const TOUGHER = 'Tougher'
-const color = tone => `rgb(var(--corner-${tone}))`
-// Counted from the middle, so the 50% tick always stays.
-const everyOther = ticks => ticks.filter((_, i) => (i - (ticks.length - 1) / 2) % 2 === 0)
 
-const detailText = t => `${t.name} (${t.record}): played ${pct(t.x)} (${t.playedRankText}), left ${pct(t.y)} (${t.leftRankText}), ${changeText(t.change)}.`
-
-function Dot({ cx, cy, payload, size, pickedId, front, hoveredId }) {
-  if (cx == null) return null
-  const picked = payload.id === pickedId
-  const faded = pickedId != null && !picked && !(front && payload.id === hoveredId)
-  return (
-    <g data-team={payload.abbr} opacity={faded ? 0.35 : 1} style={{ filter: faded ? 'grayscale(1)' : undefined, pointerEvents: front ? 'none' : undefined, cursor: 'pointer' }}>
-      {front && picked && <circle cx={cx} cy={cy} r={size / 2 + 5} fill="rgb(var(--bg))" stroke="rgb(var(--accent))" strokeWidth={3} />}
-      <image href={teamLogoUrl(payload.abbr)} x={cx - size / 2} y={cy - size / 2} width={size} height={size} />
-    </g>
-  )
-}
-
-function Tip({ active, payload, pickedId }) {
-  const t = active ? payload?.[0]?.payload : null
-  if (!t || t.id === pickedId) return null
-  return (
-    <div className="bg-bg border border-rule rounded-sm px-3 py-2 text-sm num">
-      <p className="font-semibold">{t.name} <span className="font-normal text-muted">{t.record}</span></p>
-      <p>Played <span className="font-semibold">{pct(t.x)}</span> <span className="text-muted">{t.playedRankText}</span></p>
-      <p>Left <span className="font-semibold">{pct(t.y)}</span> <span className="text-muted">{t.leftRankText}</span></p>
-      <p className="text-muted">{changeText(t.change)}</p>
-    </div>
-  )
-}
-
-function scheduleSpec({ teams, rows, season, prefix, source, picked, omitted, caption, xScale, yScale }) {
-  const chart = {
-    points: teams, league: AVERAGE_OPPONENT, xScale, yScale: { ...yScale, domain: [yScale.domain[1], yScale.domain[0]] },
-    focus: picked?.id, logoSize: 36, fadedSize: 36, xTitle: 'SoS Played', yTitle: 'SoS Left', tickFormat: axisPct,
-    corners: CORNERS.map(c => ({ ...c, color: `rgb(${c.rgb})`, fill: `rgb(${c.rgb} / 0.1)` })),
-    ends: [{ text: `${EASIER} schedule`, color: `rgb(${CORNERS[2].rgb})` }, { text: `${TOUGHER} schedule →`, color: `rgb(${CORNERS[1].rgb})` }],
-  }
+function scheduleSpec({ teams, rows, season, prefix, source, picked, omitted, caption }) {
+  const chart = scheduleChartImage(teams, picked?.id, { logoSize: 36, fadedSize: 36 })
   const cols = [
     { label: 'Team', desc: 'City plus nickname.', text: r => r.name, logo: r => r.abbr },
     { label: 'Record', desc: 'Wins and losses, then ties when there are any.', text: r => r.record },
@@ -83,9 +43,6 @@ function scheduleSpec({ teams, rows, season, prefix, source, picked, omitted, ca
 
 export default function ScheduleTab({ rows, season, isCurrent, prefix, source }) {
   const [pickedId, setPickedId] = useState(null)
-  const [hoveredId, setHoveredId] = useState(null)
-  const [narrow, setNarrow] = useState(false)
-  const size = narrow ? 22 : 36
   const teams = scheduleTeams(rows, prefix)
 
   const message = !isCurrent ? `${seasonLabel(season)} is finished, so there is no schedule left to compare.`
@@ -98,24 +55,8 @@ export default function ScheduleTab({ rows, season, isCurrent, prefix, source })
   const picked = teams.find(t => t.id === pickedId)
   const missing = rows.length - teams.length
   const omitted = missing ? `${missing} ${missing === 1 ? 'team is' : 'teams are'} left out because a schedule strength is missing.` : null
-  const caption = `Dashed lines mark 50%, an average opponent. Right of the line, the games played were against tougher opponents; above it, the games left are. Opponent strength comes from ${source}, leaving out each opponent's games against the team itself.`
-  const xScale = scheduleScale(teams.map(t => t.x))
-  const yScale = scheduleScale(teams.map(t => t.y))
-  const spec = scheduleSpec({ teams, rows, season, prefix, source, picked, omitted, caption, xScale, yScale })
-
-  const axis = { type: 'number', tick: { fill: 'rgb(var(--muted))', fontSize: 12 }, stroke: 'rgb(var(--line))', tickFormatter: axisPct, interval: 0 }
-  const area = corner => (
-    <ReferenceArea key={corner.tone}
-      x1={corner.right ? AVERAGE_OPPONENT : xScale.domain[0]} x2={corner.right ? xScale.domain[1] : AVERAGE_OPPONENT}
-      y1={corner.bottom ? yScale.domain[0] : AVERAGE_OPPONENT} y2={corner.bottom ? AVERAGE_OPPONENT : yScale.domain[1]}
-      fill={color(corner.tone)} fillOpacity={0.12} stroke="none"
-      label={<QuadrantLabel lines={corner.lines} right={corner.right} bottom={corner.bottom} color={color(corner.tone)} />} />
-  )
-  // A second, pointer-transparent layer lifts the hovered and picked logos without moving the one under the pointer.
-  const front = [picked, teams.find(t => t.id === hoveredId && t.id !== pickedId)].filter(Boolean)
-  const id = point => (point.payload ?? point).id
-  const easier = <span className="font-semibold" style={{ color: color('green') }}>{EASIER}<span className="hidden sm:inline"> schedule</span></span>
-  const tougher = <span className="font-semibold" style={{ color: color('red') }}>{TOUGHER}<span className="hidden sm:inline"> schedule</span> →</span>
+  const caption = scheduleCaption(`Opponent strength comes from ${source}`)
+  const spec = scheduleSpec({ teams, rows, season, prefix, source, picked, omitted, caption })
 
   return (
     <div>
@@ -128,38 +69,9 @@ export default function ScheduleTab({ rows, season, isCurrent, prefix, source })
         </div>
       )}
       {omitted && <p className="text-sm text-muted mb-2">{omitted}</p>}
-      <figure>
-        <div className="flex">
-          <div className="flex items-center justify-between text-xs [writing-mode:vertical-rl] rotate-180 pt-8">
-            {easier}
-            <span className="text-muted">SoS Left</span>
-            {tougher}
-          </div>
-          <div className="flex-1 min-w-0 h-[420px] sm:h-[600px]" role="img" aria-label="Scatter of the strength of each team's schedule so far against the strength of its remaining schedule, one team logo per point, in four corners split at 50%.">
-            <ResponsiveContainer width="100%" height="100%" onResize={width => setNarrow(width < 520)}>
-              <ScatterChart margin={{ top: 4, right: 12, bottom: 0, left: 0 }}>
-                <CartesianGrid strokeDasharray="2 4" stroke="rgb(var(--line))" />
-                <XAxis {...axis} dataKey="x" domain={xScale.domain} ticks={narrow ? everyOther(xScale.ticks) : xScale.ticks} />
-                <YAxis {...axis} dataKey="y" domain={yScale.domain} ticks={yScale.ticks} width={40} />
-                {CORNERS.map(area)}
-                <ReferenceLine x={AVERAGE_OPPONENT} stroke="rgb(var(--muted))" strokeDasharray="4 4" />
-                <ReferenceLine y={AVERAGE_OPPONENT} stroke="rgb(var(--muted))" strokeDasharray="4 4" />
-                <Tooltip content={<Tip pickedId={picked?.id} />} cursor={false} />
-                <Scatter data={teams} shape={<Dot size={size} pickedId={picked?.id} />} isAnimationActive={false}
-                  onClick={point => setPickedId(current => (current === id(point) ? null : id(point)))}
-                  onMouseEnter={point => setHoveredId(id(point))} onMouseLeave={() => setHoveredId(null)} />
-                <Scatter data={front} shape={<Dot size={size} pickedId={picked?.id} hoveredId={hoveredId} front />} isAnimationActive={false} />
-              </ScatterChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-        <div className="flex justify-between gap-2 text-xs pl-16">
-          {easier}
-          <span className="text-muted">SoS Played</span>
-          {tougher}
-        </div>
-        <figcaption className="text-xs text-muted mt-2">{caption}</figcaption>
-      </figure>
+      <ScheduleChart teams={teams} highlightId={picked?.id} hideTipId={picked?.id} caption={caption}
+        onPick={id => setPickedId(current => (current === id ? null : id))}
+        label="Scatter of the strength of each team's schedule so far against the strength of its remaining schedule, one team logo per point, in four corners split at 50%." />
     </div>
   )
 }
