@@ -6,7 +6,7 @@ import PlayoffError from '../playoffs/PlayoffError'
 import ClinchBadge, { teamMarker, markerOdds, markerValue, clinchTexts } from '../playoffs/ClinchBadge'
 import { getPlayoffOdds, getPlayoffPicture, getPlayoffLeverage, getPlayoffChampionship, getPlayoffOddsHistory, getPlayoffClinch } from '../../api/client'
 import { usePlayoffLoad } from '../../utils/usePlayoffLoad'
-import { GOALS, formatOdds, probShade, chanceShade, swingShade, swingPoints } from '../../utils/playoffOdds'
+import { GOALS, formatOdds, oddsNumberFormat, probShade, chanceShade, swingShade, swingPoints } from '../../utils/playoffOdds'
 import { seasonLabel } from '../../utils/seasons'
 import { ordinal, recordText } from '../../utils/teamProfile'
 import { weekName } from '../../utils/playoffRounds'
@@ -38,7 +38,12 @@ export default function PlayoffOutlook({ teamId, team, season, nextWeek }) {
   const finished = odds.data.nextWeek === null
   const proven = finished || !!markers?.playoffs
   const eliminated = markers?.playoffs === 'eliminated'
-  const stage = key => key === 'playoffs' ? { p: markerValue(title?.playoffs ?? row.odds.playoffs, markers?.playoffs), proven: !!markers?.playoffs } : { p: title && eliminated ? 0 : title?.[key], proven: eliminated }
+  const stage = key => {
+    if (title?.proven?.includes(key)) return { p: title[key], proven: true }
+    if (key === 'playoffs') return { p: markerValue(title?.playoffs ?? row.odds.playoffs, markers?.playoffs), proven }
+    return { p: title && eliminated ? 0 : title?.[key], proven: eliminated }
+  }
+  const makePlayoffs = stage('playoffs')
   const status = standing ? standing.seed ? `${ordinal(standing.seed)} seed (${standing.divisionWinner ? 'division winner' : 'wild card'})` : `Outside the field (rank ${standing.rank})` : null
   const game = leverage.data?.games?.find(g => g.teams.some(t => t.team.teamId === teamId))
   const next = game?.teams.find(t => t.team.teamId === teamId)
@@ -49,15 +54,15 @@ export default function PlayoffOutlook({ teamId, team, season, nextWeek }) {
     : markers?.playoffs === 'clinched' ? `${recordText(row)}${role}${role ? '; they have' : ' and have'} clinched a playoff spot.`
     : `${recordText(row)}${role}${next ? `; a win over ${opp.displayName} in ${weekName(week)} gives them a ${markerOdds(next.ifWin.playoffs, markers?.playoffs)} playoff probability, while a loss leaves ${markerOdds(next.ifLoss.playoffs, markers?.playoffs)}` : finished ? ' at the end of the regular season' : ` with a ${markerOdds(row.odds.playoffs, markers?.playoffs)} playoff probability`}.`
   const points = (history.data?.snapshots ?? []).slice().sort((a, b) => (a.week ?? Infinity) - (b.week ?? Infinity)).map(s => ({ week: s.week, p: s.teams.find(r => r.team.teamId === teamId)?.playoffs })).filter(s => s.p != null)
-  const rows = GOALS.map(g => ({ ...g, current: markerValue(row.odds[g.value], markers?.[g.value]), marker: markers?.[g.value], ...(next ? { loss: markerValue(next.ifLoss[g.value], markers?.[g.value]), win: markerValue(next.ifWin[g.value], markers?.[g.value]), swing: swingPoints(next, g.value) } : {}) }))
-  if (title) rows.push(...STAGES.slice(1).map(([value, label]) => ({ value, label, current: stage(value).p, marker: eliminated ? 'eliminated' : null })))
+  const rows = GOALS.map(g => ({ ...g, current: g.value === 'playoffs' ? makePlayoffs.p : markerValue(row.odds[g.value], markers?.[g.value]), proven: g.value === 'playoffs' ? makePlayoffs.proven : undefined, marker: markers?.[g.value], ...(next ? { loss: markerValue(next.ifLoss[g.value], markers?.[g.value]), win: markerValue(next.ifWin[g.value], markers?.[g.value]), swing: swingPoints(next, g.value) } : {}) }))
+  if (title) rows.push(...STAGES.slice(1).map(([value, label]) => ({ value, label, current: stage(value).p, proven: stage(value).proven })))
   const cols = [
     { label: 'Goal', desc: 'Postseason outcome.', text: r => r.label },
-    ...[['current', 'Current'], ...(next ? [['loss', 'If lose'], ['win', 'If win']] : [])].map(([key, label]) => ({ label, desc: `${label} probability.`, text: r => formatOdds(r[key], !!r.marker), value: r => r[key], z: '0%', color: r => (r.value === 'playoffs' ? probShade : chanceShade)(r[key]) })),
+    ...[['current', 'Current'], ...(next ? [['loss', 'If lose'], ['win', 'If win']] : [])].map(([key, label]) => ({ label, desc: `${label} probability.`, text: r => formatOdds(r[key], (key === 'current' && r.proven) || !!r.marker), value: r => r[key], csvDisplay: r => key === 'current' && r.proven != null, z: r => key === 'current' && r.proven != null ? oddsNumberFormat(r[key], r.proven) : '0%', color: r => (r.value === 'playoffs' ? probShade : chanceShade)(r[key]) })),
     ...(next ? [{ label: 'Swing', desc: 'Win minus loss probability, in percentage points.', text: r => r.swing == null ? '—' : `${Math.round(r.swing)} pp`, value: r => r.swing, z: '0" pp"', color: r => swingShade(r.swing) }] : []),
   ]
-  const spec = { name: `${row.team.displayName} playoff outlook`, qualifier: seasonLabel(odds.data.season), description: 'Current postseason probabilities and next-game scenarios when available. Title chances are a pre-playoff projection after the regular season ends.', rows, cols,
-    image: playoffOutlookImage({ team: team ?? row.team, probability, probabilityText: markerOdds(row.odds.playoffs, markers?.playoffs), badges: clinchTexts(markers), status, finished, story, stages: STAGES.map(([key, label]) => { const s = stage(key); return { label, p: s.p, text: formatOdds(s.p, s.proven) } }), preplayoff: finished || championship.data?.preplayoff, seedOdds: row.seedOdds, points, next, opp, week, rank, markers }),
+  const spec = { name: `${row.team.displayName} playoff outlook`, qualifier: seasonLabel(odds.data.season), description: 'Current postseason probabilities and next-game scenarios when available.', rows, cols,
+    image: playoffOutlookImage({ team: team ?? row.team, probability, probabilityText: formatOdds(probability, proven), badges: clinchTexts(markers), status, finished, story, stages: STAGES.map(([key, label]) => ({ label, ...stage(key) })), seedOdds: row.seedOdds, points, next, opp, week, rank, markers }),
     api: { path: '/playoffs/odds', params: { season: odds.data.season, rules: odds.data.rules }, fields: { Current: 'odds.playoffs, odds.division, odds.oneSeed; championship teams[].round2, conferenceFinal, final, champion' }, note: `This team only. Title stages: GET /api/playoffs/championship?season=${odds.data.season}&rules=madden. ${next ? `Scenarios: GET /api/playoffs/leverage?season=${leverage.data.season}&week=${leverage.data.week}&rules=madden; ifWin, ifLoss; swing=(ifWin-ifLoss)×100.` : 'No next-game scenarios available.'}` } }
   const tableSpec = { ...spec }
   spec.guide = cols
@@ -69,7 +74,6 @@ export default function PlayoffOutlook({ teamId, team, season, nextWeek }) {
   const jumpText = jump ? `Biggest weekly jump: ${jump.change >= 0 ? '+' : ''}${Math.round(jump.change * 100)} pp · ${snapshotLabel(points[jump.index].week)}` : ''
   const statusText = status ? `${finished ? 'Final seed: ' : 'If the season ended today: '}${status}` : ''
   spec.context = [{ kind: 'summary', imageHidden: true, text: story }, { kind: 'summary', imageHidden: true, text: statusText },
-    ...(finished || championship.data?.preplayoff ? [{ kind: 'footnote', imageHidden: true, text: 'Pre-playoff projection (end of regular season)' }] : []),
     { kind: 'legend', imageHidden: true, text: 'Division winners 1 2 3 4 · Wild cards 5 6 7' },
     ...(jump ? [{ kind: 'summary', imageHidden: true, text: jumpText }] : []),
     ...(next ? [{ kind: 'summary', imageHidden: true, text: `Next game · ${weekName(week)}` }, { kind: 'summary', imageHidden: true, text: `${next.side === 'home' ? 'vs' : '@'} ${opp.displayName}` }, { kind: 'summary', imageHidden: true, text: `${ordinal(rank)} biggest game this week` }] : []),
@@ -82,7 +86,7 @@ export default function PlayoffOutlook({ teamId, team, season, nextWeek }) {
       { label: 'Current seed/status', desc: 'Current or final playoff position.', text: () => statusText },
       ...row.seedOdds.map((p, i) => ({ label: `Seed ${i + 1}`, desc: 'Probability of this final seed.', text: () => formatOdds(p, finished || eliminated), value: () => p, z: '0%' })),
       { label: 'Out', desc: 'Probability of missing the playoffs.', text: () => formatOdds(1 - probability, proven), value: () => 1 - probability, z: '0%' },
-      { label: 'Title funnel: Make playoffs', desc: 'Playoff probability in the title projection.', text: () => formatOdds(markerValue(title?.playoffs ?? row.odds.playoffs, markers?.playoffs), !!markers?.playoffs), value: () => markerValue(title?.playoffs ?? row.odds.playoffs, markers?.playoffs), z: '0%' },
+      { label: 'Title funnel: Make playoffs', desc: 'Playoff probability in the title funnel.', csvDisplay: true, text: () => formatOdds(makePlayoffs.p, makePlayoffs.proven), value: () => makePlayoffs.p, z: () => oddsNumberFormat(makePlayoffs.p, makePlayoffs.proven) },
       { label: 'Weekly jump', desc: 'Largest weekly probability change in percentage points.', text: () => jump ? `${Math.round(jump.change * 100)} pp` : '—', value: () => jump ? jump.change * 100 : null, z: '+0.0" pp";-0.0" pp";0.0" pp"' },
       ...points.map(p => ({ label: `Momentum ${snapshotLabel(p.week)}`, desc: 'Saved playoff probability.', text: () => formatOdds(p.p), value: () => p.p, z: '0%' })),
       ...(next ? [
@@ -97,11 +101,11 @@ export default function PlayoffOutlook({ teamId, team, season, nextWeek }) {
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div className="min-w-0">
         <div className="relative w-40 h-40 mx-auto mb-3">
-          <svg viewBox="0 0 160 160" className="w-full h-full -rotate-90" role="img" aria-label={`Playoff probability ${markerOdds(row.odds.playoffs, markers?.playoffs)}`}>
+          <svg viewBox="0 0 160 160" className="w-full h-full -rotate-90" role="img" aria-label={`Playoff probability ${formatOdds(probability, proven)}`}>
             <circle cx="80" cy="80" r="68" fill="none" className="stroke-line" strokeWidth="12" />
             <circle data-testid="playoff-gauge" cx="80" cy="80" r="68" fill="none" stroke={probShade(probability) ?? 'rgb(var(--muted))'} strokeWidth="12" strokeLinecap="round" pathLength="100" strokeDasharray={`${probability * 100} 100`} />
           </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center"><strong className="font-display text-4xl num">{markerOdds(row.odds.playoffs, markers?.playoffs)}</strong><span className="text-xs text-muted">Playoff probability</span></div>
+          <div className="absolute inset-0 flex flex-col items-center justify-center"><strong className="font-display text-4xl num">{formatOdds(probability, proven)}</strong><span className="text-xs text-muted">Playoff probability</span></div>
         </div>
         <ClinchBadge markers={markers} />
         {status && <p className="text-sm mt-2">{finished ? 'Final seed: ' : 'If the season ended today: '}<strong>{status}</strong></p>}
@@ -109,7 +113,6 @@ export default function PlayoffOutlook({ teamId, team, season, nextWeek }) {
       </div>
       <div className="min-w-0 lg:border-x border-line lg:px-5">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-muted mb-3">Road to the title</h3>
-        {(finished || championship.data?.preplayoff) && <p className="text-xs text-muted mb-2">Pre-playoff projection (end of regular season)</p>}
         <div className="space-y-2" aria-label="Title probability funnel">{STAGES.map(([key, label]) => {
           const s = stage(key), p = s.p
           return <div key={key}><div className="flex justify-between gap-2 text-xs mb-1"><span>{label}</span><strong className="num">{formatOdds(p, s.proven)}</strong></div><div className="h-4 rounded bg-bg border border-line overflow-hidden"><div className="h-full rounded-r" style={{ width: `${(p ?? 0) * 100}%`, background: (key === 'playoffs' ? probShade : chanceShade)(p) }} /></div></div>

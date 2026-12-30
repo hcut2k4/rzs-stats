@@ -12,7 +12,7 @@ import * as client from '../api/client'
 import picture from './fixtures/playoffs/picture.json'
 import odds from './fixtures/playoffs/odds.json'
 import championship from './fixtures/playoffs/championship.json'
-import preplayoff from './fixtures/playoffs/championship-preplayoff.json'
+import settledChampionship from './fixtures/playoffs/championship-preplayoff.json'
 import calibration from './fixtures/playoffs/calibration.json'
 import remaining from './fixtures/playoffs/remaining.json'
 import scenario from './fixtures/playoffs/simulate.json'
@@ -48,14 +48,14 @@ function mount(tab, query = '') {
 const specFor = name => specs.get(name)
 const contextText = spec => spec.context.map(block => block.text ?? block.items.map(item => item.label).join(' ')).join(' ')
 
-it.each(['', '&conf=AFC', '&conf=NFC'])('exports seed bars, simulation counts, warnings and conference focus %s', async query => {
-  client.getPlayoffChampionship.mockResolvedValue(structuredClone(query ? championship : preplayoff))
+it.each(['', '&conf=AFC', '&conf=NFC'])('exports seed bars, simulation counts and conference focus %s', async query => {
+  client.getPlayoffChampionship.mockResolvedValue(structuredClone(query ? championship : settledChampionship))
   mount('probability', query)
   await screen.findAllByRole('table', { name: /playoff probability/ })
   await waitFor(() => expect(client.getPlayoffClinch).toHaveBeenCalled())
   for (const conference of odds.conferences.filter(c => !query || query.endsWith(c.name))) {
     const name = `${conference.name} playoff probability`
-    await waitFor(() => expect(specFor(name)).toBeDefined())
+    await waitFor(() => expect(specFor(name)?.rows[0].title).toBeDefined())
     const spec = specFor(name)
     await expectExportParity({ surface: 'odds-conference', container: document.body, spec, scope: screen.getByRole('region', { name: `${conference.name} probability` }) })
     expect(spec.cols.find(c => c.label === 'Team').weight(spec.rows[0])).toBe('bold')
@@ -70,7 +70,17 @@ it.each(['', '&conf=AFC', '&conf=NFC'])('exports seed bars, simulation counts, w
     }
     expect(contextText(spec)).toContain(screen.getByText(/simulations · computed/).textContent)
     expect(contextText(spec)).toContain('Division winners 1 2 3 4 · Wild cards 5 6 7')
-    expect(contextText(spec).includes('Pre-playoff projection')).toBe(!query)
+    const titleIndex = spec.cols.findIndex(col => col.label === 'Title')
+    const titleCol = spec.cols[titleIndex]
+    const workbook = buildWorkbook(spec)
+    const titleCell = index => workbook.Sheets[workbook.SheetNames[0]][`${String.fromCharCode(65 + titleIndex)}${index + 2}`]
+    const zeroIndex = spec.rows.findIndex(row => row.title.champion === 0 && row.title.proven.includes('champion') === !query)
+    expect(zeroIndex).toBeGreaterThanOrEqual(0)
+    const displayed = query ? '<1%' : '0%'
+    expect(titleCol.text(spec.rows[zeroIndex])).toBe(displayed)
+    expect(toRows(spec)[zeroIndex + 1][titleIndex]).toBe(displayed)
+    expect(aiText(spec)).toContain(csvText(spec))
+    expect(titleCell(zeroIndex)).toMatchObject({ v: 0, z: query ? '"<1%"' : '0%' })
     expect(stack.barWidth).toBe(query ? 112 : 52)
     fireEvent.click(within(screen.getByRole('table', { name })).getByText('Record'))
     await expectExportParity({ surface: 'odds-conference', container: document.body, spec: specFor(name), scope: screen.getByRole('region', { name: `${conference.name} probability` }) })

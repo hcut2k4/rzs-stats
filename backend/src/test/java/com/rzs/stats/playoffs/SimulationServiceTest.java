@@ -247,6 +247,34 @@ class SimulationServiceTest {
     }
 
     @Test
+    void bracketUsesListedHomeTeamsAndIgnoresGamesWithEliminatedOrIneligibleTeams() throws Exception {
+        var state = season(true);
+        var exact = seed(state.teams(), state.completedGames(), Rules.MADDEN);
+        var afc = exact.conferences().get("AFC").stream().map(r -> r.teams().iterator().next()).toList();
+        var nfc = exact.conferences().get("NFC").stream().map(r -> r.teams().iterator().next()).toList();
+        var matchups = List.of(
+                new PlayoffPictureService.Matchup(PlayoffPictureService.Round.WILD_CARD, afc.get(6), nfc.get(1), 24, 10, true),
+                new PlayoffPictureService.Matchup(PlayoffPictureService.Round.WILD_CARD, afc.get(6), afc.get(1), 14, 14, true),
+                new PlayoffPictureService.Matchup(PlayoffPictureService.Round.WILD_CARD, afc.get(2), afc.get(5), 10, 24, true),
+                new PlayoffPictureService.Matchup(PlayoffPictureService.Round.DIVISIONAL, afc.get(2), afc.getFirst(), 40, 0, true));
+        var drawn = new ArrayList<String>();
+        var result = simulator.championship(state, Map.of(), 1, 42, Rules.MADDEN, (home, away, neutral) -> {
+            drawn.add(home + ":" + away);
+            return 1;
+        }, exact, matchups);
+        assertThat(drawn).startsWith(afc.get(6) + ":" + afc.get(1));
+        assertThat(result.teams().get(afc.get(6)).round2()).isEqualTo(1);
+        assertThat(result.proven().get(afc.get(6))).containsExactly("playoffs");
+        assertThat(result.teams().get(afc.get(1)).round2()).isZero();
+        assertThat(result.proven().get(afc.get(1))).containsExactly("playoffs");
+        assertThat(result.teams().get(afc.get(2)).round2()).isZero();
+        assertThat(result.teams().get(afc.get(2)).champion()).isZero();
+        assertThat(result.proven().get(afc.get(2))).containsExactly("playoffs", "round2", "conferenceFinal", "final", "champion");
+        assertThat(result.teams().get(afc.getFirst()).conferenceFinal()).isEqualTo(1);
+        assertThat(result.proven().get(afc.getFirst())).containsExactly("playoffs", "round2");
+    }
+
+    @Test
     void strongerEloMakesSameSeedWinMoreTitles() throws Exception {
         var state = season(true);
         String strong = seed(state.teams(), state.completedGames(), Rules.MADDEN).conferences().get("AFC")

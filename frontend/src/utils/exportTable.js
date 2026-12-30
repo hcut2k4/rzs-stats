@@ -39,10 +39,15 @@ export const numberFormat = (col, row, i) => typeof col.z === 'function' ? col.z
 const numberValue = value => Number.isFinite(value) ? Number(value.toPrecision(12)) : value
 const missing = value => value == null || (typeof value === 'number' && !Number.isFinite(value))
 const headers = cols => cols.map(col => cols.filter(c => c.label === col.label).length > 1 ? `${col.group} ${col.label}` : col.label)
+const showsCsvDisplay = (col, row, i) => typeof col.csvDisplay === 'function' ? col.csvDisplay(row, i) : col.csvDisplay
 const cellText = (col, row, i) => !col.keepText && col.value && missing(col.value(row, i)) ? '' : String(col.text(row, i))
 
 export function toRows(spec) {
-  return [headers(spec.cols), ...spec.rows.map((row, i) => spec.cols.map(col => col.value && numberFormat(col, row, i) && !missing(col.value(row, i)) ? String(numberValue(col.value(row, i))) : cellText(col, row, i)))]
+  return [headers(spec.cols), ...spec.rows.map((row, i) => spec.cols.map(col => {
+    const value = col.value?.(row, i)
+    if (!missing(value) && !showsCsvDisplay(col, row, i) && numberFormat(col, row, i)) return String(numberValue(value))
+    return cellText(col, row, i)
+  }))]
 }
 
 const quoteCell = cell => /[,"\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell
@@ -117,7 +122,14 @@ export function aiText(spec, origin = window.location.origin) {
     `# RZS Stats — ${spec.name}`, spec.qualifier,
     '## What this data is', INTRO,
     '## This table', spec.description,
-    '## Columns', headers(spec.cols).map((label, i) => `- \`${label}\` — ${spec.cols[i].desc}${(typeof spec.cols[i].z === 'function' ? spec.rows.some((row, index) => String(numberFormat(spec.cols[i], row, index) || '').includes('%')) : String(spec.cols[i].z || '').includes('%')) ? ' (values are fractions, 0.5 = 50%)' : ''}`).join('\n'),
+    '## Columns', headers(spec.cols).map((label, i) => {
+      const col = spec.cols[i]
+      const hasFractions = typeof col.z === 'function' || col.csvDisplay
+        ? spec.rows.some((row, index) => !showsCsvDisplay(col, row, index) && String(numberFormat(col, row, index) || '').includes('%'))
+        : String(col.z || '').includes('%')
+      const units = hasFractions ? (col.csvDisplay ? ' (fractions use 0.5 = 50%)' : ' (values are fractions, 0.5 = 50%)') : ''
+      return `- \`${label}\` — ${col.desc}${units}`
+    }).join('\n'),
     ...sections,
     `## Data (CSV, ${spec.rows.length} rows)`, `\`\`\`csv\n${csvText(spec)}\n\`\`\``,
     '## Getting fresh data yourself (public REST API, no authentication)',

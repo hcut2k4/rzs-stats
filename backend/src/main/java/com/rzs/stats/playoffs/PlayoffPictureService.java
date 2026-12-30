@@ -112,7 +112,7 @@ public class PlayoffPictureService {
 
     Schedule playoffGames(SeasonStateLoader.State state) { return playoffGames(state, games); }
 
-    private static Schedule playoffGames(SeasonStateLoader.State state, GameRepository games) {
+    static Schedule playoffGames(SeasonStateLoader.State state, GameRepository games) {
         var rows = new ArrayList<PlayoffGame>();
         var matchups = new ArrayList<Matchup>();
         for (var game : games.findPlayoffGames(state.season(), GameRepository.PLAYOFF_MIN_WEEK)) {
@@ -139,7 +139,8 @@ public class PlayoffPictureService {
 
     private static boolean usableResult(com.rzs.stats.model.entity.GameEntity game) {
         return game.getStatus() != null && game.getStatus() >= 2 && game.getStatus() != 4
-                && game.getHomeScore() != null && game.getAwayScore() != null;
+                && game.getHomeScore() != null && game.getAwayScore() != null
+                && !game.getHomeScore().equals(game.getAwayScore());
     }
 
     private static PlayoffSeeding.Result seed(SeasonStateLoader.State state, String rules) {
@@ -148,12 +149,12 @@ public class PlayoffPictureService {
     }
 
     Map<String, Map<String, Integer>> actualSeeds(SeasonStateLoader.State state, String rules) {
-        return actualSeeds(state, seed(state, rules), games);
+        return actualSeeds(seed(state, rules), playoffGames(state, games).matchups());
     }
 
-    static PlayoffSeeding.Result settledSeeds(SeasonStateLoader.State state, String rules, GameRepository games) {
+    static PlayoffSeeding.Result settledSeeds(SeasonStateLoader.State state, String rules, List<Matchup> matchups) {
         var result = seed(state, rules);
-        var actual = actualSeeds(state, result, games);
+        var actual = actualSeeds(result, matchups);
         if (actual.isEmpty()) return result;
         var conferences = new HashMap<>(result.conferences());
         var divisions = new HashMap<>(result.divisionRanks());
@@ -173,8 +174,7 @@ public class PlayoffPictureService {
                 result.unresolvedConferences(), result.pointTies());
     }
 
-    private static Map<String, Map<String, Integer>> actualSeeds(SeasonStateLoader.State state, PlayoffSeeding.Result result, GameRepository games) {
-        var matchups = playoffGames(state, games).matchups();
+    private static Map<String, Map<String, Integer>> actualSeeds(PlayoffSeeding.Result result, List<Matchup> matchups) {
         if (matchups.stream().filter(g -> g.round() == Round.WILD_CARD).count() < 3) return Map.of();
         var seeds = new HashMap<String, Map<String, Integer>>();
         result.conferences().forEach((conference, ranks) -> {

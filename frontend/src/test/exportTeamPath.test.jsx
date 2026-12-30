@@ -187,7 +187,12 @@ it.each([true, false])('exports outlook panel details and sorted data tables wit
   loads.set('playoffs-odds-2-madden', odds)
   loads.set('playoffs-picture-2-madden', nextGame ? pictureFixture : { conferences: [] })
   loads.set(`playoffs-leverage-2-madden-${odds.nextWeek}`, leverageFixture)
-  loads.set('playoffs-championship-2-madden', championshipFixture)
+  const titles = structuredClone(championshipFixture)
+  if (!nextGame) Object.assign(titles.teams.find(r => r.team.teamId === 1), {
+    playoffs: 1, round2: 1, conferenceFinal: 0, final: 0, champion: 0,
+    proven: ['playoffs', 'round2', 'conferenceFinal', 'final', 'champion'],
+  })
+  loads.set('playoffs-championship-2-madden', titles)
   loads.set('playoffs-clinch-2-madden', { teams: nextGame ? [{ team: row.team, playoffs: 'clinched' }] : [] })
   loads.set('playoffs-history-2', { ...historyFixture, snapshots: [15, 16].map((week, i) => ({ week, teams: [{ team: row.team, playoffs: [.4, .8][i] }] })) })
   const { container } = show(<PlayoffOutlook teamId={1} season={2} nextWeek={16} />)
@@ -219,7 +224,12 @@ it.each([true, false])('exports outlook panel details and sorted data tables wit
     expect(textCell(panel, 0, 'Game importance rank')).toBe('10')
   } else {
     expect(panel.cols.some(c => c.label === 'Next game')).toBe(false)
-    noteCheck(panel, 'Pre-playoff projection (end of regular season)')
+    const col = panel.cols.find(c => c.label === 'Current')
+    expect(panel.rows.slice(3).map(r => col.text(r))).toEqual(['100%', '0%', '0%', '0%'])
+    expect(panel.rows.slice(3).map((r, i) => textCell(panel, i + 3, 'Current'))).toEqual(['100%', '0%', '0%', '0%'])
+    expect(panel.rows.slice(3).map(r => col.z(r))).toEqual(['0%', '0%', '0%', '0%'])
+    expect(png).toContain('100%')
+    expect(png).toContain('0%')
   }
 })
 

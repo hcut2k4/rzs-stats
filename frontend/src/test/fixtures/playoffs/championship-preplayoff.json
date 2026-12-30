@@ -14,6 +14,7 @@
     "round2" : 1.0,
     "conferenceFinal" : 0.52,
     "champion" : 0.15,
+    "proven" : [ "playoffs", "round2" ],
     "final" : 0.29
   }, {
     "team" : {
@@ -26,6 +27,7 @@
     "round2" : 0.63,
     "conferenceFinal" : 0.35,
     "champion" : 0.14,
+    "proven" : [ "playoffs" ],
     "final" : 0.22
   }, {
     "team" : {
@@ -38,6 +40,7 @@
     "round2" : 0.55,
     "conferenceFinal" : 0.31,
     "champion" : 0.12,
+    "proven" : [ "playoffs" ],
     "final" : 0.15
   }, {
     "team" : {
@@ -50,6 +53,7 @@
     "round2" : 0.72,
     "conferenceFinal" : 0.39,
     "champion" : 0.09,
+    "proven" : [ "playoffs" ],
     "final" : 0.18
   }, {
     "team" : {
@@ -62,6 +66,7 @@
     "round2" : 1.0,
     "conferenceFinal" : 0.53,
     "champion" : 0.09,
+    "proven" : [ "playoffs", "round2" ],
     "final" : 0.21
   }, {
     "team" : {
@@ -74,6 +79,7 @@
     "round2" : 0.75,
     "conferenceFinal" : 0.36,
     "champion" : 0.09,
+    "proven" : [ "playoffs" ],
     "final" : 0.2
   }, {
     "team" : {
@@ -86,6 +92,7 @@
     "round2" : 0.45,
     "conferenceFinal" : 0.3,
     "champion" : 0.09,
+    "proven" : [ "playoffs" ],
     "final" : 0.14
   }, {
     "team" : {
@@ -98,6 +105,7 @@
     "round2" : 0.66,
     "conferenceFinal" : 0.35,
     "champion" : 0.08,
+    "proven" : [ "playoffs" ],
     "final" : 0.18
   }, {
     "team" : {
@@ -110,6 +118,7 @@
     "round2" : 0.55,
     "conferenceFinal" : 0.24,
     "champion" : 0.07,
+    "proven" : [ "playoffs" ],
     "final" : 0.14
   }, {
     "team" : {
@@ -122,6 +131,7 @@
     "round2" : 0.45,
     "conferenceFinal" : 0.18,
     "champion" : 0.06,
+    "proven" : [ "playoffs" ],
     "final" : 0.11
   }, {
     "team" : {
@@ -134,6 +144,7 @@
     "round2" : 0.34,
     "conferenceFinal" : 0.15,
     "champion" : 0.01,
+    "proven" : [ "playoffs" ],
     "final" : 0.08
   }, {
     "team" : {
@@ -146,6 +157,7 @@
     "round2" : 0.37,
     "conferenceFinal" : 0.17,
     "champion" : 0.01,
+    "proven" : [ "playoffs" ],
     "final" : 0.07
   }, {
     "team" : {
@@ -158,6 +170,7 @@
     "round2" : 0.0,
     "conferenceFinal" : 0.0,
     "champion" : 0.0,
+    "proven" : [ "playoffs", "round2", "conferenceFinal", "final", "champion" ],
     "final" : 0.0
   }, {
     "team" : {
@@ -170,6 +183,7 @@
     "round2" : 0.0,
     "conferenceFinal" : 0.0,
     "champion" : 0.0,
+    "proven" : [ "playoffs", "round2", "conferenceFinal", "final", "champion" ],
     "final" : 0.0
   }, {
     "team" : {
@@ -182,6 +196,7 @@
     "round2" : 0.25,
     "conferenceFinal" : 0.05,
     "champion" : 0.0,
+    "proven" : [ "playoffs" ],
     "final" : 0.02
   }, {
     "team" : {
@@ -194,6 +209,7 @@
     "round2" : 0.0,
     "conferenceFinal" : 0.0,
     "champion" : 0.0,
+    "proven" : [ "playoffs", "round2", "conferenceFinal", "final", "champion" ],
     "final" : 0.0
   }, {
     "team" : {
@@ -206,6 +222,7 @@
     "round2" : 0.0,
     "conferenceFinal" : 0.0,
     "champion" : 0.0,
+    "proven" : [ "playoffs", "round2", "conferenceFinal", "final", "champion" ],
     "final" : 0.0
   }, {
     "team" : {
@@ -218,6 +235,7 @@
     "round2" : 0.0,
     "conferenceFinal" : 0.0,
     "champion" : 0.0,
+    "proven" : [ "playoffs", "round2", "conferenceFinal", "final", "champion" ],
     "final" : 0.0
   }, {
     "team" : {
@@ -230,6 +248,7 @@
     "round2" : 0.0,
     "conferenceFinal" : 0.0,
     "champion" : 0.0,
+    "proven" : [ "playoffs", "round2", "conferenceFinal", "final", "champion" ],
     "final" : 0.0
   }, {
     "team" : {
@@ -242,6 +261,7 @@
     "round2" : 0.0,
     "conferenceFinal" : 0.0,
     "champion" : 0.0,
+    "proven" : [ "playoffs", "round2", "conferenceFinal", "final", "champion" ],
     "final" : 0.0
   }, {
     "team" : {
@@ -254,6 +274,7 @@
     "round2" : 0.0,
     "conferenceFinal" : 0.0,
     "champion" : 0.0,
+    "proven" : [ "playoffs", "round2", "conferenceFinal", "final", "champion" ],
     "final" : 0.0
   }, {
     "team" : {
@@ -266,6 +287,7 @@
     "round2" : 0.0,
     "conferenceFinal" : 0.0,
     "champion" : 0.0,
+    "proven" : [ "playoffs", "round2", "conferenceFinal", "final", "champion" ],
     "final" : 0.0
   }, {
     "team" : {
@@ -278,6 +300,7 @@
     "round2" : 0.0,
     "conferenceFinal" : 0.0,
     "champion" : 0.0,
+    "proven" : [ "playoffs", "round2", "conferenceFinal", "final", "champion" ],
     "final" : 0.0
   }, {
     "team" : {
@@ -290,6 +313,7 @@
     "round2" : 0.0,
     "conferenceFinal" : 0.0,
     "champion" : 0.0,
+    "proven" : [ "playoffs", "round2", "conferenceFinal", "final", "champion" ],
     "final" : 0.0
   }, {
     "team" : {
@@ -302,6 +326,7 @@
     "round2" : 0.0,
     "conferenceFinal" : 0.0,
     "champion" : 0.0,
+    "proven" : [ "playoffs", "round2", "conferenceFinal", "final", "champion" ],
     "final" : 0.0
   }, {
     "team" : {
@@ -314,6 +339,7 @@
     "round2" : 0.0,
     "conferenceFinal" : 0.0,
     "champion" : 0.0,
+    "proven" : [ "playoffs", "round2", "conferenceFinal", "final", "champion" ],
     "final" : 0.0
   }, {
     "team" : {
@@ -326,6 +352,7 @@
     "round2" : 0.0,
     "conferenceFinal" : 0.0,
     "champion" : 0.0,
+    "proven" : [ "playoffs", "round2", "conferenceFinal", "final", "champion" ],
     "final" : 0.0
   }, {
     "team" : {
@@ -338,6 +365,7 @@
     "round2" : 0.0,
     "conferenceFinal" : 0.0,
     "champion" : 0.0,
+    "proven" : [ "playoffs", "round2", "conferenceFinal", "final", "champion" ],
     "final" : 0.0
   }, {
     "team" : {
@@ -350,6 +378,7 @@
     "round2" : 0.0,
     "conferenceFinal" : 0.0,
     "champion" : 0.0,
+    "proven" : [ "playoffs", "round2", "conferenceFinal", "final", "champion" ],
     "final" : 0.0
   }, {
     "team" : {
@@ -362,6 +391,7 @@
     "round2" : 0.28,
     "conferenceFinal" : 0.1,
     "champion" : 0.0,
+    "proven" : [ "playoffs" ],
     "final" : 0.01
   }, {
     "team" : {
@@ -374,6 +404,7 @@
     "round2" : 0.0,
     "conferenceFinal" : 0.0,
     "champion" : 0.0,
+    "proven" : [ "playoffs", "round2", "conferenceFinal", "final", "champion" ],
     "final" : 0.0
   }, {
     "team" : {
@@ -386,7 +417,7 @@
     "round2" : 0.0,
     "conferenceFinal" : 0.0,
     "champion" : 0.0,
+    "proven" : [ "playoffs", "round2", "conferenceFinal", "final", "champion" ],
     "final" : 0.0
-  } ],
-  "preplayoff" : true
+  } ]
 }

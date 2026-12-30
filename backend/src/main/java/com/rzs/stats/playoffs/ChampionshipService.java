@@ -13,8 +13,8 @@ import java.util.*;
 public class ChampionshipService {
     public record Row(EloService.Team team, String conference, double playoffs, double round2,
                       double conferenceFinal, @com.fasterxml.jackson.annotation.JsonProperty("final") double finalCount,
-                      double champion) {}
-    public record Response(int season, String rules, int simulations, Instant computedAt, List<Row> teams, boolean preplayoff) {}
+                      double champion, List<String> proven) {}
+    public record Response(int season, String rules, int simulations, Instant computedAt, List<Row> teams) {}
 
     private final SeasonStateLoader loader;
     private final OddsService odds;
@@ -50,9 +50,10 @@ public class ChampionshipService {
             rows.add(new Row(state.identities().get(team.abbr()), team.conference(),
                     result.baseline().teams().get(team.abbr()).playoffs() / (double) simulations,
                     count.round2() / (double) simulations, count.conferenceFinal() / (double) simulations,
-                    count.finalCount() / (double) simulations, count.champion() / (double) simulations));
+                    count.finalCount() / (double) simulations, count.champion() / (double) simulations,
+                    result.proven().getOrDefault(team.abbr(), List.of())));
         }
         rows.sort(Comparator.comparingDouble(Row::champion).reversed().thenComparing(r -> r.team().abbrName()));
-        return new Response(state.season(), rules, simulations, Instant.now(), List.copyOf(rows), state.remainingGames().isEmpty());
+        return new Response(state.season(), rules, simulations, Instant.now(), List.copyOf(rows));
     }
 }

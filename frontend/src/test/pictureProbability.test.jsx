@@ -11,7 +11,7 @@ import { probShade, chanceShade } from '../utils/playoffOdds'
 import picture from './fixtures/playoffs/picture.json'
 import odds from './fixtures/playoffs/odds.json'
 import championship from './fixtures/playoffs/championship.json'
-import preplayoff from './fixtures/playoffs/championship-preplayoff.json'
+import settledChampionship from './fixtures/playoffs/championship-preplayoff.json'
 import history from './fixtures/playoffs/odds-history.json'
 import clinch from './fixtures/playoffs/clinch.json'
 import calibration from './fixtures/playoffs/calibration.json'
@@ -148,13 +148,21 @@ it('keeps conference probabilities visible with dashes when championship fails',
   for (const row of bodyRows(table)) for (const index of [5, 6]) expect(within(row).getAllByRole('cell')[index]).toHaveTextContent('—')
 })
 
-it('labels frozen projections in the Title header with an explanation', async () => {
-  client.getPlayoffChampionship.mockResolvedValue(preplayoff)
+it('shows exact title and tooltip values for settled stages and bounds for estimates', async () => {
+  const data = structuredClone(settledChampionship)
+  const settled = data.teams.find(row => row.playoffs === 0)
+  const estimate = data.teams.find(row => row.playoffs === 1 && row.proven.length === 1)
+  Object.assign(estimate, { round2: 1, conferenceFinal: 0, final: 0, champion: 0 })
+  client.getPlayoffChampionship.mockResolvedValue(data)
   show('probability')
-  await screen.findAllByText('Pre-playoff projection')
-  for (const chip of screen.getAllByText('Pre-playoff projection')) {
-    expect(chip.closest('th')).toHaveTextContent('Title')
-    expect(chip.closest('[aria-describedby]')).toHaveAccessibleDescription( expect.stringContaining('Ratings are frozen'))
+  for (const [row, text, description] of [
+    [settled, '0%', 'Reach round 2: 0%; conference final: 0%.'],
+    [estimate, '<1%', 'Reach round 2: >99%; conference final: <1%.'],
+  ]) {
+    const link = await screen.findByRole('link', { name: row.team.displayName })
+    const title = within(link.closest('tr')).getAllByRole('cell')[6]
+    await waitFor(() => expect(title).toHaveTextContent(text))
+    expect(title.querySelector('[aria-describedby]')).toHaveAccessibleDescription(description)
   }
 })
 
