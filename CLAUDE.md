@@ -38,6 +38,15 @@ npm test -- --run           # vitest
 
 Setup details, ports, database credentials, and overrides: [Operations](docs/operations.md).
 
+## Working the backlog
+
+- The one list is [docs/backlog.md](docs/backlog.md).
+- One build at a time: start the next item from current master only after the previous one is merged. Related small fixes to the same files share a branch. Research that touches no site code may run alongside.
+- Priority: wrong numbers, misleading text, features with a playoff deadline, other features, research.
+- New ideas go to Inbox and do not interrupt the current item unless the site is showing something wrong. Sort Inbox at each release.
+- Done means: regression test, both full test suites pass, browser check at desktop and phone size, exports match the screen, and About, changelog and backlog updated in the same branch.
+- Claude merges to local master; the user pushes, which deploys. Claude stops at the end of each release and says it is ready.
+
 ## Critical rules
 
 ### Queries and caching
@@ -84,6 +93,7 @@ Setup details, ports, database credentials, and overrides: [Operations](docs/ope
 
 Read only the docs relevant to the current task.
 
+- Planned work and priorities → [Backlog](docs/backlog.md).
 - Frontend/UI work → [Frontend](docs/frontend.md).
 - Elo/stat calculations → [Statistics](docs/statistics.md).
 - Backend/API/schema/cache/sync → [Architecture](docs/architecture.md).
