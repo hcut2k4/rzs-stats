@@ -43,7 +43,7 @@ beforeEach(() => {
 })
 
 const show = (url = '/standings?tab=sos') => render(<MemoryRouter initialEntries={[url]}><StandingsPage /></MemoryRouter>)
-const ready = () => screen.findByRole('combobox', { name: 'Find a team' })
+const ready = () => screen.findByRole('heading', { name: 'Who has the toughest road ahead?' })
 const logos = (container, abbr) => [...container.querySelectorAll(`g[data-team="${abbr}"] image`)]
 const centre = (container, abbr) => {
   const image = logos(container, abbr)[0]
@@ -146,11 +146,10 @@ describe('Strength of Schedule tab', () => {
     expect(logos(narrow.container, 'AAA')[0].getAttribute('width')).toBe('22')
   })
 
-  it('reaches a logo hidden under another through the team menu', async () => {
-    client.getStandings.mockResolvedValue([team(1, 'AAA', 0.6, 0.6), team(2, 'BBB', 0.6, 0.6)])
+  it('rings the picked logo in front of the others and fades the rest', async () => {
     const { container } = show()
-    fireEvent.change(await ready(), { target: { value: '1' } })
-    expect(screen.getByRole('link', { name: 'View team →' })).toHaveAttribute('href', '/teams/AAA')
+    await ready()
+    fireEvent.click(logos(container, 'AAA')[0])
     const order = [...container.querySelectorAll('g[data-team]')].map(g => [g.dataset.team, g.getAttribute('opacity')])
     expect(order.at(-1)).toEqual(['AAA', '1'])
     expect(order).toContainEqual(['BBB', '0.35'])
@@ -198,7 +197,7 @@ describe('Strength of Schedule tab', () => {
     client.getStandings.mockResolvedValue(data)
     show()
     expect(await screen.findByText(message)).toBeInTheDocument()
-    expect(screen.queryByRole('combobox', { name: 'Find a team' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Who has the toughest road ahead?' })).not.toBeInTheDocument()
   })
 
   it.each(['Prev', 'Curr'])('exports every plotted team with the same figures, using %s ratings', async prefix => {
@@ -206,7 +205,7 @@ describe('Strength of Schedule tab', () => {
     const { container } = show()
     await ready()
     if (prefix === 'Curr') fireEvent.click(screen.getByRole('button', { name: 'This season' }))
-    fireEvent.change(screen.getByRole('combobox', { name: 'Find a team' }), { target: { value: '1' } })
+    fireEvent.click(logos(container, 'AAA')[0])
     const omitted = '1 team is left out because a schedule strength is missing.'
     expect(screen.getByText(omitted)).toBeInTheDocument()
     await expectExportParity({ surface: 'schedule-strength', container, spec: spec(), scope: container.querySelector('figure').parentElement, rowless: 'Teams are plotted as logos; each plotted team and its figures are compared with the export rows below.' })
@@ -232,8 +231,9 @@ describe('Strength of Schedule tab', () => {
     vi.stubGlobal('Image', class { set src(value) { queueMicrotask(() => this.onload()) } })
     // Logos are cached for the whole file, so these need abbreviations no earlier test has loaded.
     client.getStandings.mockResolvedValue(rows.map(r => ({ ...r, abbrName: `P${r.abbrName}` })))
-    show()
-    fireEvent.change(await ready(), { target: { value: '1' } })
+    const { container } = show()
+    await ready()
+    fireEvent.click(logos(container, 'PAAA')[0])
     const ctx = recordingCanvas()
     ctx.arc = vi.fn()
     let panel
