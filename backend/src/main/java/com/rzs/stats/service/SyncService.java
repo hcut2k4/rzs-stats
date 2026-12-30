@@ -202,6 +202,8 @@ public class SyncService {
 
         if (!isNew && Integer.valueOf(1).equals(game.getStageIndex())) changedWeeks.add(new Week(game.getSeasonIndex(), game.getWeekIndex()));
         if (Integer.valueOf(1).equals(ns.getStageIndex())) changedWeeks.add(new Week(ns.getSeasonIndex(), ns.getWeekIndex()));
+        if (!isNew && game.getCompletedAt() == null && game.getStatus() != null && game.getStatus() < 2 && ns.getStatus() >= 2)
+            game.setCompletedAt(Instant.now());
         game.setGameId(ns.getGameId());
         game.setNsPk(ns.getPk());
         game.setSeasonIndex(ns.getSeasonIndex());

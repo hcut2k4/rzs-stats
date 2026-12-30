@@ -278,6 +278,39 @@ class SyncServiceTest {
         verify(gameRepository, times(1)).save(any(GameEntity.class));
     }
 
+    @Test
+    void sync_recordsTheCompletionTimeOnceWhenAStoredGameTurnsFinal() {
+        GameEntity existing = new GameEntity();
+        existing.setGameId(100); existing.setSeasonIndex(0); existing.setStageIndex(1);
+        existing.setWeekIndex(0); existing.setStatus(1);
+        NsGame corrected = nsGame(100, 2);
+        corrected.setHomeScore(31);
+        when(client.fetchAllTeams()).thenReturn(List.of());
+        when(client.fetchAllGamesForSeason(0)).thenReturn(List.of(nsGame(100, 2)), List.of(corrected));
+        when(gameRepository.findBySeasonIndex(0)).thenReturn(List.of(existing));
+        when(gameRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        service.sync(league(0), false, false);
+        var first = existing.getCompletedAt();
+        assertThat(first).isNotNull();
+
+        service.sync(league(0), false, false);
+        assertThat(existing.getCompletedAt()).isSameAs(first);
+    }
+
+    @Test
+    void sync_leavesTheCompletionTimeEmptyForAGameFirstStoredAsFinal() {
+        when(client.fetchAllTeams()).thenReturn(List.of());
+        when(client.fetchAllGamesForSeason(0)).thenReturn(List.of(nsGame(100, 2)));
+        when(gameRepository.findBySeasonIndex(0)).thenReturn(List.of());
+        var saved = org.mockito.ArgumentCaptor.forClass(GameEntity.class);
+        when(gameRepository.save(saved.capture())).thenAnswer(i -> i.getArgument(0));
+
+        service.sync(league(0), false, false);
+
+        assertThat(saved.getValue().getCompletedAt()).isNull();
+    }
+
     // ── getStatus() before any sync ────────────────────────────────────────────
 
     @Test

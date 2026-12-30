@@ -1,6 +1,7 @@
 package com.rzs.stats.model.entity;
 
 import jakarta.persistence.*;
+import java.time.Instant;
 
 @Entity
 @Table(name = "game",
@@ -38,6 +39,8 @@ public class GameEntity {
     private Integer awayScore;
     private Integer status;
     private Boolean simmed;
+    // When a sync first saw this game turn final; null for games that were already final when first stored.
+    private Instant completedAt;
 
     public Long getId() { return id; }
     public Integer getGameId() { return gameId; }
@@ -62,4 +65,6 @@ public class GameEntity {
     public void setStatus(Integer status) { this.status = status; }
     public Boolean getSimmed() { return simmed; }
     public void setSimmed(Boolean simmed) { this.simmed = simmed; }
+    public Instant getCompletedAt() { return completedAt; }
+    public void setCompletedAt(Instant completedAt) { this.completedAt = completedAt; }
 }

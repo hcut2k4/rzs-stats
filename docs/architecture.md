@@ -105,6 +105,7 @@ frontend/src/
 | `homeScore` / `awayScore` | Integer | null if not yet played |
 | `status` | Integer | ≥2 = completed; <2 = unplayed |
 | `simmed` | Boolean | true if game was simmed (not played by users) |
+| `completedAt` | Instant, nullable | When a sync first saw the stored game turn final; empty for games already final when first stored. For the league calendar |
 
 Unique constraint: `(seasonIndex, gameId)`. Indexes on `(seasonIndex, stageIndex, weekIndex)`, `homeTeam`, `awayTeam`.
 
