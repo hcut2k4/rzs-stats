@@ -198,7 +198,7 @@ class QbStatsSyncServiceTest {
     @Test
     void tradedPlayersAttemptsCountOnlyForTheMatchingTeam() {
         var rows = service.buildTeamRows(0, 0, tradedPassing(), tradedRushing(), tradedTeamStats(),
-                List.of(), List.of(), tradedTeams(), Set.of("MIN", "NO"));
+                List.of(), List.of(), List.of(), tradedTeams(), Set.of("MIN", "NO"));
         assertThat(rows).hasSize(2);
         assertThat(rows.getFirst().getPassAtt()).isEqualTo(24);
         assertThat(rows.getFirst().getRushAtt()).isEqualTo(4);
@@ -209,7 +209,7 @@ class QbStatsSyncServiceTest {
     @Test
     void rushingDuplicatesUseRushingYardsEvenWithoutPassingRows() {
         var rows = service.buildTeamRows(0, 0, List.of(), tradedRushing(), tradedTeamStats(),
-                List.of(), List.of(), tradedTeams(), Set.of("MIN", "NO"));
+                List.of(), List.of(), List.of(), tradedTeams(), Set.of("MIN", "NO"));
         assertThat(rows.getFirst().getRushAtt()).isEqualTo(4);
         assertThat(rows.getLast().getRushAtt()).isEqualTo(18);
     }
@@ -309,7 +309,7 @@ class QbStatsSyncServiceTest {
         assertThat(young.getTeamFumbles()).isEqualTo(1);
         assertThat(green.getTeamFumbles()).isZero();
         var teamRows = service.buildTeamRows(0, 2, passing, List.of(rush), contexts,
-                List.of(), List.of(), teams, completed);
+                List.of(), List.of(), List.of(), teams, completed);
         assertThat(teamRows).extracting(r -> r.getPassAtt()).containsExactly(21, 25);
         assertThat(teamRows).extracting(r -> r.getRushAtt()).containsExactly(0, 4);
         assertThat(passing).allSatisfy(p -> assertThat(p.team__abbrName).isEqualTo("CLE"));
@@ -455,6 +455,7 @@ class QbStatsSyncServiceTest {
             verify(client).fetchTeamsStats(0, 1, week);
             verify(client).fetchKickingStats(0, 1, week);
             verify(client).fetchPuntingStats(0, 1, week);
+            verify(client).fetchDefenseStats(0, 1, week);
             verify(writer).replaceWeek(0, 1, week, List.of(), List.of());
         }
         verify(client).fetchLeagueInfo();
@@ -536,7 +537,7 @@ class QbStatsSyncServiceTest {
         backupPunt.team__abbrName = "AAA";
         backupPunt.puntTotalAtt = 1;
         var rows = service.buildTeamRows(2, 18, List.of(qb, wr), List.of(qbRush, hb),
-                List.of(context, noSpecialists, unplayed), List.of(kick, backupKick), List.of(punt, backupPunt),
+                List.of(context, noSpecialists, unplayed), List.of(kick, backupKick), List.of(punt, backupPunt), List.of(),
                 Map.of("AAA", team, "BBB", otherTeam), Set.of("AAA", "BBB"));
         assertThat(rows).hasSize(2);
         var row = rows.getFirst();
@@ -578,6 +579,22 @@ class QbStatsSyncServiceTest {
     }
 
     @Test
+    void teamRowsSumDefenderCatchesAndLeaveATeamWithoutDefendersUnknown() {
+        var contexts = tradedTeamStats();
+        var teamMap = tradedTeams();
+        var completed = Set.of("MIN", "NO");
+        var first = new NsDefenseStat();
+        first.team__abbrName = "MIN";
+        first.defTotalCatchAllowed = 7;
+        var second = new NsDefenseStat();
+        second.team__abbrName = "MIN";
+        second.defTotalCatchAllowed = 3;
+        var rows = service.buildTeamRows(0, 0, List.of(), List.of(), contexts, List.of(), List.of(),
+                List.of(first, second), teamMap, completed);
+        assertThat(rows).extracting(r -> r.getCatchesAllowed()).containsExactly(10, null);
+    }
+
+    @Test
     void incrementalBackfillsTeamRowsWhenQuarterbackRowsAlreadyExist() {
         league();
         when(games.findCompletedInScope(0, 0, 22)).thenReturn(List.of(game(0)));
@@ -615,7 +632,7 @@ class QbStatsSyncServiceTest {
         var kick = new NsKickingStat();
         kick.team__abbrName = "AAA";
         return service.buildTeamRows(0, 0, List.of(passer("a", "QB", playerPassYds)), List.of(rush), List.of(context),
-                kicker ? List.of(kick) : List.of(), List.of(), Map.of("AAA", team), Set.of("AAA")).getFirst().getPlayerLinesMissing();
+                kicker ? List.of(kick) : List.of(), List.of(), List.of(), Map.of("AAA", team), Set.of("AAA")).getFirst().getPlayerLinesMissing();
     }
 
     @Test

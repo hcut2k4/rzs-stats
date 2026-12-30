@@ -48,8 +48,9 @@ public class TeamEfficiencyService {
             TeamGameStatEntity home = rows.get(new Key(g.getWeekIndex(), g.getHomeTeam().getId()));
             TeamGameStatEntity away = rows.get(new Key(g.getWeekIndex(), g.getAwayTeam().getId()));
             if (home == null || away == null) continue;
-            record(byTeam, g.getHomeTeam(), home, away);
-            record(byTeam, g.getAwayTeam(), away, home);
+            boolean simmed = calculator.simmed(home, away);
+            record(byTeam, g.getHomeTeam(), home, away, simmed);
+            record(byTeam, g.getAwayTeam(), away, home, simmed);
         }
         return byTeam.values().stream().map(a -> toDto(a, season != SEASON_WITHOUT_DRIVE_COUNTS))
                 .sorted(Comparator.comparing(TeamEfficiencyDto::netPointsPerDrive, Comparator.nullsLast(Comparator.reverseOrder()))
@@ -57,11 +58,11 @@ public class TeamEfficiencyService {
                 .toList();
     }
 
-    private void record(Map<Long, Accumulator> byTeam, TeamEntity team, TeamGameStatEntity own, TeamGameStatEntity opponent) {
+    private void record(Map<Long, Accumulator> byTeam, TeamEntity team, TeamGameStatEntity own, TeamGameStatEntity opponent, boolean simmed) {
         Accumulator a = byTeam.computeIfAbsent(team.getId(), id -> new Accumulator(team));
         a.games++;
-        calculator.add(a.offense, own);
-        calculator.add(a.defense, opponent);
+        calculator.add(a.offense, own, simmed);
+        calculator.add(a.defense, opponent, simmed);
     }
 
     private TeamEfficiencyDto toDto(Accumulator a, boolean driveCounts) {

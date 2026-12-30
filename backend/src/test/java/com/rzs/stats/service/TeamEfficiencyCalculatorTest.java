@@ -2,6 +2,8 @@ package com.rzs.stats.service;
 
 import com.rzs.stats.model.entity.TeamGameStatEntity;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class TeamEfficiencyCalculatorTest {
@@ -103,8 +105,8 @@ class TeamEfficiencyCalculatorTest {
         b.setRedZones(3);
         b.setRedZoneTds(1);
         var totals = new TeamEfficiencyCalculator.Totals();
-        calculator.add(totals, a);
-        calculator.add(totals, b);
+        calculator.add(totals, a, false);
+        calculator.add(totals, b, false);
         var side = calculator.side(totals, true);
         assertThat(side.drives()).isEqualTo(10);
         assertThat(side.plays()).isEqualTo(50);
@@ -119,15 +121,41 @@ class TeamEfficiencyCalculatorTest {
     }
 
     @Test
-    void touchdownsFromOutsideTheRedZoneAreNotCountedAsTrips() {
+    void playedGamesSubtractTouchdownsFromOutsideTheRedZone() {
         var row = new TeamGameStatEntity();
         row.setPassTds(2);
         row.setRushTds(1);
         row.setRedZones(4);
         row.setRedZoneTds(1);
         var totals = new TeamEfficiencyCalculator.Totals();
-        calculator.add(totals, row);
+        calculator.add(totals, row, false);
         assertThat(calculator.side(totals, true).redZoneTdRate()).isEqualTo(1.0 / 2);
+    }
+
+    @Test
+    void simmedGamesKeepAFieldGoalTripEvenWithALongTouchdown() {
+        var row = new TeamGameStatEntity();
+        row.setPassTds(1);
+        row.setRedZones(1);
+        row.setFgAtt(1);
+        row.setFgMade(1);
+        var played = new TeamEfficiencyCalculator.Totals();
+        var simmed = new TeamEfficiencyCalculator.Totals();
+        calculator.add(played, row, false);
+        calculator.add(simmed, row, true);
+        assertThat(calculator.side(played, true).redZoneTdRate()).isNull();
+        assertThat(calculator.side(simmed, true).redZoneTdRate()).isZero();
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {"4,6,false", "7,7,false", "7,8,true", "11,11,true", "null,null,false", "null,14,false", "15,null,true"},
+            nullValues = "null")
+    void simmedClassificationUsesBothTeamsAndTreatsUnknownCountsAsZero(Integer home, Integer away, boolean simmed) {
+        var a = new TeamGameStatEntity();
+        var b = new TeamGameStatEntity();
+        a.setCatchesAllowed(home);
+        b.setCatchesAllowed(away);
+        assertThat(calculator.simmed(a, b)).isEqualTo(simmed);
     }
 
     @Test
@@ -137,7 +165,7 @@ class TeamEfficiencyCalculatorTest {
         row.setRedZones(1);
         row.setRedZoneTds(1);
         var totals = new TeamEfficiencyCalculator.Totals();
-        calculator.add(totals, row);
+        calculator.add(totals, row, false);
         assertThat(calculator.side(totals, true).redZoneTdRate()).isEqualTo(1.0);
     }
 
@@ -174,10 +202,10 @@ class TeamEfficiencyCalculatorTest {
         var flagged = game(1, 400);
         flagged.setPlayerLinesMissing(true);
         var totals = new TeamEfficiencyCalculator.Totals();
-        calculator.add(totals, game(28, 200));
-        calculator.add(totals, game(0, 400));
-        calculator.add(totals, game(28, 200));
-        calculator.add(totals, flagged);
+        calculator.add(totals, game(28, 200), false);
+        calculator.add(totals, game(0, 400), false);
+        calculator.add(totals, game(28, 200), false);
+        calculator.add(totals, flagged, false);
         var side = calculator.side(totals, true);
         assertThat(side.drives()).isEqualTo(16);
         assertThat(side.pointsPerDrive()).isEqualTo(24.0 / 16);
@@ -193,7 +221,7 @@ class TeamEfficiencyCalculatorTest {
         var row = game(28, 200);
         row.setPlayerLinesMissing(null);
         var totals = new TeamEfficiencyCalculator.Totals();
-        calculator.add(totals, row);
+        calculator.add(totals, row, false);
         assertThat(calculator.side(totals, false).yardsPerPlay()).isNull();
         row.setSeasonIndex(1);
         assertThat(calculator.hasPlayLines(row)).isTrue();
@@ -202,9 +230,9 @@ class TeamEfficiencyCalculatorTest {
     @Test
     void perPlayNumbersAreNullWhenFewerThanHalfTheGamesHaveFullLines() {
         var totals = new TeamEfficiencyCalculator.Totals();
-        calculator.add(totals, game(28, 200));
-        calculator.add(totals, game(0, 400));
-        calculator.add(totals, game(0, 400));
+        calculator.add(totals, game(28, 200), false);
+        calculator.add(totals, game(0, 400), false);
+        calculator.add(totals, game(0, 400), false);
         var side = calculator.side(totals, true);
         assertThat(side.playGames()).isZero();
         assertThat(side.plays()).isNull();
@@ -219,7 +247,7 @@ class TeamEfficiencyCalculatorTest {
         row.setThirdAtt(10);
         row.setThirdConv(4);
         var totals = new TeamEfficiencyCalculator.Totals();
-        calculator.add(totals, row);
+        calculator.add(totals, row, false);
         var side = calculator.side(totals, false);
         assertThat(side.drives()).isNull();
         assertThat(side.pointsPerDrive()).isNull();

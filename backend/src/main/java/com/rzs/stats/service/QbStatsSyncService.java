@@ -5,6 +5,7 @@ import com.rzs.stats.model.entity.QbGameStatEntity;
 import com.rzs.stats.model.entity.GameEntity;
 import com.rzs.stats.model.entity.TeamEntity;
 import com.rzs.stats.model.entity.TeamGameStatEntity;
+import com.rzs.stats.model.ns.NsDefenseStat;
 import com.rzs.stats.model.ns.NsKickingStat;
 import com.rzs.stats.model.ns.NsPuntingStat;
 import com.rzs.stats.model.ns.NsPassingStat;
@@ -71,7 +72,7 @@ public class QbStatsSyncService {
         try {
             pending.addAll(changedWeeks);
             Map<String, TeamEntity> byAbbr = teams.findAll().stream().collect(Collectors.toMap(TeamEntity::getAbbrName, t -> t));
-            Map<SyncService.Week, Set<String>> flagBackfill = new LinkedHashMap<>();
+            List<SyncService.Week> defenseBackfill = new ArrayList<>();
             for (int season = requestedSeason == null ? 0 : requestedSeason;
                  season <= (requestedSeason == null ? current : requestedSeason); season++) {
                 List<GameEntity> completed = games.findCompletedInScope(season, 0, 22);
@@ -88,23 +89,29 @@ public class QbStatsSyncService {
                     if (!full && !pending.contains(key)
                             && repository.existsBySeasonIndexAndStageIndexAndWeekIndex(season, 1, week)
                             && teamRepository.countBySeasonIndexAndStageIndexAndWeekIndex(season, 1, week) >= completedTeams.size()) {
-                        if (teamRepository.existsBySeasonIndexAndStageIndexAndWeekIndexAndPlayerLinesMissingIsNull(season, 1, week))
-                            flagBackfill.put(key, completedTeams);
+                        if (teamRepository.existsBySeasonIndexAndStageIndexAndWeekIndexAndCatchesAllowedIsNull(season, 1, week))
+                            defenseBackfill.add(key);
                         continue;
                     }
                     pending.add(key);
-                    if (syncWeek(key, byAbbr, completedTeams, false)) { changed++; committedChanges++; }
+                    if (syncWeek(key, byAbbr, completedTeams)) { changed++; committedChanges++; }
                     pending.remove(key);
                     weeksSynced++;
                 }
             }
             try {
-                for (var entry : flagBackfill.entrySet()) {
-                    if (syncWeek(entry.getKey(), byAbbr, entry.getValue(), true)) { changed++; committedChanges++; }
+                for (var key : defenseBackfill) {
+                    status = new Status(true, "Backfilling catches allowed for season " + key.season()
+                            + ", week " + key.week(), null, null);
+                    var defense = client.fetchDefenseStats(key.season(), 1, key.week());
+                    if (writer.backfillCatchesAllowed(key.season(), key.week(), catchesAllowedByTeam(defense))) {
+                        changed++;
+                        committedChanges++;
+                    }
                     weeksSynced++;
                 }
             } catch (RuntimeException e) {
-                log.warn("Player-line flag backfill stopped; the next sync retries it", e);
+                log.warn("Catches-allowed backfill stopped; the next sync retries it", e);
             }
             success = true;
         } catch (Exception e) {
@@ -119,18 +126,23 @@ public class QbStatsSyncService {
         return changed;
     }
 
-    private boolean syncWeek(SyncService.Week key, Map<String, TeamEntity> teams, Set<String> completedTeams, boolean flagsOnly) {
+    private boolean syncWeek(SyncService.Week key, Map<String, TeamEntity> teams, Set<String> completedTeams) {
         int season = key.season(), week = key.week();
-        status = new Status(true, (flagsOnly ? "Backfilling player-line flags for season " : "Syncing QB season ")
-                + season + ", week " + week, null, null);
+        status = new Status(true, "Syncing QB season " + season + ", week " + week, null, null);
         var passing = client.fetchPassingStats(season, 1, week);
         var rushing = client.fetchRushingStats(season, 1, week);
         var teamStats = client.fetchTeamsStats(season, 1, week);
         var kicking = client.fetchKickingStats(season, 1, week);
-        var punting = flagsOnly ? List.<NsPuntingStat>of() : client.fetchPuntingStats(season, 1, week);
-        var teamRows = buildTeamRows(season, week, passing, rushing, teamStats, kicking, punting, teams, completedTeams);
-        return flagsOnly ? writer.backfillPlayerLinesMissing(season, week, teamRows)
-                : writer.replaceWeek(season, 1, week, buildRows(season, week, passing, rushing, teamStats, teams, completedTeams), teamRows);
+        var punting = client.fetchPuntingStats(season, 1, week);
+        var defense = client.fetchDefenseStats(season, 1, week);
+        var teamRows = buildTeamRows(season, week, passing, rushing, teamStats, kicking, punting, defense, teams, completedTeams);
+        return writer.replaceWeek(season, 1, week, buildRows(season, week, passing, rushing, teamStats, teams, completedTeams), teamRows);
+    }
+
+    private Map<String, Integer> catchesAllowedByTeam(List<NsDefenseStat> defense) {
+        Map<String, Integer> totals = new HashMap<>();
+        defense.forEach(d -> totals.merge(d.team__abbrName, d.defTotalCatchAllowed, Integer::sum));
+        return totals;
     }
 
     List<QbGameStatEntity> buildRows(int season, int week, List<NsPassingStat> passing, List<NsRushingStat> rushing,
@@ -177,7 +189,7 @@ public class QbStatsSyncService {
 
     List<TeamGameStatEntity> buildTeamRows(int season, int week, List<NsPassingStat> passing, List<NsRushingStat> rushing,
                                            List<NsTeamStat> teamStats, List<NsKickingStat> kicking, List<NsPuntingStat> punting,
-                                           Map<String, TeamEntity> teams, Set<String> completedTeams) {
+                                           List<NsDefenseStat> defense, Map<String, TeamEntity> teams, Set<String> completedTeams) {
         var deduped = dedupeWeeklyStats(passing, rushing, teamStats);
         passing = deduped.passing();
         rushing = deduped.rushing();
@@ -187,6 +199,7 @@ public class QbStatsSyncService {
         Map<String, int[]> kicks = new HashMap<>();
         Map<String, Integer> passYds = new HashMap<>();
         Map<String, Integer> rushYds = new HashMap<>();
+        Map<String, Integer> catchesAllowed = catchesAllowedByTeam(defense);
         passing.forEach(p -> {
             passAtt.merge(p.team__abbrName, p.passTotalAtt, Integer::sum);
             passYds.merge(p.team__abbrName, p.passTotalYds, Integer::sum);
@@ -215,6 +228,8 @@ public class QbStatsSyncService {
             row.setPassAtt(passAtt.getOrDefault(abbr, 0));
             row.setRushAtt(rushAtt.getOrDefault(abbr, 0));
             row.setPunts(punts.getOrDefault(abbr, 0));
+            // Every team has defenders in every game, so no lines means they are not posted yet; null retries next sync.
+            row.setCatchesAllowed(catchesAllowed.get(abbr));
             int[] k = kicks.getOrDefault(abbr, new int[4]);
             row.setFgAtt(k[0]);
             row.setFgMade(k[1]);

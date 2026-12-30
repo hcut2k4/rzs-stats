@@ -1,5 +1,6 @@
 package com.rzs.stats.client;
 
+import com.rzs.stats.model.ns.NsDefenseStat;
 import com.rzs.stats.model.ns.NsGame;
 import com.rzs.stats.model.ns.NsKickingStat;
 import com.rzs.stats.model.ns.NsPassingStat;
@@ -78,6 +79,10 @@ public class NeonSportzClient {
 
     public List<NsPuntingStat> fetchPuntingStats(int season, int stage, int week) {
         return fetchWeekStats("punting", season, stage, week, new ParameterizedTypeReference<NsPagedResponse<NsPuntingStat>>() {});
+    }
+
+    public List<NsDefenseStat> fetchDefenseStats(int season, int stage, int week) {
+        return fetchWeekStats("defense", season, stage, week, new ParameterizedTypeReference<NsPagedResponse<NsDefenseStat>>() {});
     }
 
     public List<NsTeamStat> fetchTeamsStats(int season, int stage, int week) {

@@ -3,9 +3,18 @@ package com.rzs.stats.service;
 import com.rzs.stats.model.dto.TeamEfficiencyDto.Side;
 import com.rzs.stats.model.entity.TeamGameStatEntity;
 import org.springframework.stereotype.Component;
+import java.util.Objects;
 
 @Component
 public class TeamEfficiencyCalculator {
+    // Traded players' stat lines can leave a few catches allowed in played games.
+    private static final int SIMMED_CATCHES_ALLOWED_CUTOFF = 15;
+
+    public boolean simmed(TeamGameStatEntity a, TeamGameStatEntity b) {
+        return Objects.requireNonNullElse(a.getCatchesAllowed(), 0) + Objects.requireNonNullElse(b.getCatchesAllowed(), 0)
+                >= SIMMED_CATCHES_ALLOWED_CUTOFF;
+    }
+
     public static class Totals {
         int games, drives, firstDowns, touchdowns, thirdAtt, thirdConv, redZones, redZoneTds, giveaways;
         int playGames, plays, yards, sacks, passAtt;
@@ -39,7 +48,7 @@ public class TeamEfficiencyCalculator {
                 && r.getPassAtt() > 0 && r.getRushAtt() > 0;
     }
 
-    public void add(Totals t, TeamGameStatEntity r) {
+    public void add(Totals t, TeamGameStatEntity r, boolean simmed) {
         t.games++;
         t.drives += drives(r);
         t.points += offensivePoints(r);
@@ -55,9 +64,9 @@ public class TeamEfficiencyCalculator {
         t.touchdowns += touchdowns(r);
         t.thirdAtt += r.getThirdAtt();
         t.thirdConv += r.getThirdConv();
-        // Madden itself counts a touchdown scored from outside the 20 as a red zone trip; NeonSportz passes that through.
+        // In played games, Madden counts a touchdown from outside the 20 as a red zone trip.
         int longTds = Math.max(0, touchdowns(r) - r.getRedZoneTds());
-        t.redZones += Math.max(r.getRedZoneTds(), r.getRedZones() - longTds);
+        t.redZones += simmed ? r.getRedZones() : Math.max(r.getRedZoneTds(), r.getRedZones() - longTds);
         t.redZoneTds += r.getRedZoneTds();
         t.giveaways += r.getIntsLost() + r.getFumLost();
     }

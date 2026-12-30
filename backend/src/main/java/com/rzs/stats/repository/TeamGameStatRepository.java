@@ -10,6 +10,6 @@ public interface TeamGameStatRepository extends JpaRepository<TeamGameStatEntity
     List<TeamGameStatEntity> findInScope(int season, int minWeek, int maxWeek);
 
     long countBySeasonIndexAndStageIndexAndWeekIndex(int season, int stage, int week);
-    boolean existsBySeasonIndexAndStageIndexAndWeekIndexAndPlayerLinesMissingIsNull(int season, int stage, int week);
+    boolean existsBySeasonIndexAndStageIndexAndWeekIndexAndCatchesAllowedIsNull(int season, int stage, int week);
     void deleteBySeasonIndexAndStageIndexAndWeekIndex(int season, int stage, int week);
 }

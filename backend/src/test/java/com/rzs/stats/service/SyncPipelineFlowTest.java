@@ -3,6 +3,7 @@ package com.rzs.stats.service;
 import com.rzs.stats.client.NeonSportzClient;
 import com.rzs.stats.config.*;
 import com.rzs.stats.controller.AdminController;
+import com.rzs.stats.model.entity.TeamGameStatEntity;
 import com.rzs.stats.playoffs.*;
 import com.rzs.stats.repository.*;
 import com.sun.net.httpserver.HttpServer;
@@ -46,7 +47,7 @@ class SyncPipelineFlowTest {
     static final List<String> requests = new CopyOnWriteArrayList<>();
     static volatile int score = 20, season = 0, stage = 1, leagueWeek = 21, playedWeek = 20, attempts = 20;
     static volatile boolean seasonOver, preseason;
-    static volatile boolean renamed, failStats;
+    static volatile boolean renamed, failStats, defenseLate;
     static volatile Integer failStatsWeek;
     static volatile CountDownLatch entered, release;
 
@@ -66,6 +67,7 @@ class SyncPipelineFlowTest {
                 if (path.contains("/passing/")) body = page("{\"player__rosterId\":\"qb-a\",\"player__fullName\":\"A QB\",\"player__position\":\"QB\",\"team__abbrName\":\"A\",\"passTotalAtt\":" + attempts + "},"
                         + "{\"player__rosterId\":\"qb-b\",\"player__fullName\":\"B QB\",\"player__position\":\"QB\",\"team__abbrName\":\"B\",\"passTotalAtt\":" + attempts + "}");
                 else if (path.contains("/teams/")) body = page("{\"team__abbrName\":\"A\"},{\"team__abbrName\":\"B\"}");
+                else if (path.contains("/defense/")) body = page("{\"team__abbrName\":\"A\",\"defTotalCatchAllowed\":16}" + (defenseLate ? "" : ",{\"team__abbrName\":\"B\",\"defTotalCatchAllowed\":7}"));
                 else body = page("");
             } else if (path.endsWith("/teams/")) {
                 body = page("{\"id\":1,\"teamId\":1,\"abbrName\":\"A\",\"displayName\":\"" + (renamed ? "Renamed" : "Original")
@@ -118,7 +120,7 @@ class SyncPipelineFlowTest {
 
     @BeforeEach
     void setup() {
-        entered = null; release = null; failStatsWeek = null; renamed = false; failStats = false; score = 20; season = 0; seasonOver = false; preseason = false; attempts = 20; stage = 1; leagueWeek = 21; playedWeek = 20;
+        entered = null; release = null; failStatsWeek = null; renamed = false; failStats = false; defenseLate = false; score = 20; season = 0; seasonOver = false; preseason = false; attempts = 20; stage = 1; leagueWeek = 21; playedWeek = 20;
         snapshots.deleteAll(); qbRows.deleteAll(); teamRows.deleteAll(); games.deleteAll(); teams.deleteAll();
         statuses.deleteAll(); settingRows.deleteAll();
         caches.getCacheNames().forEach(n -> caches.getCache(n).clear());
@@ -177,6 +179,20 @@ class SyncPipelineFlowTest {
         assertThat(statuses.findById(1L).orElseThrow().getLastFingerprint()).isEqualTo(before);
         assertThat(caches.getCache("playoffOdds").get("keep", String.class)).isEqualTo("value");
         verify(warming, never()).warmCaches();
+    }
+
+    @Test
+    void lateDefenderLinesAreFilledByTheNextIdlePollAndRefreshEfficiency() {
+        defenseLate = true; teamRows.deleteAll();
+        pipeline.run(SyncPipeline.Mode.QUICK);
+        assertThat(teamRows.findInScope(0, 20, 20)).extracting(TeamGameStatEntity::getCatchesAllowed).containsExactly(16, null);
+        defenseLate = false; requests.clear(); clearInvocations(warming);
+        caches.getCache("teamEfficiency").put("stale", "value");
+        pipeline.run(SyncPipeline.Mode.QUICK);
+        assertThat(teamRows.findInScope(0, 20, 20)).extracting(TeamGameStatEntity::getCatchesAllowed).containsExactly(16, 7);
+        assertThat(requests.stream().filter(r -> r.contains("/stats/"))).hasSize(2).allMatch(r -> r.contains("/defense/"));
+        assertThat(caches.getCache("teamEfficiency").get("stale")).isNull();
+        verify(warming).warmCaches();
     }
 
     @Test
