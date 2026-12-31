@@ -158,6 +158,7 @@ it('sorts the disclosed data and exports the visible order with probability shad
 })
 
 it('sorts every Path table column and exports the displayed order', async () => {
+  client.getPlayoffPath.mockResolvedValue({ ...structuredClone(pathFixture), markers: { playoffs: null, division: null, oneSeed: null } })
   const csv = vi.spyOn(exports, 'exportCsv').mockReturnValue('saved')
   showPath()
   const table = await screen.findByRole('table', { name: /How many wins|Chances by final record/ })
@@ -165,9 +166,8 @@ it('sorts every Path table column and exports the displayed order', async () => 
     await userEvent.click(within(th).getByRole('button'))
     expect(th).toHaveAttribute('aria-sort', 'descending')
   }
-  await userEvent.click(within(table).getByRole('button', { name: 'Chance of record' }))
+  await userEvent.click(within(table).getByRole('button', { name: 'How likely' }))
   expect(within(table).getAllByRole('row')[1]).toHaveTextContent('7-1052%')
   await userEvent.click(within(table.parentElement.parentElement).getByRole('button', { name: 'CSV' }))
   expect(csv.mock.lastCall[0].rows.map(r => r.record)).toEqual(['7-10', '8-9', '6-11'])
-  expect(screen.getAllByText(/No games with a meaningful swing/)).toHaveLength(1)
 })

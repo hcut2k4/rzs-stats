@@ -99,6 +99,7 @@ New ideas land here and are sorted at each release.
 
 ## Done
 
+- Path to the playoffs page rewritten in plain English for the whole season, leading with the win target (Dec 30, 2026)
 - 9. Combined AFC and NFC export on Picture and Probability, with a Conference column (Dec 30, 2026)
 - Final-week scenarios on team path pages are short plain-English lists with the team's own result first (Dec 30, 2026)
 - 10. Elimination grid on the Playoffs Seeds tab, showing proven possible, out, and clinched-better marks for seeds 1–7 by division with desktop-layout PNG and per-team data exports (Dec 30, 2026)
