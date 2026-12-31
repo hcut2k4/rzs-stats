@@ -132,7 +132,7 @@ Proven markers only; `null` means "not established", never "no". Computed after 
   ]
 }
 ```
-Marker values: `"clinched"`, `"eliminated"`, or null. `exhaustive` is true when the full outcome search ran (false = record math only). Every team in the league has a row. Once the regular season is complete, a conference with three Wild Card pairings follows the reconciled Picture seeds. Seeds 1–7 clinch playoffs, 1–4 clinch the division, and seed 1 clinches the first seed. All other teams in that conference are eliminated for the corresponding goal. Contradictory matchup evidence leaves the engine-based markers in place. Odds, seed odds, Path, What-If and the title projection use the same reconciled seeds.
+Marker values: `"clinched"`, `"eliminated"`, or null. `exhaustive` is true when the full outcome search ran (false = record math only). Every team in the league has a row. Once the regular season is complete, a conference with three Wild Card pairings follows the reconciled Picture seeds. Seeds 1–7 clinch playoffs, 1–4 clinch the division, and seed 1 clinches the first seed. All other teams in that conference are eliminated for the corresponding goal. Contradictory matchup evidence leaves the engine-based markers in place. Odds, seed odds, Path, What-If and the championship odds use the same reconciled seeds.
 
 ## GET /api/playoffs/remaining
 
@@ -222,13 +222,15 @@ Query: `season` (optional, default current), `team` (optional abbreviation; defa
 
 ## GET /api/playoffs/championship
 
-Query: `season`, `rules`. Extends each baseline simulation through the bracket (7 seeds per conference, seed 1 gets a bye, wild-card round 2v7 3v6 4v5, then the top remaining seed hosts the lowest remaining, conference final, final). Playoff game win probability = Elo with home-field advantage for the better seed (neutral site for the final), ratings fixed within a simulated season; no ties.
+Query: `season`, `rules`. Extends each baseline simulation through the bracket (7 seeds per conference, seed 1 gets a bye, wild-card round 2v7 3v6 4v5, then the top remaining seed hosts the lowest remaining, conference final, final). Once regular-season play ends, the bracket uses actual matchups and advances real winners. Unplayed games, including recorded ties, use current Elo with the listed home team’s advantage (neutral site for the final). Teams without a listed matchup are paired by seed. Ratings stay fixed within a simulation, and no simulated game ends in a tie.
 ```json
 { "season": 2, "rules": "madden", "simulations": 20000, "computedAt": "...",
   "teams": [ { "team": {}, "conference": "AFC",
-               "playoffs": 0.97, "round2": 0.71, "conferenceFinal": 0.44, "final": 0.27, "champion": 0.15 } ] }
+               "playoffs": 0.97, "round2": 0.71, "conferenceFinal": 0.44, "final": 0.27, "champion": 0.15, "proven": [] } ] }
 ```
 `round2` = reaches the second round (bye or wild-card win), then `conferenceFinal`, `final`, `champion`. Sorted by `champion` descending. Sum of `champion` is 1; sum of `final` is 2.
+
+`proven` lists stage keys whose values are settled. During the regular season it is empty. Afterwards every row includes `playoffs`, and teams outside the field or eliminated by a playoff loss have all stages settled. Teams still alive have each stage they have reached settled, including `round2` for a first-round bye. The champion has all stages settled. A simulated probability at either extreme can still be an estimate.
 
 ## Path: final-week scenarios (`scenarios` field of GET /api/playoffs/path/{abbr})
 
@@ -261,7 +263,3 @@ Public. Last successful data sync (persisted, survives restarts).
 { "lastSyncAt": "2026-11-22T09:02:11Z" }
 ```
 `lastSyncAt` is null when no successful sync has been recorded. The site footer shows it ("Last synced Nov 22, 4:02 AM ET") and falls back to the static schedule line when null.
-
-## Championship: pre-playoff label
-
-`GET /api/playoffs/championship` gains `"preplayoff": true|false`: true when no regular-season games remain (the field is then a frozen pre-playoff projection, not live odds). In that state the bracket uses Elo ratings as of the end of the regular season (not ratings updated by playoff games) so the favourite does not drift during the postseason. The UI keeps showing the table and labels it "Pre-playoff projection (end of regular season)".

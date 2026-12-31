@@ -332,24 +332,103 @@ class OddsServiceTest {
     }
 
     @Test
-    void preplayoffProjectionUsesEndOfRegularSeasonRatingsAfterPostseasonChanges() throws Exception {
+    void completedGamesSetTitleChancesAndProveEachReachedStage() throws Exception {
         populate(true);
-        var original = championship.championship(2, "madden");
-        assertThat(original.preplayoff()).isTrue();
-        var regularRatings = elo.ratingsAtStart(2, 18);
-        var allTeams = teams.findAll();
-        for (int week = 18; week < 23; week++) {
-            var game = new GameEntity();
-            game.setGameId(2000 + week); game.setSeasonIndex(2); game.setStageIndex(1);
-            game.setWeekIndex(week); game.setStatus(2);
-            game.setHomeTeam(allTeams.getFirst()); game.setAwayTeam(allTeams.get(1));
-            game.setHomeScore(70); game.setAwayScore(0); games.save(game);
+        var state = loader.load(2);
+        var seeds = PlayoffPictureService.settledSeeds(state, "madden", List.of()).conferences().values().stream()
+                .map(ranks -> ranks.stream().limit(7).map(r -> r.teams().iterator().next()).toList()).toList();
+        var first = seeds.getFirst();
+        var stages = List.of("playoffs", "round2", "conferenceFinal", "final", "champion");
+        var initial = championship.championship(2, "madden");
+        assertThat(titleRow(initial, first.getFirst()).proven()).containsExactly("playoffs", "round2");
+        assertThat(titleRow(initial, first.getFirst()).round2()).isEqualTo(1);
+        assertThat(titleRow(initial, first.get(1)).proven()).containsExactly("playoffs");
+        assertThat(initial.teams()).filteredOn(r -> r.playoffs() == 0).isNotEmpty().allSatisfy(r ->
+                assertThat(r.proven()).isEqualTo(stages));
+
+        var members = new HashMap<String, TeamEntity>();
+        teams.findAll().forEach(team -> members.put(team.getAbbrName(), team));
+        playoffGame(18, members.get(first.get(6)), members.get(first.get(1)), 31, 10);
+        var mid = liveChampionship();
+        var loser = titleRow(mid, first.get(1));
+        assertThat(loser.playoffs()).isEqualTo(1);
+        assertThat(List.of(loser.round2(), loser.conferenceFinal(), loser.finalCount(), loser.champion()))
+                .containsOnly(0.0);
+        assertThat(loser.proven()).isEqualTo(stages);
+        var winner = titleRow(mid, first.get(6));
+        assertThat(winner.round2()).isEqualTo(1);
+        assertThat(winner.champion()).isBetween(0.0, 1.0).isNotIn(0.0, 1.0);
+        assertThat(winner.proven()).containsExactly("playoffs", "round2");
+        assertThat(mid.teams().stream().mapToDouble(ChampionshipService.Row::champion).sum()).isCloseTo(1, within(1e-12));
+
+        for (var conference : seeds) {
+            for (int i = 1; i <= 3; i++) {
+                if (conference == first && i == 1) continue;
+                playoffGame(18, members.get(conference.get(i)), members.get(conference.get(7 - i)), 31, 10);
+            }
+            playoffGame(19, members.get(conference.getFirst()), members.get(conference.get(conference == first ? 6 : 3)), 31, 10);
+            playoffGame(19, members.get(conference.get(conference == first ? 2 : 1)), members.get(conference.get(conference == first ? 3 : 2)), 31, 10);
+            playoffGame(20, members.get(conference.getFirst()), members.get(conference.get(conference == first ? 2 : 1)), 31, 10);
         }
+        var runnerUp = seeds.getLast().getFirst();
+        var finalists = liveChampionship();
+        assertThat(titleRow(finalists, runnerUp).proven()).containsExactly("playoffs", "round2", "conferenceFinal", "final");
+        assertThat(titleRow(finalists, runnerUp).champion()).isPositive().isLessThan(1);
+        playoffGame(22, members.get(first.getFirst()), members.get(runnerUp), 10, 31);
+        var finished = liveChampionship();
+        assertThat(finished.teams().getFirst().team().abbrName()).isEqualTo(runnerUp);
+        assertThat(finished.teams().getFirst().champion()).isEqualTo(1);
+        assertThat(finished.teams().subList(1, finished.teams().size())).allSatisfy(r -> assertThat(r.champion()).isZero());
+        assertThat(finished.teams()).allSatisfy(r -> assertThat(r.proven()).isEqualTo(stages));
+        assertThat(finished.teams().stream().mapToDouble(ChampionshipService.Row::champion).sum()).isEqualTo(1);
+    }
+
+    @Test
+    void regularSeasonTitleEstimatesHaveNoProvenStages() throws Exception {
+        populate(false);
+        assertThat(championship.championship(2, "madden").teams()).allSatisfy(row -> assertThat(row.proven()).isEmpty());
+    }
+
+    @Test
+    void unfinishedRoundsUseCurrentEloAfterPlayoffResults() throws Exception {
+        populate(true);
+        var state = loader.load(2);
+        var settled = PlayoffPictureService.settledSeeds(state, "madden", List.of());
+        var field = settled.conferences().values().iterator().next().stream()
+                .map(r -> r.teams().iterator().next()).toList();
+        var members = new HashMap<String, TeamEntity>();
+        teams.findAll().forEach(team -> members.put(team.getAbbrName(), team));
+        var before = elo.currentRatings(2);
+        playoffGame(18, members.get(field.get(1)), members.get(field.get(6)), 0, 70);
+        liveChampionship();
+        var actual = odds.baseline(2, "madden");
+        var current = elo.currentRatings(2);
+        var matchups = PlayoffPictureService.playoffGames(state, games).matchups();
+        for (var ratings : List.of(before, current)) {
+            var expected = simulator.championship(state, Map.of(), actual.baseline().simulations(), OddsService.seed(state, "madden"),
+                    SimulationService.Rules.MADDEN, (home, away, neutral) -> elo.winProbability(ratings,
+                            state.identities().get(home).teamId(), state.identities().get(away).teamId(), neutral), settled, matchups);
+            if (ratings == current) assertThat(actual.teams()).isEqualTo(expected.teams());
+            else assertThat(actual.teams()).isNotEqualTo(expected.teams());
+        }
+    }
+
+    private ChampionshipService.Response liveChampionship() {
         games.flush();
         caches.getCacheNames().forEach(n -> caches.getCache(n).clear());
-        assertThat(elo.currentRatings(2)).isNotEqualTo(regularRatings);
-        assertThat(elo.ratingsAtStart(2, 18)).isEqualTo(regularRatings);
-        assertThat(championship.championship(2, "madden").teams()).isEqualTo(original.teams());
+        return championship.championship(2, "madden");
+    }
+
+    private ChampionshipService.Row titleRow(ChampionshipService.Response response, String team) {
+        return response.teams().stream().filter(r -> r.team().abbrName().equals(team)).findFirst().orElseThrow();
+    }
+
+    private void playoffGame(int week, TeamEntity home, TeamEntity away, int homeScore, int awayScore) {
+        var game = new GameEntity();
+        game.setGameId(1000 + (int) games.count()); game.setSeasonIndex(2); game.setStageIndex(1);
+        game.setWeekIndex(week); game.setStatus(2);
+        game.setHomeTeam(home); game.setAwayTeam(away);
+        game.setHomeScore(homeScore); game.setAwayScore(awayScore); games.save(game);
     }
 
     @Test
@@ -386,9 +465,9 @@ class OddsServiceTest {
             };
             var changingSimulator = new SimulationService() {
                 @Override public Championship championship(SeasonStateLoader.State state, Map<Integer, Double> probabilities,
-                        int count, long seed, Rules rules, PlayoffProbability probability, PlayoffSeeding.Result settled) {
+                        int count, long seed, Rules rules, PlayoffProbability probability, PlayoffSeeding.Result settled, List<PlayoffPictureService.Matchup> matchups) {
                     changeInputs.run();
-                    return super.championship(state, probabilities, count, seed, rules, probability, settled);
+                    return super.championship(state, probabilities, count, seed, rules, probability, settled, matchups);
                 }
                 @Override public Simulation simulate(SeasonStateLoader.State state, Map<Integer, Double> probabilities,
                         Map<Integer, Outcome> forced, int count, long seed, Rules rules) {

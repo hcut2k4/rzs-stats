@@ -63,7 +63,8 @@ public class OddsService {
     }
 
     private record Prepared(SeasonStateLoader.State state, Map<Integer, Double> probabilities,
-                            EloQueryService.Ratings ratings, Provenance provenance, PlayoffSeeding.Result settled) {}
+                            EloQueryService.Ratings ratings, Provenance provenance, PlayoffSeeding.Result settled,
+                            List<PlayoffPictureService.Matchup> matchups) {}
     private record Forecast(SeasonStateLoader.State state, SimulationService.Championship result, Provenance provenance) {}
 
     private Prepared prepare(Integer season, Integer week) {
@@ -74,7 +75,7 @@ public class OddsService {
         java.util.function.Supplier<Prepared> load = () -> {
             var state = suppliedState != null ? suppliedState : week == null ? loader.load(season) : loader.loadAtStart(season, week);
             var ratings = week != null ? elo.ratingsAtStart(state.season(), week)
-                    : state.remainingGames().isEmpty() ? elo.ratingsAtStart(state.season(), 18) : elo.currentRatings(state.season());
+                    : elo.currentRatings(state.season());
             var probabilities = new HashMap<Integer, Double>();
             if (suppliedProbabilities != null) probabilities.putAll(suppliedProbabilities);
             else for (var game : state.remainingGames()) probabilities.put(game.gameId(),
@@ -82,9 +83,10 @@ public class OddsService {
             var provenance = inputs == null ? null : new Provenance(
                     com.rzs.stats.service.SyncStatusService.hash(ratings.config().toString()),
                     inputs.fingerprint(ratings.config()), com.rzs.stats.model.entity.OddsSnapshotEntity.MODEL_VERSION);
-            var settled = rules != null && games != null && state.remainingGames().isEmpty()
-                    ? PlayoffPictureService.settledSeeds(state, rules, games) : null;
-            return new Prepared(state, Map.copyOf(probabilities), ratings, provenance, settled);
+            boolean postseason = rules != null && games != null && state.remainingGames().isEmpty();
+            var matchups = postseason ? PlayoffPictureService.playoffGames(state, games).matchups() : List.<PlayoffPictureService.Matchup>of();
+            var settled = postseason ? PlayoffPictureService.settledSeeds(state, rules, matchups) : null;
+            return new Prepared(state, Map.copyOf(probabilities), ratings, provenance, settled, matchups);
         };
         return reads == null ? load.get() : reads.execute(status -> load.get());
     }
@@ -150,7 +152,7 @@ public class OddsService {
                 var selected = rules.equals("madden") ? SimulationService.Rules.MADDEN : SimulationService.Rules.NFL;
                 SimulationService.Championship result;
                 if (!bracket) result = gate.execute(() -> new SimulationService.Championship(
-                        simulator.baseline(state, probabilities, simulations, seed(state, rules), selected), Map.of()));
+                        simulator.baseline(state, probabilities, simulations, seed(state, rules), selected), Map.of(), Map.of()));
                 else {
                     var hosted = new HashMap<String, Double>();
                     var neutral = new HashMap<String, Double>();
@@ -159,7 +161,7 @@ public class OddsService {
                         neutral.put(home + ":" + away, elo.winProbability(prepared.ratings(), h.teamId(), a.teamId(), true));
                     }));
                     result = gate.execute(() -> simulator.championship(state, probabilities, simulations, seed(state, rules), selected,
-                            (home, away, finalGame) -> (finalGame ? neutral : hosted).get(home + ":" + away), prepared.settled()));
+                            (home, away, finalGame) -> (finalGame ? neutral : hosted).get(home + ":" + away), prepared.settled(), prepared.matchups()));
                 }
                 return new Forecast(state, result, prepared.provenance());
             });

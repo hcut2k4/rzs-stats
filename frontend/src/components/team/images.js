@@ -271,7 +271,7 @@ export const franchiseImage = (team, points, spec) => ({ async draw(ctx, width) 
   } }
 } })
 
-export const playoffOutlookImage = ({ team, probability, probabilityText, badges, status, finished, story, stages, preplayoff, seedOdds, points, next, opp, week, rank, markers }) => ({ async draw(ctx, width) {
+export const playoffOutlookImage = ({ team, probability, probabilityText, badges, status, finished, story, stages, seedOdds, points, next, opp, week, rank, markers }) => ({ async draw(ctx, width) {
   const img = next ? await loadLogo(opp.abbrName) : null
   const gap = 24, padding = 20, w = (width - padding * 2 - gap * 2) / 3
   const xs = [padding, padding + w + gap, padding + (w + gap) * 2]
@@ -292,7 +292,7 @@ export const playoffOutlookImage = ({ team, probability, probabilityText, badges
   const momentumHeight = jump ? 35 + w * 138 / 320 + jumpRows.length * 16 + 16 : 0
   const opponentRows = next ? wrapped(`${next.side === 'home' ? 'vs' : '@'} ${opp.displayName}`, 14, w - 54) : []
   const gameHeight = next ? 106 + opponentRows.length * 20 : 0
-  const height = Math.max(headlineHeight, 400 + (preplayoff ? 32 : 0), momentumHeight + gameHeight + 75) + 20
+  const height = Math.max(headlineHeight, 400, momentumHeight + gameHeight + 75) + 20
   return { height, draw(ctx) {
     const block = (rows, x, y, size, tone = IMAGE.muted, bold = false, leading = 20) => {
       rows.forEach((row, i) => text(ctx, row, x, y + i * leading, size, tone, bold))
@@ -333,11 +333,11 @@ export const playoffOutlookImage = ({ team, probability, probabilityText, badges
     y = 33
     text(ctx, 'ROAD TO THE TITLE', xs[1], y, 12, IMAGE.muted, true)
     y += 28
-    if (preplayoff) y = block(wrapped('Pre-playoff projection (end of regular season)', 12), xs[1], y, 12, IMAGE.muted, false, 16) + 8
     stages.forEach((stage, i) => {
       text(ctx, stage.label, xs[1], y, 12)
       ctx.font = 'bold 12px sans-serif'
-      text(ctx, stage.text, xs[1] + w - ctx.measureText(stage.text).width, y, 12, IMAGE.ink, true)
+      const value = formatOdds(stage.p, stage.proven)
+      text(ctx, value, xs[1] + w - ctx.measureText(value).width, y, 12, IMAGE.ink, true)
       box(xs[1], y + 12, w, 16, IMAGE.surface, true)
       if (stage.p > 0) box(xs[1], y + 12, w * stage.p, 16, (i === 0 ? probShade : chanceShade)(stage.p))
       y += 44

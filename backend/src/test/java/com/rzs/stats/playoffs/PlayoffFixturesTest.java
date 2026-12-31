@@ -59,8 +59,6 @@ class PlayoffFixturesTest {
     @Autowired SyncStatusService syncStatus;
     @Autowired OddsService odds;
     @Autowired OddsSnapshotService snapshots;
-    @Autowired ChampionshipService championshipService;
-    @Autowired EloQueryService elo;
     @Autowired OddsSnapshotRepository snapshotRows;
     MockMvc http;
 
@@ -162,24 +160,6 @@ class PlayoffFixturesTest {
         contract.set("scenarioSeeds", scenario.at("/conferences/0/scenarioSeeds"));
         contract.set("exactSeeds", scenario.at("/conferences/0/seeds"));
         fixture("partial-postseason", contract);
-    }
-
-    @Test
-    void postseasonResultsDoNotMoveFrozenChampionshipProjection() throws Exception {
-        populate(0);
-        var before = championshipService.championship(2, "madden");
-        assertThat(before.preplayoff()).isTrue();
-        var regularRatings = elo.currentRatings(2);
-        var members = teams.findAll();
-        for (int week = 18; week <= 22; week++) {
-            var g = new GameEntity();
-            g.setGameId(1000 + week); g.setSeasonIndex(2); g.setStageIndex(1); g.setWeekIndex(week);
-            g.setHomeTeam(members.getFirst()); g.setAwayTeam(members.getLast());
-            g.setHomeScore(70); g.setAwayScore(0); g.setStatus(2); games.save(g);
-        }
-        games.flush(); clear();
-        assertThat(elo.currentRatings(2).teams()).isNotEqualTo(regularRatings.teams());
-        assertThat(championshipService.championship(2, "madden").teams()).isEqualTo(before.teams());
     }
 
     @Test

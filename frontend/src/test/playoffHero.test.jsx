@@ -55,12 +55,18 @@ it('renders the seed, title funnel, next game, momentum and links using only sha
   expect(client.getPlayoffLeverage).toHaveBeenCalledExactlyOnceWith(2, oddsFixture.nextWeek, 'madden')
 })
 
-it('shows final seeding and the frozen title projection without requesting leverage', async () => {
+it('shows stages reached by a postseason loser without requesting leverage', async () => {
   client.getPlayoffOdds.mockResolvedValue({ ...oddsFixture, nextWeek: null })
-  client.getPlayoffChampionship.mockResolvedValue(preplayoffFixture)
+  const data = structuredClone(preplayoffFixture)
+  Object.assign(data.teams.find(row => row.team.teamId === 1), {
+    playoffs: 1, round2: 1, conferenceFinal: 0, final: 0, champion: 0,
+    proven: ['playoffs', 'round2', 'conferenceFinal', 'final', 'champion'],
+  })
+  client.getPlayoffChampionship.mockResolvedValue(data)
   showHero()
   expect(await screen.findByText(/Final seed:/)).toBeInTheDocument()
-  expect(screen.getByText('Pre-playoff projection (end of regular season)')).toBeInTheDocument()
+  const funnel = screen.getByLabelText('Title probability funnel')
+  await waitFor(() => expect(funnel).toHaveTextContent('Make playoffs100%Reach round 2100%Conference final0%Super Bowl0%Champion0%'))
   expect(client.getPlayoffLeverage).not.toHaveBeenCalled()
   expect(screen.queryByText(/Next game/)).not.toBeInTheDocument()
 })

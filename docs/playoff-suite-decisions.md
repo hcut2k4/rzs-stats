@@ -37,7 +37,7 @@ Merged to local master (still unpushed). Backend 489 tests, frontend 468 tests, 
 - Benchmark (seedings for a simulated day: unchanged sync, changed sync, 32 Path pages, 20 What-If requests): about 7.04M before, 0.89M after (unchanged sync is 0).
 - Odds snapshots now record model version, Elo config hash, input fingerprint and origin (backend only, not shown on the site).
 - Footer shows "Last synced ..." from the new persisted `GET /api/sync/status` (falls back to the schedule line when unknown, which is the case until the first sync after deploy).
-- Championship odds are labelled "Pre-playoff projection (end of regular season)" once no regular-season games remain, and use ratings frozen at that point; the table stays visible.
+- Championship odds update with playoff results and current Elo after the regular season (Dec 30, 2026 decision). Settled stages show exact 0% or 100%, including a 0% title chance for eliminated teams and 100% for the champion.
 - Clinch badge tooltip now says "Guaranteed under Madden 27's tiebreak rules ...".
 - Frontend playoff tests are driven by real-backend JSON fixtures in `frontend/src/test/fixtures/playoffs/` (backend test fails on drift; regenerate with `-Dfixtures.update=true`).
 - Not done on purpose: a no-change sync still re-warms the cheap non-playoff site caches (standings, trends, QB aggregates) because QB data changes independently of game results.

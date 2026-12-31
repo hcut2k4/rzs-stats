@@ -543,8 +543,8 @@ it.each(['live', 'finished', 'no history', 'one snapshot', 'no next game', 'no t
   const image = playoffOutlookImage({
     team: { primaryColor: '16727040' }, probability: p, probabilityText: `${p * 100}%`, badges,
     status: '6th seed (wild card)', finished, story: '8-6 and currently a wild card; a win over Bears gives them a 75% playoff probability, while a loss leaves 40%.',
-    stages: ['Make playoffs', 'Reach round 2', 'Conference final', 'Super Bowl', 'Champion'].map((label, i) => ({ label, p: i ? state === 'no title data' ? undefined : 0.2 : p, text: i ? state === 'no title data' ? '—' : '20%' : `${p * 100}%` })),
-    preplayoff: finished, seedOdds: [0.01, 0.02, 0.03, 0.04, 0.1, 0.3, 0.15],
+    stages: ['Make playoffs', 'Reach round 2', 'Conference final', 'Super Bowl', 'Champion'].map((label, i) => ({ label, p: i ? state === 'no title data' ? undefined : 0.2 : p, proven: i === 0 && (p === 0 || p === 1) })),
+    seedOdds: [0.01, 0.02, 0.03, 0.04, 0.1, 0.3, 0.15],
     points: state === 'no history' ? [] : state === 'one snapshot' ? [{ week: 0, p: 0.4 }] : [{ week: 0, p: 0.4 }, { week: 1, p: 0.65 }, { week: null, p: 0.7 }],
     next: finished || state === 'no next game' ? null : { side: 'away', ifWin: { playoffs: 0.75 }, ifLoss: { playoffs: 0.4 } },
     opp: { abbrName: 'CHI', displayName: 'Bears' }, week: 15, rank: 3,
@@ -577,7 +577,6 @@ it.each(['live', 'finished', 'no history', 'one snapshot', 'no next game', 'no t
     expect(output).toContain('Biggest weekly jump: +25 pp')
     expect(output).toContain('Final')
   }
-  if (finished) expect(output).toContain('Pre-playoff projection')
   if (!finished && state !== 'no next game') {
     for (const value of ['@ Bears', 'Win → 75% ▲', 'Lose → 40% ▼', '3rd biggest game this week']) expect(output).toContain(value)
   } else expect(output).not.toContain('NEXT GAME')

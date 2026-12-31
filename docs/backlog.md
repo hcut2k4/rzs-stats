@@ -100,6 +100,7 @@ New ideas land here and are sorted at each release.
 
 ## Done
 
+- Title chances now update with playoff results (Dec 30, 2026)
 - 14. Strength of schedule chart, as its own Standings tab and in each team page's Road Ahead, with the lines at 50% rather than the league average (Dec 30, 2026)
 - Release 1 reviewed before deploy; judgment calls are in [Release 1 decisions](release-1-decisions.md) (Dec 30, 2026)
 - Season 103 efficiency numbers: NeonSportz has lost many player lines, so drive numbers are blank for that season and per-play numbers skip incomplete games (Dec 30, 2026)

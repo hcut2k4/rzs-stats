@@ -42,6 +42,7 @@ export default function ChangelogPage() {
           <li><b>Eliminated teams</b> are listed as Eliminated on the playoff picture, not “In the hunt”.</li>
           <li><b>Path to the playoffs</b> names the team instead of saying “we”, and says plainly when a team has clinched or is out. Once something is proven, it shows 100% or 0% instead of “&gt;99%” or “&lt;1%”.</li>
           <li><b>Probability sorting.</b> A clinched team now sorts above a team showing “&gt;99%”.</li>
+          <li><b>Title chances update during the playoffs.</b> Results now advance winners and drop eliminated teams to 0%. The champion shows 100%.</li>
           <li><b>Playoff games get Elo predictions</b> as soon as the matchups are set.</li>
           <li><b>QB page.</b> All-time stays selected when you switch between Leaderboard and Movement.</li>
         </ul>

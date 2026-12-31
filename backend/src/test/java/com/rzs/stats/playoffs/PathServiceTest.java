@@ -95,7 +95,7 @@ class PathServiceTest {
             var service = new PathService(loader, baseline, clinch, leverage, simulator, elo, 2000, computation, new ScenarioService());
             var state = loader.load(1);
             var probs = completed ? Map.<Integer, Double>of() : elo.homeWinProbabilities(1);
-            var ratings = completed ? elo.ratingsAtStart(1, 18) : elo.currentRatings(1);
+            var ratings = elo.currentRatings(1);
             var legacy = new LegacySimulationOracle();
             var selected = LegacySimulationOracle.Rules.valueOf(rules.toUpperCase(java.util.Locale.ROOT));
             long seed = OddsService.seed(state, rules);

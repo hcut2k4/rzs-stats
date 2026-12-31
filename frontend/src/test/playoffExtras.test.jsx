@@ -14,7 +14,6 @@ import oddsFixture from './fixtures/playoffs/odds.json'
 import clinchFixture from './fixtures/playoffs/clinch.json'
 import historyFixture from './fixtures/playoffs/odds-history.json'
 import championshipFixture from './fixtures/playoffs/championship.json'
-import preplayoffFixture from './fixtures/playoffs/championship-preplayoff.json'
 
 vi.mock('../api/client')
 vi.mock('recharts', async importOriginal => ({
@@ -180,14 +179,6 @@ it.each([[[null, 0]], [[0, 0]], [[null]]])('keeps the outlook sparkline finite f
     expect(spark.querySelector('polyline').getAttribute('points')).not.toMatch(/NaN|Infinity/)
     if (weeks.includes(null)) expect(spark.querySelector('polyline')).toHaveAttribute('points', '12,53.400000000000006 308,61.2')
   }
-})
-
-it('labels the frozen pre-playoff projection and keeps its table', async () => {
-  client.getPlayoffChampionship.mockResolvedValue(preplayoffFixture)
-  show(<OddsTab season={2} rules="madden" />)
-  expect(await screen.findAllByText('Pre-playoff projection')).toHaveLength(2)
-  expect(screen.getAllByText('Pre-playoff projection')[0].closest('[aria-describedby]')).toHaveAccessibleDescription( expect.stringContaining('Ratings are frozen'))
-  expect(screen.getByRole('table', { name: 'AFC playoff probability' })).toBeInTheDocument()
 })
 
 it('shows selected teams and whole percentages in an expandable history table with Final last', async () => {

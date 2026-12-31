@@ -244,7 +244,7 @@ class PlayoffPictureTest {
             var byRecord = baseline.baseline().allWins().get(team).values().iterator().next();
             assertThat(byRecord.playoffs()).as(team + " by final record").isEqualTo(seed <= 7 ? byRecord.simulations() : 0);
         }
-        assertThat(baseline.teams().get(promoted).round2()).isPositive();
+        assertThat(baseline.teams().get(promoted).round2()).isZero();
         assertThat(baseline.teams().get(displaced).round2()).isZero();
         save(1005, 0, 1, 19, 0, entities.get(engine.get(0)), entities.get(promoted), null, null);
         caches.getCache("playoffClinch").clear();

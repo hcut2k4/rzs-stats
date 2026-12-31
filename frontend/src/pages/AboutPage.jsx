@@ -179,9 +179,9 @@ const PAGES = [
     name: 'Title probability',
     bullets: [
       'Each regular-season simulation continues through a seven-seed playoff bracket in each conference. Seed 1 gets a bye; the wild-card games are 2 vs 7, 3 vs 6 and 4 vs 5. The best remaining seed then hosts the lowest remaining seed.',
-      'Games use Elo win probabilities with home field for the better seed, except the neutral-site final. Ratings stay fixed within each simulated season and games have no ties.',
-      'Make playoffs, Reach round 2 (including a bye), Conference final, Final and Champion are the chances of reaching each stage from today, including the chance of missing the playoffs. Title probability also appears on team profiles. Once the regular season ends, this is a pre-playoff projection with ratings frozen at the end of the regular season to show who was favoured going in.',
-      'The Probability tables include Conf. title (reaching the final) and Title (winning the championship), shaded by green intensity. Reach round 2 and Conference final chances appear in their tooltips and exports. A Pre-playoff projection chip identifies frozen forecasts. These are estimates rounded to whole percents, using >99% and <1% at the extremes.',
+      'Simulated games use Elo win probabilities and home-field advantage. The listed home team hosts where a matchup is known. The final is on neutral ground. Ratings stay fixed within each simulation and simulated games have no ties.',
+      'Make playoffs, Reach round 2 (including a bye), Conference final, Final and Champion are the chances of reaching each stage from today, including the chance of missing the playoffs. Title probability also appears on team profiles. During the playoffs, completed games determine who advances. Remaining games use current Elo ratings.',
+      'The Probability tables include Conf. title (reaching the final) and Title (winning the championship), shaded by green intensity. Reach round 2 and Conference final chances appear in their tooltips and exports. Settled outcomes show 0% or 100%. Estimated chances round to whole percents and use >99% and <1% at the extremes.',
     ],
   },
   {
