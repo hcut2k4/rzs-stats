@@ -37,3 +37,8 @@ for name, group in (('simulated regular season', [r for r in rows if r['sim'] an
                     ('playoffs', [r for r in rows if r['week'] >= 18 and r['margin']])):
     gx, gy = data(group); q = 1 / (1 + np.exp(-gx @ w))
     print(f'{name}: n={len(group)} favorite won {np.mean((q > .5) == gy):.3f}')
+print('weights with each season left out:')
+for s in sorted(set(seasons)): print(f'  without season {s + 103}:', fit(x[seasons != s], y[seasons != s]).round(3))
+rng = np.random.default_rng(1)
+boot = np.array([fit(x[i], y[i]) for i in (rng.integers(len(y), size=len(y)) for _ in range(300))])
+print('bootstrap 95% range:', np.percentile(boot, [2.5, 97.5], axis=0).round(3).tolist())

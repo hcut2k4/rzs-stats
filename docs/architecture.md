@@ -29,6 +29,8 @@ backend/src/main/java/com/rzs/stats/
 │   ├── QbStatsWeekWriter.java     # replaces one week of QB and team rows in one transaction
 │   ├── TeamEfficiencyService.java # Pts/Drive, Pts/Play, Series % — offense and defense per team
 │   ├── TeamEfficiencyCalculator.java # drives, plays and offensive-points formulas
+│   ├── WinExpectancyService.java  # post-game win expectancy per completed game
+│   ├── WinExpectancyCalculator.java # series, yards per series, first-down rate, turnovers → win probability
 │   ├── SyncService.java           # NeonSportz game/team sync
 │   └── CacheWarmingService.java   # background cache population
 ├── playoffs/
@@ -146,6 +148,7 @@ SoS: `oppPyPatCurr/Prev`, `oppPyPatRemainingCurr/Prev`, `oppPyPatTotalCurr/Prev`
 | GET | `/games` | `season`, `stage` (default 1), `week` | `List<GameDto>` |
 | GET | `/games/weeks` | `season`, `stage` (default 1) | `List<Integer>` available weeks |
 | GET | `/efficiency` | `season`, `stage` (`regular` default, `playoffs`, `both`) | `List<TeamEfficiencyDto>` sorted by net points per drive |
+| GET | `/win-expectancy` | `season`, `stage` (`regular` default, `playoffs`, `both`) | `{games: [...]}`: each completed game with both teams' key stats, `simulated`, and `homeWinProbability` (null when stats are unusable). Formula in [Statistics](statistics.md#post-game-win-expectancy-pgwe-and-expected-wins) |
 | GET | `/trends/season` | — | All seasons, all teams |
 | GET | `/trends/weekly` | `season` | Week-by-week progression for one season |
 | GET | `/elo/ratings` | `season`, `week` | `List<EloDtos.Rating>` — elo, rank, change, rankChange |
