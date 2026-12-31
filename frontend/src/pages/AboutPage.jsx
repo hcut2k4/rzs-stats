@@ -220,7 +220,7 @@ const PAGES = [
   {
     name: 'Final-week scenarios',
     bullets: [
-      'With 1–16 games left across the league, final-week scenarios check every combination of wins and losses. In means the goal is secured in every outcome; out means it is impossible; open means it is unresolved. Each listed condition is a sufficient combination of results to clinch the goal or eliminate the team. No ties are assumed and scores are unknown, so score-dependent tiebreakers can leave a goal open with no proven conditions.',
+      'With 1–16 games left across the league, a team’s path page checks every combination of wins and losses. A goal reads already clinched when every outcome secures it and out of reach when none does. Otherwise each listed line is a combination of results that is enough on its own to clinch the goal or to eliminate the team, up to six of the simplest, with the team’s own result first. No ties are assumed and scores are unknown, so tiebreakers that depend on scores can leave a goal open with nothing to list, and the page says so.',
     ],
   },
   {

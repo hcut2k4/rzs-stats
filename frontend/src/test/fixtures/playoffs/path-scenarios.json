@@ -50,7 +50,7 @@
   "rootThisWeek" : [ ],
   "scenarios" : {
     "remainingGames" : 2,
-    "assumes" : "No tie games; point-differential tiebreaks are treated as unknown",
+    "assumes" : "Assumes no game ends in a tie. Results that would come down to point differential or a coin toss are not listed.",
     "goals" : {
       "playoffs" : {
         "status" : "out",

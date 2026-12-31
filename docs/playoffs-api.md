@@ -243,14 +243,14 @@ Query: `season`, `rules`. Extends each baseline simulation through the bracket (
 ```json
 "scenarios": {
   "remainingGames": 3,
-  "assumes": "No tie games; point-differential tiebreaks are treated as unknown",
+  "assumes": "Assumes no game ends in a tie. Results that would come down to point differential or a coin toss are not listed.",
   "goals": {
     "playoffs": {
       "status": "open",
-      "clinchedBy": [ { "text": "Giants beat Jaguars", "conditions": [ { "gameId": 123, "winner": "NYG" } ] },
-                      { "text": "Lions lose to Buccaneers and Panthers lose to Ravens",
+      "clinchedBy": [ { "text": "Giants win over the Jaguars", "conditions": [ { "gameId": 123, "winner": "NYG" } ] },
+                      { "text": "Buccaneers beat the Lions, and Ravens beat the Panthers",
                         "conditions": [ { "gameId": 130, "winner": "TB" }, { "gameId": 131, "winner": "BAL" } ] } ],
-      "eliminatedBy": [ { "text": "Giants lose to Jaguars and Lions beat Buccaneers", "conditions": [] } ]
+      "eliminatedBy": [ { "text": "Giants lose to the Jaguars, and Lions beat the Buccaneers", "conditions": [] } ]
     },
     "division": { "status": "open", "clinchedBy": [], "eliminatedBy": [] },
     "oneSeed":  { "status": "out",  "clinchedBy": [], "eliminatedBy": [] }
@@ -258,7 +258,7 @@ Query: `season`, `rules`. Extends each baseline simulation through the bracket (
 }
 ```
 - `status`: `in` (in every outcome), `out` (out in every outcome), `open` otherwise.
-- `clinchedBy` = minimal sufficient sets of game results (prime implicants of the "definitely achieved" outcomes), `eliminatedBy` = minimal sets that make the goal impossible. Each has `text` (team display names, "beat" / "lose to" wording, game results joined with "and") and `conditions` (`winner` = team abbreviation). At most 6 entries each, shortest first, then alphabetical; empty list when none exist. `status: "in"` has `clinchedBy: []` (no condition needed) and `status: "out"` has `eliminatedBy: []`.
+- `clinchedBy` = minimal sufficient sets of game results (prime implicants of the "definitely achieved" outcomes), `eliminatedBy` = minimal sets that make the goal impossible. Each has `text` (team display names, from the requested team’s side: "X win over the Y" / "X lose to the Y" for its own game, "Y beat the Z" for others; own result first, joined with ", and") and `conditions` (`winner` = team abbreviation). At most 6 entries each: shortest first, then entries involving the team, then alphabetical; empty list when none exist. `status: "in"` has `clinchedBy: []` (no condition needed) and `status: "out"` has `eliminatedBy: []`.
 - Only games that can change the answer appear in conditions.
 
 ## GET /api/sync/status

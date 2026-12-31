@@ -23,7 +23,7 @@ export const exportSurfaces = [
   { name: 'EloPage', file: 'pages/EloPage.jsx', specs: { 'elo-movers': 'test/exportEloQbParity.test.jsx', 'elo-ratings': 'test/exportEloQbParity.test.jsx', 'elo-history': 'test/exportCharts.test.jsx', 'elo-played': 'test/exportEloQbParity.test.jsx', 'elo-projected': 'test/exportEloQbParity.test.jsx' } },
   { name: 'GamesPage', file: 'pages/GamesPage.jsx', specs: { 'games': 'test/exportGames.test.jsx' } },
   { name: 'HomePage', file: 'pages/HomePage.jsx', specs: { 'home-games': 'test/exportGames.test.jsx' } },
-  { name: 'PlayoffPathPage', file: 'pages/PlayoffPathPage.jsx', specs: { 'path-watch': 'test/exportTeamPath.test.jsx', 'path-empty-watch': 'test/exportTeamPath.test.jsx' } },
+  { name: 'PlayoffPathPage', file: 'pages/PlayoffPathPage.jsx', specs: { 'path-scenarios': 'test/exportTeamPath.test.jsx', 'path-watch': 'test/exportTeamPath.test.jsx', 'path-empty-watch': 'test/exportTeamPath.test.jsx' } },
   { name: 'PlayoffsPage', file: 'pages/PlayoffsPage.jsx', specs: { 'playoff-picture': 'test/exportPlayoffs.test.jsx' } },
   { name: 'QbPage', file: 'pages/QbPage.jsx', specs: { 'qb-leaderboard': 'test/exportEloQbParity.test.jsx', 'qb-movement': 'test/exportEloQbParity.test.jsx', 'qb-history': 'test/exportCharts.test.jsx' } },
   { name: 'StandingsPage', file: 'pages/StandingsPage.jsx', specs: { 'standings': 'test/exportStandings.test.js' } },
