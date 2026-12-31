@@ -10,7 +10,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : "eliminated"
+    "oneSeed" : "eliminated",
+    "seeds" : [ "out", "out", "out", null, "out", "out", null ]
   }, {
     "team" : {
       "teamId" : 29,
@@ -19,7 +20,8 @@
     },
     "playoffs" : null,
     "division" : "eliminated",
-    "oneSeed" : "eliminated"
+    "oneSeed" : "eliminated",
+    "seeds" : [ "out", "out", "out", "out", "out", "out", null ]
   }, {
     "team" : {
       "teamId" : 5,
@@ -28,7 +30,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, null, null, null, null ]
   }, {
     "team" : {
       "teamId" : 1,
@@ -37,7 +40,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, null, null, null, null ]
   }, {
     "team" : {
       "teamId" : 26,
@@ -46,7 +50,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : "eliminated"
+    "oneSeed" : "eliminated",
+    "seeds" : [ "out", "out", null, null, "out", null, null ]
   }, {
     "team" : {
       "teamId" : 21,
@@ -55,7 +60,8 @@
     },
     "playoffs" : null,
     "division" : "eliminated",
-    "oneSeed" : "eliminated"
+    "oneSeed" : "eliminated",
+    "seeds" : [ "out", "out", "out", "out", "out", null, null ]
   }, {
     "team" : {
       "teamId" : 6,
@@ -64,7 +70,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, null, null, null, null ]
   }, {
     "team" : {
       "teamId" : 7,
@@ -73,7 +80,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, null, null, null, null ]
   }, {
     "team" : {
       "teamId" : 17,
@@ -82,7 +90,8 @@
     },
     "playoffs" : null,
     "division" : "eliminated",
-    "oneSeed" : "eliminated"
+    "oneSeed" : "eliminated",
+    "seeds" : [ "out", "out", "out", "out", "out", "out", null ]
   }, {
     "team" : {
       "teamId" : 13,
@@ -91,7 +100,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, null, null, null, null ]
   }, {
     "team" : {
       "teamId" : 22,
@@ -100,7 +110,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, "out", null, null, null ]
   }, {
     "team" : {
       "teamId" : 23,
@@ -109,7 +120,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, null, null, null, null ]
   }, {
     "team" : {
       "teamId" : 9,
@@ -118,7 +130,8 @@
     },
     "playoffs" : "eliminated",
     "division" : "eliminated",
-    "oneSeed" : "eliminated"
+    "oneSeed" : "eliminated",
+    "seeds" : [ "out", "out", "out", "out", "out", "out", "out" ]
   }, {
     "team" : {
       "teamId" : 10,
@@ -127,7 +140,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, null, null, null, null ]
   }, {
     "team" : {
       "teamId" : 11,
@@ -136,7 +150,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, null, null, null, null ]
   }, {
     "team" : {
       "teamId" : 14,
@@ -145,7 +160,8 @@
     },
     "playoffs" : "eliminated",
     "division" : "eliminated",
-    "oneSeed" : "eliminated"
+    "oneSeed" : "eliminated",
+    "seeds" : [ "out", "out", "out", "out", "out", "out", "out" ]
   }, {
     "team" : {
       "teamId" : 16,
@@ -154,7 +170,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, null, null, null, null ]
   }, {
     "team" : {
       "teamId" : 30,
@@ -163,7 +180,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, "out", null, null, null ]
   }, {
     "team" : {
       "teamId" : 15,
@@ -172,7 +190,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, null, null, null, null ]
   }, {
     "team" : {
       "teamId" : 2,
@@ -181,7 +200,8 @@
     },
     "playoffs" : "eliminated",
     "division" : "eliminated",
-    "oneSeed" : "eliminated"
+    "oneSeed" : "eliminated",
+    "seeds" : [ "out", "out", "out", "out", "out", "out", "out" ]
   }, {
     "team" : {
       "teamId" : 24,
@@ -190,7 +210,8 @@
     },
     "playoffs" : "eliminated",
     "division" : "eliminated",
-    "oneSeed" : "eliminated"
+    "oneSeed" : "eliminated",
+    "seeds" : [ "out", "out", "out", "out", "out", "out", "out" ]
   }, {
     "team" : {
       "teamId" : 3,
@@ -199,7 +220,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, null, null, null, null ]
   }, {
     "team" : {
       "teamId" : 27,
@@ -208,7 +230,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : "eliminated"
+    "oneSeed" : "eliminated",
+    "seeds" : [ "out", "out", "out", null, "out", "out", "out" ]
   }, {
     "team" : {
       "teamId" : 18,
@@ -217,7 +240,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, null, null, null, null ]
   }, {
     "team" : {
       "teamId" : 4,
@@ -226,7 +250,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, null, null, null, null ]
   }, {
     "team" : {
       "teamId" : 19,
@@ -235,7 +260,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, null, null, null, null ]
   }, {
     "team" : {
       "teamId" : 8,
@@ -244,7 +270,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, null, null, null, null ]
   }, {
     "team" : {
       "teamId" : 32,
@@ -253,7 +280,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, "out", null, null, null ]
   }, {
     "team" : {
       "teamId" : 31,
@@ -262,7 +290,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, null, null, null, null ]
   }, {
     "team" : {
       "teamId" : 28,
@@ -271,7 +300,8 @@
     },
     "playoffs" : "eliminated",
     "division" : "eliminated",
-    "oneSeed" : "eliminated"
+    "oneSeed" : "eliminated",
+    "seeds" : [ "out", "out", "out", "out", "out", "out", "out" ]
   }, {
     "team" : {
       "teamId" : 12,
@@ -280,7 +310,8 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, null, null, null, null ]
   }, {
     "team" : {
       "teamId" : 20,
@@ -289,6 +320,7 @@
     },
     "playoffs" : null,
     "division" : null,
-    "oneSeed" : null
+    "oneSeed" : null,
+    "seeds" : [ null, null, null, null, null, null, null ]
   } ]
 }

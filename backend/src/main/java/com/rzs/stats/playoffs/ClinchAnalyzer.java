@@ -22,7 +22,8 @@ public final class ClinchAnalyzer {
             for (var game : remaining) validate(names, game.week(), game.home(), game.away());
         }
     }
-    public record Analysis(Map<String, Map<Goal, Marker>> markers, boolean exhaustive, long seeded) {}
+    public record Analysis(Map<String, Map<Goal, Marker>> markers, boolean exhaustive, long seeded,
+                           Map<String, List<String>> seeds) {}
     private record Pair(String team, Goal goal) {}
 
     private ClinchAnalyzer() {}
@@ -37,16 +38,21 @@ public final class ClinchAnalyzer {
     }
 
     public static Analysis analyze(Season season, Function<List<Game>, Result> seeder, Duration budget, int cap) {
-        return analyze(season, seeder, budget, cap, Map.of());
+        return analyze(season, seeder, budget, cap, Map.of(), new HashMap<>());
     }
 
     public static Analysis analyze(Season season, Function<List<Game>, Result> seeder, Duration budget, int cap,
                                    Map<Matchup, SimulationService.Outcome> forced) {
+        return analyze(season, seeder, budget, cap, forced, null);
+    }
+
+    private static Analysis analyze(Season season, Function<List<Game>, Result> seeder, Duration budget, int cap,
+                                    Map<Matchup, SimulationService.Outcome> forced, Map<String, Bounds> bounds) {
         if (!season.remaining().containsAll(forced.keySet()) || forced.values().stream().anyMatch(Objects::isNull))
             throw new IllegalArgumentException("Invalid forced matchup");
-        var base = records(season, forced);
+        var base = records(season, forced, bounds);
         if (season.remaining().size() > cap || budget.isZero() || budget.isNegative()
-                || !completeSchedule(season)) return finish(base, false, 0);
+                || !completeSchedule(season)) return finish(base, bounds, null);
         var open = new ArrayList<Pair>();
         base.forEach((team, goals) -> goals.forEach((goal, marker) -> {
             if (marker == Marker.NONE) open.add(new Pair(team, goal));
@@ -55,12 +61,12 @@ public final class ClinchAnalyzer {
         var search = new Search(season, seeder, open, deadline, forced);
         search.visit(new ArrayList<>(season.completed()), 0);
         ComputeGate.checkpoint();
-        if (search.expired) return finish(base, false, 0);
+        if (search.expired) return finish(base, bounds, null);
         for (int i = 0; i < open.size(); i++) {
             var pair = open.get(i);
             base.get(pair.team()).put(pair.goal(), !search.no[i] ? Marker.CLINCHED : !search.yes[i] ? Marker.ELIMINATED : Marker.NONE);
         }
-        return finish(base, true, search.seeded);
+        return finish(base, bounds, search);
     }
 
     public static Game outcome(Matchup game, int outcome) {
@@ -74,13 +80,49 @@ public final class ClinchAnalyzer {
         final long deadline;
         final Map<Matchup, SimulationService.Outcome> forced;
         final boolean[] yes, no;
+        final Set<String> futureTeams = new HashSet<>();
         boolean expired;
         long seeded;
 
         Search(Season season, Function<List<Game>, Result> seeder, List<Pair> pairs, long deadline, Map<Matchup, SimulationService.Outcome> forced) {
             this.forced = forced;
+            season.remaining().forEach(g -> { futureTeams.add(g.home()); futureTeams.add(g.away()); });
             this.season = season; this.seeder = seeder; this.pairs = pairs; this.deadline = deadline;
             yes = new boolean[pairs.size()]; no = new boolean[pairs.size()];
+        }
+
+        // Goal pruning skips outcomes that can change seeds. Spend only the remaining budget on them.
+        void refine(Map<String, Set<Integer>> positions) {
+            var unseen = new HashMap<String, Set<Integer>>();
+            positions.forEach((team, possible) -> {
+                if (possible.size() > 1) unseen.put(team, new HashSet<>(possible));
+            });
+            collect(new ArrayList<>(season.completed()), 0, unseen);
+            if (!expired && System.nanoTime() < deadline) unseen.forEach((team, missing) -> positions.get(team).removeAll(missing));
+        }
+
+        void collect(ArrayList<Game> games, int depth, Map<String, Set<Integer>> unseen) {
+            if (unseen.isEmpty()) return;
+            ComputeGate.checkpoint();
+            if (System.nanoTime() >= deadline) { expired = true; return; }
+            if (depth < season.remaining().size()) {
+                for (int i = 0; i < 3 && !expired; i++) {
+                    games.add(outcome(season.remaining().get(depth), i));
+                    collect(games, depth + 1, unseen);
+                    games.removeLast();
+                }
+                return;
+            }
+            var result = seeder.apply(games);
+            var ambiguous = ambiguousConferences(result, futureTeams);
+            for (var team : season.teams())
+                if (ambiguous.contains(team.conference())) unseen.remove(team.abbr());
+            for (var ranks : result.conferences().values()) for (var rank : ranks) for (var team : rank.teams()) {
+                var missing = unseen.get(team);
+                if (missing == null) continue;
+                missing.remove(Math.min(8, rank.position()));
+                if (missing.isEmpty()) unseen.remove(team);
+            }
         }
 
         void visit(ArrayList<Game> games, int depth) {
@@ -89,7 +131,7 @@ public final class ClinchAnalyzer {
             for (int i = 0; i < pairs.size(); i++) settled &= yes[i] && no[i];
             if (settled) return;
             if (depth < season.remaining().size()) {
-                var bounds = records(new Season(season.teams(), games, season.remaining().subList(depth, season.remaining().size())), forced);
+                var bounds = records(new Season(season.teams(), games, season.remaining().subList(depth, season.remaining().size())), forced, null);
                 boolean proven = true;
                 for (int i = 0; i < pairs.size(); i++) {
                     if (yes[i] && no[i]) continue;
@@ -110,8 +152,6 @@ public final class ClinchAnalyzer {
                 return;
             }
             var result = seeder.apply(games); seeded++;
-            var futureTeams = new HashSet<String>();
-            season.remaining().forEach(g -> { futureTeams.add(g.home()); futureTeams.add(g.away()); });
             var ambiguous = ambiguousConferences(result, futureTeams);
             for (int i = 0; i < pairs.size(); i++) {
                 var p = pairs.get(i);
@@ -155,7 +195,8 @@ public final class ClinchAnalyzer {
         return totals;
     }
 
-    private static Map<String, Map<Goal, Marker>> records(Season season, Map<Matchup, SimulationService.Outcome> forced) {
+    private static Map<String, Map<Goal, Marker>> records(Season season, Map<Matchup, SimulationService.Outcome> forced,
+                                                            Map<String, Bounds> bounds) {
         var totals = counts(season);
         var points = new HashMap<String, Integer>();
         var played = new HashMap<String, Integer>();
@@ -195,10 +236,16 @@ public final class ClinchAnalyzer {
                 if (!above) threats.merge(rival.division(), 1, Integer::sum);
                 if (below) ahead.merge(rival.division(), 1, Integer::sum);
             }
-            int wildCards = 7 - (int) season.teams().stream().filter(u -> u.conference().equals(team.conference()))
+            int divisions = (int) season.teams().stream().filter(u -> u.conference().equals(team.conference()))
                     .map(Team::division).distinct().count();
-            boolean playoffs = division || threats.values().stream().mapToInt(n -> Math.max(0, n - 1)).sum() < wildCards;
-            boolean outPlayoffs = outDivision && ahead.values().stream().mapToInt(n -> Math.max(0, n - 1)).sum() >= wildCards;
+            int worstWild = divisions + 1 + threats.values().stream().mapToInt(n -> n - 1).sum();
+            int bestWild = divisions + 1 + ahead.values().stream().mapToInt(n -> n - 1).sum();
+            boolean playoffs = division || worstWild <= 7;
+            boolean outPlayoffs = outDivision && bestWild > 7;
+            if (bounds != null) {
+                int worstWinner = 1 + threats.size() - (threats.containsKey(team.division()) ? 1 : 0);
+                bounds.put(t, new Bounds(1 + ahead.size(), worstWinner, bestWild, worstWild));
+            }
             var goals = new EnumMap<Goal, Marker>(Goal.class);
             goals.put(Goal.PLAYOFFS, marker(playoffs, outPlayoffs));
             goals.put(Goal.DIVISION, marker(division, outDivision));
@@ -212,7 +259,7 @@ public final class ClinchAnalyzer {
         return clinched ? Marker.CLINCHED : eliminated ? Marker.ELIMINATED : Marker.NONE;
     }
 
-    private static Analysis finish(Map<String, Map<Goal, Marker>> markers, boolean exhaustive, long seeded) {
+    private static Analysis finish(Map<String, Map<Goal, Marker>> markers, Map<String, Bounds> bounds, Search search) {
         var frozen = new TreeMap<String, Map<Goal, Marker>>();
         markers.forEach((team, goals) -> {
             if (goals.get(Goal.ONE_SEED) == Marker.CLINCHED) goals.put(Goal.DIVISION, Marker.CLINCHED);
@@ -221,6 +268,34 @@ public final class ClinchAnalyzer {
             if (goals.get(Goal.DIVISION) == Marker.ELIMINATED) goals.put(Goal.ONE_SEED, Marker.ELIMINATED);
             frozen.put(team, Map.copyOf(goals));
         });
-        return new Analysis(Collections.unmodifiableMap(frozen), exhaustive, seeded);
+        var seeds = new HashMap<String, List<String>>();
+        if (bounds != null) {
+            var positions = new HashMap<String, Set<Integer>>();
+            bounds.forEach((team, range) -> positions.put(team, range.possible(frozen.get(team))));
+            if (search != null) search.refine(positions);
+            positions.forEach((team, possible) -> seeds.put(team, seedMarks(possible)));
+        }
+        return new Analysis(Collections.unmodifiableMap(frozen), search != null, search == null ? 0 : search.seeded, Map.copyOf(seeds));
+    }
+
+    private record Bounds(int bestWinner, int worstWinner, int bestWild, int worstWild) {
+        Set<Integer> possible(Map<Goal, Marker> goals) {
+            var positions = new HashSet<Integer>();
+            if (goals.get(Goal.DIVISION) != Marker.ELIMINATED)
+                for (int i = bestWinner; i <= worstWinner; i++) positions.add(Math.min(i, 8));
+            if (goals.get(Goal.DIVISION) != Marker.CLINCHED)
+                for (int i = bestWild; i <= worstWild; i++) positions.add(Math.min(i, 8));
+            if (goals.get(Goal.ONE_SEED) == Marker.CLINCHED) positions.retainAll(Set.of(1));
+            if (goals.get(Goal.ONE_SEED) == Marker.ELIMINATED) positions.remove(1);
+            if (goals.get(Goal.PLAYOFFS) == Marker.CLINCHED) positions.remove(8);
+            if (goals.get(Goal.PLAYOFFS) == Marker.ELIMINATED) positions.retainAll(Set.of(8));
+            return positions;
+        }
+    }
+
+    static List<String> seedMarks(Set<Integer> possible) {
+        int worst = Collections.max(possible);
+        return java.util.stream.IntStream.rangeClosed(1, 7)
+                .mapToObj(i -> possible.contains(i) ? null : i > worst ? "safe" : "out").toList();
     }
 }
