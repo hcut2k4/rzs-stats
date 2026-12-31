@@ -269,11 +269,12 @@ it('shows proven 100%/0% next-game chips, table cells and clinched story on scre
   expect(elimPng).toContain('Lose → 0% ▼')
 })
 
-it.each(['both empty', 'risks empty', 'rooting empty', 'both populated'])('exports every Path table and meaningful empty state: %s', async state => {
+it.each(['both empty', 'risks empty', 'rooting empty', 'both populated'])('exports every Path table: %s', async state => {
   const data = structuredClone(pathFixture)
   const game = { away: team, home: opp, rootFor: 'away', swing: .1234567 }
   data.winOutRisks = state === 'both populated' || state === 'rooting empty' ? [game] : []
   data.rootThisWeek = state === 'both populated' || state === 'risks empty' ? [game] : []
+  data.markers = { playoffs: null, division: null, oneSeed: null }
   data.scenarios.goals.playoffs = { status: 'open', clinchedBy: [{ text: 'Bills win over the Jets' }, { text: 'Dolphins beat the Jets' }], eliminatedBy: [{ text: 'Bills lose to the Jets' }] }
   loads.set('playoffs-path-HOU-2-madden', data)
   const { container } = render(<MemoryRouter initialEntries={['/playoffs/HOU?season=2']}><Routes><Route path="/playoffs/:abbr" element={<PlayoffPathPage />} /></Routes></MemoryRouter>)
@@ -288,13 +289,11 @@ it.each(['both empty', 'risks empty', 'rooting empty', 'both populated'])('expor
       noteCheck(spec, data.scenarios.assumes)
       continue
     }
-    const scope = section ?? screen.getByText('No games with a meaningful swing listed for winning out or rooting this week.').parentElement
-    if (!section) await expectExportParity({ surface: 'path-empty-watch', container, scope, spec })
-    else await expectExportParity({ surface: 'path-watch', container, scope, spec })
-    if (!spec.rows.length) noteCheck(spec, state === 'both empty' ? 'No games with a meaningful swing listed for winning out or rooting this week.' : 'No games with a meaningful swing listed.')
-    if (spec.rows.length && (title.includes('wrong') || title === 'Root for this week')) {
+    await expectExportParity({ surface: 'team-data-table', container, scope: section, spec })
+    for (const note of spec.notes) noteCheck(spec, note)
+    if (title.startsWith('Who ')) {
       expect(spec.cols[0].logos(game)).toEqual(['AAA', 'BBB'])
-      expect(textCell(spec, 0, 'Swing')).toBe('12.34567')
+      expect(textCell(spec, 0, 'Difference')).toBe('12.34567')
     }
   }
   const winsTable = screen.getByRole('table', { name: /How many wins|Chances by final record/ })

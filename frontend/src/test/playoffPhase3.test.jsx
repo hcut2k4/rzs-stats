@@ -156,29 +156,35 @@ it.each([null, 'failure'])('silently omits markers on %s clinch data', async mod
 })
 const showPath = () => render(<MemoryRouter initialEntries={['/playoffs/buf?season=2&rules=nfl']}><Routes><Route path="/playoffs/:abbr" element={<PlayoffPathPage />} /></Routes></MemoryRouter>)
 it('renders path sections in order, proof wording, tables, exports and scenario link', async () => {
+  const data = path(); data.markers.oneSeed = null
+  client.getPlayoffPath.mockResolvedValue(data)
   showPath()
-  await screen.findByText(`Are the ${A.displayName} in?`)
+  await screen.findByRole('heading', { name: `The ${A.displayName} are in` })
   expect(client.getPlayoffPath).toHaveBeenCalledWith('BUF', 2, 'madden')
-  expect(screen.getByText(`Yes. The ${A.displayName} have clinched a playoff spot.`)).toBeInTheDocument()
-  expect(screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)).toEqual([`Are the ${A.displayName} in?`, `How high can the ${A.displayName} finish?`, 'Seed distribution', 'Chances by final record', `If the ${A.displayName} win out, what can still go wrong`, 'Root for this week'])
+  expect(screen.getByText(/They have clinched a playoff spot/)).toBeInTheDocument()
+  const tables = ['Chances by final record', `What if the ${A.displayName} win out?`, `Who else to root for if the ${A.displayName} win out`, `Where could the ${A.displayName} finish?`]
+  expect(screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)).toEqual([`The ${A.displayName} are in`, ...tables])
   expect(screen.getByText('Clinched playoffs')).toBeInTheDocument()
-  for (const title of ['Seed distribution', 'Chances by final record', `If the ${A.displayName} win out, what can still go wrong`, 'Root for this week']) formats(screen.getByRole('region', { name: title }))
-  const link = await screen.findByRole('link', { name: 'Load win out + helpful results into What-If' })
+  for (const title of tables) formats(screen.getByRole('region', { name: title }))
+  const link = await screen.findByRole('link', { name: `Try it in What-If: the ${A.displayName} win out and the games above go their way` })
   const url = new URL(link.getAttribute('href'), 'https://example.com')
   expect(url.searchParams.get('picks')).toBe('252h,258h,271h')
 })
 it('only claims control of destiny when proven', async () => {
-  const data = path(); data.winOut.controlsDestiny = true; data.markers.playoffs = null
+  const data = path(); data.winOut.controlsDestiny = true; data.markers = { playoffs: null, division: null, oneSeed: null }
   client.getPlayoffPath.mockResolvedValue(data)
   showPath()
-  expect(await screen.findByText(`Yes. If the ${A.displayName} win out, a playoff spot is guaranteed.`)).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: `Do the ${A.displayName} control their destiny?` })).toBeInTheDocument()
+  expect(await screen.findByText(/^They control their own destiny\./)).toHaveTextContent('If they win all 2 games they have left, they are in, no matter what anyone else does.')
+  const row = within(screen.getByRole('table', { name: `What if the ${A.displayName} win out?` })).getAllByRole('row')[1]
+  expect(row.cells[0]).toHaveTextContent('Make the playoffs')
+  expect(row.cells[2]).toHaveTextContent(/^100%$/)
 })
 it('does not claim a spot for a live team whose win out is unproven', async () => {
   const data = path(); data.markers.playoffs = null
   client.getPlayoffPath.mockResolvedValue(data)
   showPath()
-  expect(await screen.findByText(`Not guaranteed. In simulations where the ${A.displayName} win out, they make the playoffs >99% of the time, but no spot is proven.`)).toBeInTheDocument()
+  expect(await screen.findByText(/^They would almost certainly be in\./)).toHaveTextContent('more than 99% of the time, but it is not mathematically guaranteed yet.')
+  expect(screen.queryByText(/control their own destiny/)).not.toBeInTheDocument()
   expect(screen.getByRole('table', { name: `How many wins do the ${A.displayName} need?` })).toBeInTheDocument()
 })
 it('shows path loading and a useful 404 state', async () => {
@@ -336,34 +342,30 @@ it.each([[5, false], [6, true]])('warns that a list may be cut off only when it 
 it('hides final-week scenarios entirely when the response has null scenarios', async () => {
   client.getPlayoffPath.mockResolvedValue(pathFixture)
   showPath()
-  expect(await screen.findByText('No. The HOU are eliminated from the playoffs.')).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'The HOU are out' })).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Final-week scenarios' })).not.toBeInTheDocument()
-  expect(screen.getByText('No playoff seed is possible.')).toBeInTheDocument()
-  expect(within(screen.getByRole('table', { name: 'Seed distribution' })).getAllByRole('cell', { name: '0%' })).toHaveLength(7)
-  expect(screen.queryByText(/win out:/)).not.toBeInTheDocument()
-  expect(screen.queryByRole('link', { name: /Load win out/ })).not.toBeInTheDocument()
+  expect(within(screen.getByRole('table', { name: 'Chances by final record' })).getAllByRole('columnheader').map(h => h.textContent.trim())).toEqual(['Final record', 'How likely'])
+  expect(screen.queryByText(/win out|Where could|root for/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /What-If/ })).not.toBeInTheDocument()
   expect(screen.getByText('Eliminated from the playoffs')).toBeInTheDocument()
 })
 
-it('applies proven markers to winsNeeded goal cells only when the simulated value agrees', async () => {
+it('lists records best first and leaves out goals that are already decided', async () => {
   const csv = vi.spyOn(exports, 'exportCsv').mockReturnValue('saved')
   const data = path()
   data.markers = { playoffs: 'clinched', division: 'eliminated', oneSeed: null }
   data.winsNeeded = [
-    { finalWins: 11, record: '11-6', chance: 0.6, playoffs: 1, division: 0, oneSeed: 0 },
-    { finalWins: 10, record: '10-7', chance: 0.4, playoffs: 0.999, division: 0.001, oneSeed: 1 },
+    { finalWins: 10, record: '10-7', chance: 0.4, playoffs: 0.999, division: 0.001, oneSeed: 0 },
+    { finalWins: 11, record: '11-6', chance: 0.6, playoffs: 1, division: 0, oneSeed: 1 },
   ]
   client.getPlayoffPath.mockResolvedValue(data)
   showPath()
   const table = await screen.findByRole('table', { name: 'Chances by final record' })
-  const rows = within(table).getAllByRole('row').slice(1)
-  expect([...rows[0].cells].map(c => c.textContent)).toEqual(['11-6', '60%', '100%', '0%', '<1%'])
-  expect([...rows[1].cells].map(c => c.textContent)).toEqual(['10-7', '40%', '>99%', '<1%', '>99%'])
-  await userEvent.click(within(table.parentElement.parentElement).getByRole('button', { name: 'CSV' }))
-  expect(exports.toRows(csv.mock.lastCall[0]).slice(1)).toEqual([
-    ['11-6', '0.6', '1', '0', '0'],
-    ['10-7', '0.4', '0.999', '0.001', '1'],
+  expect(within(table).getAllByRole('row').map(r => [...r.cells].map(c => c.textContent.trim()))).toEqual([
+    ['Final record', 'How likely', 'No. 1 seed'], ['11-6', '60%', '>99%'], ['10-7', '40%', '<1%'],
   ])
+  await userEvent.click(within(table.parentElement.parentElement).getByRole('button', { name: 'CSV' }))
+  expect(exports.toRows(csv.mock.lastCall[0]).slice(1)).toEqual([['11-6', '0.6', '1'], ['10-7', '0.4', '0']])
   csv.mockRestore()
 })
 
@@ -375,13 +377,10 @@ it('drops win-out content once the team and the league have no games left', asyn
   data.rootThisWeek = []
   client.getPlayoffPath.mockResolvedValue(data)
   showPath()
-  expect(await screen.findByText(/^Not settled\. .* have played all their games/)).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: `How high can the ${A.displayName} finish?` })).toBeInTheDocument()
-  expect(screen.queryByText(/If the .* win out:/)).not.toBeInTheDocument()
-  expect(screen.queryByText(/what can still go wrong/)).not.toBeInTheDocument()
-  expect(screen.queryByText('Root for this week')).not.toBeInTheDocument()
-  expect(screen.queryByText(/No games with a meaningful swing/)).not.toBeInTheDocument()
-  expect(screen.queryByRole('link', { name: /Load win out/ })).not.toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: `The ${A.displayName} are waiting on other results` })).toBeInTheDocument()
+  expect(screen.getByRole('table', { name: `Where could the ${A.displayName} finish?` })).toBeInTheDocument()
+  expect(screen.queryByText(/win out|root for/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /What-If/ })).not.toBeInTheDocument()
 })
 
 it('keeps the games to root for when a team has finished but others have not', async () => {
@@ -391,10 +390,9 @@ it('keeps the games to root for when a team has finished but others have not', a
   data.markers = { playoffs: null, division: null, oneSeed: null }
   client.getPlayoffPath.mockResolvedValue(data)
   showPath()
-  expect(await screen.findByRole('region', { name: 'Root for this week' })).toBeInTheDocument()
-  expect(screen.queryByText(/what can still go wrong/)).not.toBeInTheDocument()
-  expect(await screen.findByRole('link', { name: 'Load helpful results into What-If' })).toBeInTheDocument()
-  expect(screen.getByRole('table', { name: 'Chances by final record' })).toBeInTheDocument()
+  expect(await screen.findByRole('region', { name: 'Who to root for this week' })).toBeInTheDocument()
+  expect(screen.queryByText(/win out/)).not.toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: 'Try it in What-If: the results above go their way' })).toBeInTheDocument()
 })
 
 it('shows the final seed as settled once the regular season is over', async () => {
@@ -404,20 +402,28 @@ it('shows the final seed as settled once the regular season is over', async () =
   data.winsNeeded = [{ finalWins: 9, record: '9-8', chance: 1, playoffs: 1, division: 0, oneSeed: 0 }]
   client.getPlayoffPath.mockResolvedValue(data)
   showPath()
-  expect(await screen.findByText('Final seed: No. 7')).toBeInTheDocument()
-  const seeds = within(screen.getByRole('table', { name: 'Seed distribution' })).getAllByRole('row').slice(1)
-  expect(seeds.map(r => r.cells[1].textContent)).toEqual(['0%', '0%', '0%', '0%', '0%', '0%', '100%'])
-  const record = within(screen.getByRole('table', { name: 'Chances by final record' })).getAllByRole('row')[1]
-  expect([...record.cells].map(c => c.textContent)).toEqual(['9-8', '100%', '100%', '0%', '0%'])
+  expect(await screen.findByText('They finished as the No. 7 seed.')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'See the playoff bracket →' })).toHaveAttribute('href', '/playoffs?season=2')
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
 })
 
-it('shows a proven win-out guarantee as 100%', async () => {
+it('treats a clinched No. 1 seed as settled', async () => {
   const data = path()
-  data.markers = { playoffs: null, division: null, oneSeed: null }
-  data.winOut = { ...data.winOut, playoffs: 1, controlsDestiny: true }
+  Object.assign(data, { winOutRisks: [], markers: { playoffs: 'clinched', division: 'clinched', oneSeed: 'clinched' }, ceiling: { bestSeed: 1, seedOdds: [1, 0, 0, 0, 0, 0, 0] } })
   client.getPlayoffPath.mockResolvedValue(data)
   showPath()
-  expect(await screen.findByText(/win out: Playoffs 100%/)).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: `The ${A.displayName} have the No. 1 seed` })).toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: /^What if/ })).not.toBeInTheDocument()
+  const seeds = within(screen.getByRole('table', { name: /^Where could/ })).getAllByRole('row').slice(1)
+  expect(seeds.map(r => r.cells[1].textContent)).toEqual(['100%', '0%', '0%', '0%', '0%', '0%', '0%', '0%'])
+})
+it('says so when no other game matters this week', async () => {
+  const data = path()
+  Object.assign(data, { winOutRisks: [], rootThisWeek: [], markers: { playoffs: null, division: null, oneSeed: null } })
+  client.getPlayoffPath.mockResolvedValue(data)
+  showPath()
+  expect(await screen.findByText(`Just the ${A.displayName}. No other game this week moves their playoff chance by even 2 percentage points.`)).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: `Try it in What-If: the ${A.displayName} win out` })).toBeInTheDocument()
 })
 
 it('pins the API-resolved season when copying a latest-season scenario', async () => {

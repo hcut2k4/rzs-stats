@@ -213,8 +213,8 @@ const PAGES = [
   {
     name: 'Path to the playoffs',
     bullets: [
-      'Your team’s path shows whether winning out is proven to secure a playoff spot, its best simulated seed, and its probability at each final record. A simulated 100% alone is not proof that you control your destiny.',
-      'See which other results help if you win out, and who to root for this week. Swing measures percentage points of playoff probability. Load your remaining wins and the helpful results into What-If to explore the combined scenario.',
+      'Your team’s path says in plain words where it stands, how many wins to aim for, and what happens if it wins out. The target is the lowest win total that gets the team in at least 90% of the time in simulations. A team controls its own destiny only when winning out is proven to be enough; a simulated 100% is not proof.',
+      'The page also lists the results elsewhere that matter if you win out, and who to root for this week, leaving out games worth less than 2 percentage points. Difference is how far the playoff probability moves depending on who wins. Load your remaining wins and the helpful results into What-If to explore the combined scenario.',
     ],
   },
   {

@@ -31,13 +31,13 @@ export function recordingCanvas() {
 }
 
 const normalize = text => text.replace(/\s+/g, ' ').trim()
-const numeric = text => /^(?:[↑↓]\s*)?[<>]?[+−-]?(?:\d+(?:\.\d+)?|\.\d+)(?:%| pp)?$/.test(text)
+const numeric = text => /^(?:[↑↓]\s*)?[<>]?[+−-]?(?:\d+(?:\.\d+)?|\.\d+)(?:%| pp| points)?$/.test(text)
 function matches(screen, value) {
   if (normalize(String(value)) === screen) return true
   if (/^Week \d+$/.test(screen) && Number.isFinite(Number(value))) return Number(screen.slice(5)) === Number(value)
   if (!numeric(screen)) return normalize(String(value)).includes(screen)
   const percent = screen.endsWith('%')
-  const raw = screen.replace(/ pp$/, '').replace('↑ ', '+').replace('↓ ', '-').replace(/[<>%]/g, '').replace('−', '-')
+  const raw = screen.replace(/ (?:pp|points)$/, '').replace('↑ ', '+').replace('↓ ', '-').replace(/[<>%]/g, '').replace('−', '-')
   const number = Number(raw) / (percent ? 100 : 1)
   if (String(value).trim() === '') return false
   const candidate = Number(value)
