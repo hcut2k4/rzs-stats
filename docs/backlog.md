@@ -30,7 +30,7 @@ Release 3: Games hub.
   - Not used: yards per carry, broken tackles, yards after contact, sack rate, drops, penalties.
   - Special teams (net punting, touchbacks, field goals) predicted nothing; show only as a labeled side note, or leave out.
   - Needs completions, passing yards, rushing yards, 20+ yard runs, deflections and defensive interceptions stored per team, then a re-sync of past seasons.
-- **13. Actual wins vs expected wins chart**, on Standings. One bar per team, all 32, sorted from most over-performing to most under-performing, in team colors with logo, difference and "8.0 vs. 6.05". Expected wins add up each game's postgame win expectancy, which comes from the box score, not the final score (Luck already covers the final score). The same number appears on each game page.
+- **Post-game win expectancy on each game page** (built, see Done): the Games hub game page shows the same number and stat comparison as the "Who deserved it" tab.
 
 **19. Played games only.** Calculate the "how good is this team or QB" stats from games users actually played. Not in a release yet; it touches most calculations, so it starts with a planning session.
 
@@ -70,7 +70,7 @@ Release 3: Games hub.
 **Technical notes**
 
 - **Marking games:** store played, simulated or unknown on the game itself, worked out from `catchesAllowed`, with an admin override. Use new columns: every sync overwrites the current `simmed` column with NeonSportz's flag, which is always false, and games sync before box scores do.
-- **Existing bug:** the Games page SIM badge and "Simmed" export column read that flag, so the badge never shows and exports say "No" for every game. Marking the games fixes both.
+- **Games page SIM label:** fixed on Dec 31, 2026 by working out simulated games from `catchesAllowed` when games are read. Stored marks, with an admin override, are still the plan here, so every calculation reads one source.
 - **Backfill:** `catchesAllowed` is already stored for every completed game, so marking old games needs no new download. QB rows have no link to their game and need one (season, week and team identify it).
 - **Elo:** ratings carry across seasons, so played-only needs its own full history. Backtest in the existing harness: skip simulated games, count them at reduced weight, or keep as is, and score each on played games only.
 - **Caching:** most site caches need the setting in their key (standings, trends, Elo, QB, efficiency). Working out the second version on first request, rather than warming both, keeps deploys and syncs fast.
@@ -101,6 +101,7 @@ New ideas land here and are sorted at each release.
 
 ## Done
 
+- 13. Post-game win expectancy and its charts: a "Who deserved it" tab on Games (one bar per game with a single-game comparison) and an "Expected Wins" tab on Standings (actual wins against expected wins for every team); the Games page SIM label and Simmed export now work (Dec 31, 2026). Judgment calls are in [Win expectancy decisions](win-expectancy-decisions.md)
 - Path to the playoffs page rebuilt around each team's own situation, reviewed on every team at nine points of Season 105. It keeps "Who to root for" through the final week and lists several helpful games for teams that win out (Dec 31, 2026)
 - 9. Combined AFC and NFC export on Picture and Probability, with a Conference column (Dec 30, 2026)
 - Final-week scenarios on team path pages are short plain-English lists with the team's own result first (Dec 30, 2026)

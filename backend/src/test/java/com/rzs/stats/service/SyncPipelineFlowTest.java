@@ -38,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({CacheNames.class, SyncService.class, SyncStatusService.class, SyncSettingsService.class,
         NeonSportzClient.class, QbStatsSyncService.class, QbStatsWeekWriter.class, CacheWarmingService.class,
         StatsService.class, QbStatsService.class, QbStatsCalculator.class, TeamEfficiencyService.class,
-        TeamEfficiencyCalculator.class, EloHistoryService.class, EloQueryService.class, EloService.class,
+        TeamEfficiencyCalculator.class, WinExpectancyCalculator.class, WinExpectancyService.class, EloHistoryService.class, EloQueryService.class, EloService.class,
         EloConfigService.class, OwnerChangeService.class, ComputeGate.class, SeasonStateLoader.class,
         OddsService.class, OddsSnapshotService.class, LeverageService.class, ChampionshipService.class,
         SimulationService.class, ClinchService.class, PlayoffPictureService.class})

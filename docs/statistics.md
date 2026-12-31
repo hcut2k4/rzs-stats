@@ -20,6 +20,30 @@ Scale: 0–1. 0.5 = break-even. A team with 0.70 PyPAT would be expected to win 
 
 Positive = won more games than scoring margin predicted (lucky). Negative = deserved more wins. Normalizes over time — a strong predictor of regression or rebound.
 
+### Post-game win expectancy (PGWE) and Expected Wins
+The chance each team would win a finished game if it were replayed with the same key stats, from the two teams' box score totals instead of the score. Luck asks whether your points matched your record; this asks whether your play did.
+
+```
+series      = firstDowns + (thirdAtt − thirdConv) + intsLost + fumLost
+yds/series  = totalYds / series        fd rate = firstDowns / series        TO = intsLost + fumLost
+x           = 0.27·Δ(yds/series) + 12.25·Δ(fd rate) − 0.745·Δ(TO)          Δ = home − away
+P(home win) = 1 / (1 + e^−x)           P(away win) = 1 − P(home win)
+```
+
+A series is each time a team started a fresh set of downs, counted by how it ended: a first down earned, a failed third down, or a turnover. Failed fourth downs are not in the count. Teams that earned a first down on a higher share of their series, moved the ball farther each time and gave it away less had the better game. Null, never 0.5, when either team's row is missing or has no series.
+
+**Season Expected Wins** = the sum of a team's PGWE across its regular-season games; the chart plots actual wins (tie = 0.5) minus that sum, over exactly the games that have usable stats. Differences across the league add to zero.
+
+**How the formula was chosen** (`research/win-expectancy/`, run `python3 -P fit.py` after `fetch.py`): about 30 candidates were fit as logistic regressions on 793 played regular-season games (seasons 103-106 through Week 7, simulated games and ties excluded), each scored on a season it was not fitted on.
+
+- Held-out, the favored team won 85.4% (log loss 0.301). Calibration is good from 60% up (said 75-85%, won 77-85%; said 90-97%, won 95%) and weak only for near coin flips (said 55%, won 44% of 73 games).
+- On games it was not fitted on: 121 simulated games 87.6%, 39 playoff games 84.6%.
+- Weights hold up when any one season is left out: yards per series 0.24-0.28, first-down rate 11.4-13.5, turnovers -0.64 to -0.81. Bootstrap 95% ranges: 0.20-0.35, 10.0-14.5 and -0.90 to -0.62.
+- It needs only team totals, so it covers all completed games including Season 103; a version built on player stats left out 167 games and did no better.
+- Left out on purpose: touchdowns, field goals and red zone scoring (they are the score, so the chart would repeat the result); failed fourth downs and rushing attempts (they track results mostly because losing teams go for it and winners run out the clock); Elo and home field (this judges the game played, not who should have won).
+- Limits: no play-by-play, so it cannot see when things happened, garbage time or return touchdowns. Simulated games count, so win totals match the standings.
+- Refit after each season; change the constants in `WinExpectancyCalculator` only if the held-out accuracy or calibration clearly improves.
+
 ### Strength of Schedule (SoS)
 Average PyPAT of opponents, with these refinements:
 

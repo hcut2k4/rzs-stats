@@ -5,6 +5,7 @@ import com.rzs.stats.model.entity.GameEntity;
 import com.rzs.stats.model.entity.TeamEntity;
 import com.rzs.stats.repository.GameRepository;
 import com.rzs.stats.repository.TeamRepository;
+import com.rzs.stats.repository.TeamGameStatRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,12 +24,13 @@ class StatsServiceTest {
 
     @Mock GameRepository gameRepository;
     @Mock TeamRepository teamRepository;
+    @Mock TeamGameStatRepository teamStats;
 
     StatsService service;
 
     @BeforeEach
     void setUp() {
-        service = new StatsService(gameRepository, teamRepository);
+        service = new StatsService(gameRepository, teamRepository, teamStats, new TeamEfficiencyCalculator());
     }
 
     // ── calculatePyPat ─────────────────────────────────────────────────────────

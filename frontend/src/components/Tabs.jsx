@@ -1,6 +1,6 @@
-export default function Tabs({ tabs, value, onChange }) {
+export default function Tabs({ tabs, value, onChange, wrap = false }) {
   return (
-    <div role="tablist" className="flex border-b border-line mb-5">
+    <div role="tablist" className={`flex border-b border-line mb-5 ${wrap ? 'flex-wrap' : ''}`}>
       {tabs.map(t => (
         <button
           key={t.value}

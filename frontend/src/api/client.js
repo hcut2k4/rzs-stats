@@ -58,6 +58,7 @@ export const triggerProbabilityBackfill = season => api.post('/admin/playoffs/od
 export const triggerQbSync = season => api.post('/admin/sync/qb', null, { params: { season } }).then(r => r.data)
 
 export const getEfficiency = (season, stage) => api.get('/efficiency', { params: { season, stage } }).then(r => r.data)
+export const getWinExpectancy = (season, stage) => api.get('/win-expectancy', { params: { season, stage } }).then(r => r.data)
 
 export const getPlayoffClinch = (season, rules = 'madden') => api.get('/playoffs/clinch', { params: { season, rules } }).then(r => r.data)
 export const getPlayoffRemaining = season => api.get('/playoffs/remaining', { params: { season } }).then(r => r.data)

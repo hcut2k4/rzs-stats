@@ -35,7 +35,7 @@ class EloControllerTest {
         var engine = new EloService();
         var queries = new EloQueryService(new EloHistoryService(games, configService, engine, new OwnerChangeService()), engine, games);
         var pipeline = new SyncPipeline(new SyncService(null, null, games, null, null, null), null, null, null, null);
-        mvc = MockMvcBuilders.standaloneSetup(new StatsController(null, queries, null, configService),
+        mvc = MockMvcBuilders.standaloneSetup(new StatsController(null, queries, null, configService, null),
                 new AdminController(null, games, null, configService, null, pipeline, null)).build();
     }
 

@@ -1,4 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import Tabs from '../components/Tabs'
+import DeservedTab from '../components/DeservedTab'
 import { getSeasons, getAvailableWeeks, getGames, getPlayoffPicture } from '../api/client'
 import { TeamLogo } from '../components/TeamLogo'
 import PageHeader from '../components/PageHeader'
@@ -48,6 +51,13 @@ function GameRow({ game, i }) {
 }
 
 export default function GamesPage() {
+  const [search, setSearch] = useSearchParams()
+  const deserved = search.get('tab') === 'deserved'
+  const setTab = tab => setSearch(prev => {
+    const next = new URLSearchParams(prev)
+    tab === 'games' ? next.delete('tab') : next.set('tab', tab)
+    return next
+  }, { replace: true })
   const [seasons, setSeasons] = useState([])
   const [season, setSeason] = useState(null)
   const [stage, setStage] = useState(null)
@@ -150,18 +160,20 @@ export default function GamesPage() {
       setData(d => (d.params ? { games: [], params: null } : d))
       return
     }
-    let current = true
     setLoading(true)
     setError(null)
+    if (deserved) return
+    let current = true
     getGames(season, stage, weekIndex)
       .then(games => { if (current) { setData({ games, params: { season, stage, week: weekIndex } }); setLoading(false) } })
       .catch(() => { if (current) { setError("Couldn't load games. Try again in a moment."); setLoading(false) } })
     return () => { current = false }
-  }, [season, stage, weekIndex])
+  }, [season, stage, weekIndex, deserved])
 
   const simBadges = g => g.simmed ? [{ kind: 'chip', text: 'SIM', tone: 'muted' }] : []
   const awayWon = g => g.status >= 2 && g.awayScore > g.homeScore
   const homeWon = g => g.status >= 2 && g.homeScore > g.awayScore
+  const showChart = deserved && weekIndex != null
   const weekIdx = weeks.indexOf(weekIndex)
   const exportSpec = params && {
     name: 'Games',
@@ -233,10 +245,14 @@ export default function GamesPage() {
         )}
       </PageHeader>
 
-      {error && <div className="text-bad mb-4">{error}</div>}
-      {loading && <div className="text-muted">Loading…</div>}
+      <Tabs value={deserved ? 'deserved' : 'games'} onChange={setTab}
+        tabs={[{ value: 'games', label: 'Games' }, { value: 'deserved', label: 'Who deserved it' }]} />
 
-      {!loading && !error && (
+      {showChart && <DeservedTab key={weekIndex} season={season} stage={stage === 2 ? 'playoffs' : 'regular'} weekIndex={weekIndex} />}
+      {!showChart && error && <div className="text-bad mb-4">{error}</div>}
+      {!showChart && loading && <div className="text-muted">Loading…</div>}
+
+      {!showChart && !loading && !error && (
         games.length === 0
           ? <p className="text-muted">No games found for this week.</p>
           : (

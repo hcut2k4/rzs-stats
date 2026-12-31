@@ -6,8 +6,12 @@ import org.springframework.data.jpa.repository.Query;
 import java.util.List;
 
 public interface TeamGameStatRepository extends JpaRepository<TeamGameStatEntity, Long> {
-    @Query("SELECT t FROM TeamGameStatEntity t LEFT JOIN FETCH t.team WHERE t.seasonIndex = :season AND t.stageIndex = 1 AND t.weekIndex BETWEEN :minWeek AND :maxWeek ORDER BY t.weekIndex, t.team.id")
-    List<TeamGameStatEntity> findInScope(int season, int minWeek, int maxWeek);
+    default List<TeamGameStatEntity> findInScope(int season, int minWeek, int maxWeek) {
+        return findInScope(season, GameRepository.REGULAR_SEASON_STAGE, minWeek, maxWeek);
+    }
+
+    @Query("SELECT t FROM TeamGameStatEntity t LEFT JOIN FETCH t.team WHERE t.seasonIndex = :season AND t.stageIndex = :stage AND t.weekIndex BETWEEN :minWeek AND :maxWeek ORDER BY t.weekIndex, t.team.id")
+    List<TeamGameStatEntity> findInScope(int season, int stage, int minWeek, int maxWeek);
 
     long countBySeasonIndexAndStageIndexAndWeekIndex(int season, int stage, int week);
     boolean existsBySeasonIndexAndStageIndexAndWeekIndexAndCatchesAllowedIsNull(int season, int stage, int week);

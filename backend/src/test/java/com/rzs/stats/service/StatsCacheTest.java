@@ -38,6 +38,7 @@ class StatsCacheTest {
     void setUp() {
         cacheManager.getCache("playoffPicture");
         cacheManager.getCache("playoffClinch");
+        cacheManager.getCache("winExpectancy");
         // Clear all caches and reset mock call counts between tests
         cacheManager.getCacheNames().forEach(name -> cacheManager.getCache(name).clear());
         reset(gameRepository, teamRepository, client);
@@ -205,10 +206,10 @@ class StatsCacheTest {
     }
 
     @Test
-    void replacingAnUnchangedEmptyWeekKeepsQuarterbacksAndTeamEfficiency() {
-        for (String name : List.of("qbStats", "teamEfficiency")) cacheManager.getCache(name).put("sentinel", "old");
+    void replacingAnUnchangedEmptyWeekKeepsBoxScoreDependentCaches() {
+        for (String name : List.of("qbStats", "teamEfficiency", "winExpectancy", "games")) cacheManager.getCache(name).put("sentinel", "old");
         weekWriter.replaceWeek(0, 1, 0, List.of(), List.of());
-        for (String name : List.of("qbStats", "teamEfficiency")) {
+        for (String name : List.of("qbStats", "teamEfficiency", "winExpectancy", "games")) {
             org.assertj.core.api.Assertions.assertThat(cacheManager.getCache(name).get("sentinel", String.class)).isEqualTo("old");
         }
     }

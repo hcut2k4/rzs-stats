@@ -5,6 +5,7 @@ import com.rzs.stats.model.entity.GameEntity;
 import com.rzs.stats.model.entity.TeamEntity;
 import com.rzs.stats.repository.GameRepository;
 import com.rzs.stats.repository.TeamRepository;
+import com.rzs.stats.repository.TeamGameStatRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -24,6 +25,7 @@ class StrengthOfScheduleSimulationTest {
     private static final double EPS = 1e-9;
     @Autowired GameRepository realGames;
     @Autowired TeamRepository realTeams;
+    @Autowired TeamGameStatRepository realTeamStats;
 
     record Game(int season, int stage, int week, int status, int home, int away, int hs, int as) {
         boolean involves(int t) { return home == t || away == t; }
@@ -104,7 +106,8 @@ class StrengthOfScheduleSimulationTest {
                     stats.computeIfAbsent(g.home, k -> new StatsService.TeamStats()).addGame(g.hs, g.as, g.away);
                     stats.computeIfAbsent(g.away, k -> new StatsService.TeamStats()).addGame(g.as, g.hs, g.home);
                 }
-                StatsService service = new StatsService(mock(GameRepository.class), mock(TeamRepository.class));
+                StatsService service = new StatsService(mock(GameRepository.class), mock(TeamRepository.class),
+                        mock(TeamGameStatRepository.class), new TeamEfficiencyCalculator());
                 for (int t = 1; t <= league.size; t++) {
                     for (int o = 1; o <= league.size; o++) {
                         if (o == t) continue;
@@ -230,7 +233,7 @@ class StrengthOfScheduleSimulationTest {
             League league = generate(SEED + 40000 + i, 2 + i % 7, i);
             List<TeamEntity> teams = realTeams.saveAll(teams(league.size));
             realGames.saveAllAndFlush(entities(league, teams));
-            StatsService service = new StatsService(realGames, realTeams);
+            StatsService service = new StatsService(realGames, realTeams, realTeamStats, new TeamEfficiencyCalculator());
             Map<Integer, StandingDto> before = byTeam(service.computeStandings(league.season));
             List<Game> noise = new ArrayList<>();
             for (int season : List.of(league.season - 1, league.season)) {
@@ -415,7 +418,7 @@ class StrengthOfScheduleSimulationTest {
         when(games.findFutureRegularSeasonGames(anyInt())).thenAnswer(call -> allGames.stream()
                 .filter(g -> g.getSeasonIndex().equals(call.getArgument(0)) && g.getStageIndex() == 1
                         && g.getWeekIndex() >= 0 && g.getWeekIndex() <= 17 && g.getStatus() < 2).toList());
-        return byTeam(new StatsService(games, teams).computeStandings(league.season));
+        return byTeam(new StatsService(games, teams, mock(TeamGameStatRepository.class), new TeamEfficiencyCalculator()).computeStandings(league.season));
     }
 
     private static Map<Integer, StandingDto> byTeam(List<StandingDto> standings) {

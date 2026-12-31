@@ -6,7 +6,9 @@ import com.rzs.stats.model.dto.StandingDto;
 import com.rzs.stats.model.dto.TeamDto;
 import com.rzs.stats.model.entity.GameEntity;
 import com.rzs.stats.model.entity.TeamEntity;
+import com.rzs.stats.model.entity.TeamGameStatEntity;
 import com.rzs.stats.repository.GameRepository;
+import com.rzs.stats.repository.TeamGameStatRepository;
 import com.rzs.stats.repository.TeamRepository;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -19,10 +21,15 @@ public class StatsService {
 
     private final GameRepository gameRepository;
     private final TeamRepository teamRepository;
+    private final TeamGameStatRepository teamStats;
+    private final TeamEfficiencyCalculator efficiency;
 
-    public StatsService(GameRepository gameRepository, TeamRepository teamRepository) {
+    public StatsService(GameRepository gameRepository, TeamRepository teamRepository,
+                        TeamGameStatRepository teamStats, TeamEfficiencyCalculator efficiency) {
         this.gameRepository = gameRepository;
         this.teamRepository = teamRepository;
+        this.teamStats = teamStats;
+        this.efficiency = efficiency;
     }
 
     // -------------------------------------------------------------------------
@@ -192,8 +199,13 @@ public class StatsService {
     @Cacheable("games")
     public List<GameDto> getGames(int seasonIndex, int stageIndex, int weekIndex) {
         int storedStage = stageIndex == GameRepository.PLAYOFF_API_STAGE ? GameRepository.REGULAR_SEASON_STAGE : stageIndex;
-        return gameRepository.findBySeasonIndexAndStageIndexAndWeekIndex(seasonIndex, storedStage, weekIndex)
-                .stream().map(this::toGameDto).collect(Collectors.toList());
+        var games = gameRepository.findBySeasonIndexAndStageIndexAndWeekIndex(seasonIndex, storedStage, weekIndex);
+        if (games.isEmpty()) return List.of();
+        Map<Long, TeamGameStatEntity> rows = new HashMap<>();
+        for (var row : teamStats.findInScope(seasonIndex, storedStage, weekIndex, weekIndex)) {
+            rows.put(row.getTeam().getId(), row);
+        }
+        return games.stream().map(game -> toGameDto(game, rows)).collect(Collectors.toList());
     }
 
     @Cacheable("seasons")
@@ -305,7 +317,7 @@ public class StatsService {
                 GameRepository.REGULAR_SEASON_MAX_WEEK);
     }
 
-    private GameDto toGameDto(GameEntity g) {
+    private GameDto toGameDto(GameEntity g, Map<Long, TeamGameStatEntity> rows) {
         GameDto dto = new GameDto();
         dto.setGameId(g.getGameId());
         dto.setNsPk(g.getNsPk());
@@ -315,15 +327,12 @@ public class StatsService {
         dto.setHomeScore(g.getHomeScore());
         dto.setAwayScore(g.getAwayScore());
         dto.setStatus(g.getStatus());
-        dto.setSimmed(g.getSimmed());
-        if (g.getHomeTeam() != null) dto.setHomeTeam(toTeamDto(g.getHomeTeam()));
-        if (g.getAwayTeam() != null) dto.setAwayTeam(toTeamDto(g.getAwayTeam()));
+        TeamEntity home = g.getHomeTeam();
+        TeamEntity away = g.getAwayTeam();
+        if (home != null) dto.setHomeTeam(TeamDto.fromEntity(home));
+        if (away != null) dto.setAwayTeam(TeamDto.fromEntity(away));
+        dto.setSimmed(home != null && away != null && efficiency.simmed(rows.get(home.getId()), rows.get(away.getId())));
         return dto;
-    }
-
-    private TeamDto toTeamDto(TeamEntity t) {
-        return new TeamDto(t.getTeamId(), t.getDisplayName(), t.getAbbrName(),
-                t.getCityName(), t.getConference(), t.getPrimaryColor(), t.getLogoId());
     }
 
     private static double round(double val) {

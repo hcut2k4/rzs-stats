@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @EnableCaching
 @Import({SyncPipeline.class, SyncSettingsService.class, SyncService.class, QbStatsSyncService.class,
         QbStatsWeekWriter.class, CacheWarmingService.class, StatsService.class, QbStatsService.class,
-        QbStatsCalculator.class, TeamEfficiencyService.class, TeamEfficiencyCalculator.class,
+        QbStatsCalculator.class, TeamEfficiencyService.class, TeamEfficiencyCalculator.class, WinExpectancyCalculator.class, WinExpectancyService.class,
         com.rzs.stats.client.NeonSportzClient.class, LeverageService.class, JacksonAutoConfiguration.class, CacheNames.class, ComputeGate.class, SeasonStateLoader.class,
         SimulationService.class, OddsService.class, LeverageService.class, ClinchService.class, PathService.class,
         ScenarioService.class, ChampionshipService.class, PlayoffPictureService.class, WhatIfService.class,

@@ -15,13 +15,14 @@ function Screenshot({ name, alt }) {
 export default function ChangelogPage() {
   const syncLine = useSyncLine()
   return (
-    <article className="max-w-3xl mx-auto space-y-8 text-sm leading-relaxed" aria-label="Nov 11 – Dec 30, 2026">
+    <article className="max-w-3xl mx-auto space-y-8 text-sm leading-relaxed" aria-label="Nov 11 – Dec 31, 2026">
       <PageHeader
         title={<>What's new in the <span className="text-accent">Red Zone</span></>}
-        qualifier="Red Zone Stats · Nov 11 – Dec 30, 2026"
-        takeaway="Newest first: a round of fixes on Dec 30, then playoffs and team pages in late November, then the launch. The feature sections end with something to try."
+        qualifier="Red Zone Stats · Nov 11 – Dec 31, 2026"
+        takeaway="See who played better in each game and how those chances add up across a season."
       />
       <nav className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 gap-px border border-line bg-line" aria-label="Jump to a feature">
+        <a href="#pgwe" className="flex flex-col bg-bg p-3 hover:bg-surface"><b className="font-display text-xl uppercase">Win expectancy</b><small className="text-sm text-muted">Games and Expected Wins</small></a>
         <a href="#dec-30" className="flex flex-col bg-bg p-3 hover:bg-surface"><b className="font-display text-xl uppercase">Dec 30 fixes</b><small className="text-sm text-muted">Red zone, playoffs, teams</small></a>
         <a href="#playoffs" className="flex flex-col bg-bg p-3 hover:bg-surface"><b className="font-display text-xl uppercase">Playoffs</b><small className="text-sm text-muted">The field if the season ended today</small></a>
         <a href="#elo" className="flex flex-col bg-bg p-3 hover:bg-surface"><b className="font-display text-xl uppercase">Elo Ratings</b><small className="text-sm text-muted">Power ratings, predictions, upsets</small></a>
@@ -31,6 +32,15 @@ export default function ChangelogPage() {
         <a href="#standings" className="flex flex-col bg-bg p-3 hover:bg-surface"><b className="font-display text-xl uppercase">Standings</b><small className="text-sm text-muted">History and week-by-week tabs</small></a>
         <a href="#exports" className="flex flex-col bg-bg p-3 hover:bg-surface sm:col-span-2"><b className="font-display text-xl uppercase">Exports</b><small className="text-sm text-muted">Excel, images, and AI</small></a>
       </nav>
+
+      <section id="pgwe" className="space-y-3 border-t-2 border-rule pt-3 scroll-mt-20">
+        <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="font-display font-extrabold uppercase text-3xl">Post-Game Win Expectancy</h2><span className="rounded border border-accent px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-accent">Dec 31, 2026</span></div>
+        <ul className="space-y-2 [&>li]:border-l-2 [&>li]:border-line [&>li]:pl-3">
+          <li><Link to="/games?tab=deserved" className="text-accent hover:underline">Who deserved it</Link> on Games estimates who would win a replay from first downs, yards per set of downs and turnovers. Select a game to compare both teams.</li>
+          <li><Link to="/standings?tab=expected" className="text-accent hover:underline">Expected Wins</Link> on Standings adds up those chances and compares them with actual regular-season wins.</li>
+          <li>Games now marks simulated games with SIM and reports them correctly in the Simmed export column.</li>
+        </ul>
+      </section>
 
       <section id="dec-30" className="space-y-3 border-t-2 border-rule pt-3 scroll-mt-20">
         <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="font-display font-extrabold uppercase text-3xl">Latest fixes</h2><span className="rounded border border-accent px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-accent">Dec 30, 2026</span></div>
