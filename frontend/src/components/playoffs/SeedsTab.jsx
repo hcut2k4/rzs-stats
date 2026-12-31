@@ -50,8 +50,7 @@ export function buildSeedGrid(picture, clinch) {
         .sort((a, b) => (a.divisionRank ?? a.seed ?? a.rank ?? 99) - (b.divisionRank ?? b.seed ?? b.rank ?? 99) || a.team.abbrName.localeCompare(b.team.abbrName))
         .map(r => {
           const marker = teamMarker(clinch, r.team.teamId)
-          const seeds = Array.isArray(marker?.seeds) && marker.seeds.length === 7 ? marker.seeds : Array(7).fill(null)
-          return { ...r, conference: confName, seeds }
+          return { ...r, conference: confName, seeds: marker?.seeds }
         })
       return { name: fullName, label: div, teams }
     })
@@ -215,22 +214,23 @@ export function seedsExportSpec(picture, conferences) {
 
 export default function SeedsTab({ picture, clinch }) {
   const data = picture?.data
-  const loading = picture?.loading || clinch?.loading
-  const error = picture?.error || clinch?.error
-  const retry = () => {
-    if (picture?.error) picture.retry()
-    if (clinch?.error) clinch.retry()
-  }
+  const failed = load => <PlayoffError error={load.error} retry={load.retry}>Could not load playoff seeds.</PlayoffError>
 
-  if (loading) return <p className="text-muted">Loading…</p>
-  if (error) return <PlayoffError error={error} retry={retry}>Could not load playoff seeds.</PlayoffError>
+  if (picture?.loading) return <p className="text-muted">Loading…</p>
+  if (picture?.error) return failed(picture)
 
   const hasRows = data?.conferences?.some(c => c.seeds.length || c.hunt.length)
   if (!data || data.throughWeek == null || !hasRows) {
     return <p className="text-muted">No playoff seeds yet. Completed regular-season games will appear here.</p>
   }
 
+  if (clinch?.loading) return <p className="text-muted">Loading…</p>
+  if (clinch?.error) return failed(clinch)
+
   const conferences = buildSeedGrid(data, clinch?.data)
+  if (conferences.some(c => c.divisions.some(d => d.teams.some(t => t.seeds?.length !== 7)))) {
+    return <p className="text-muted">Seed marks are unavailable right now.</p>
+  }
   const spec = seedsExportSpec(data, conferences)
 
   return (

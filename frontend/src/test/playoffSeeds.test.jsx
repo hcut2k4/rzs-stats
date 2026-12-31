@@ -131,6 +131,22 @@ describe('Playoffs Seeds tab', () => {
     expect(await screen.findByRole('region', { name: 'Elimination grid' })).toBeInTheDocument()
   })
 
+  it('does not show teams as able to reach every seed when seed data is missing', async () => {
+    const clinch = clinchFor(pictureFixture)
+    delete clinch.teams[0].seeds
+    client.getPlayoffClinch.mockResolvedValue(clinch)
+    render(<MemoryRouter initialEntries={['/playoffs?tab=seeds']}><PlayoffsPage /></MemoryRouter>)
+    await screen.findByText('Seed marks are unavailable right now.')
+    expect(screen.queryByRole('region', { name: 'Elimination grid' })).not.toBeInTheDocument()
+  })
+
+  it('shows the no-games message without waiting for the seed calculation', async () => {
+    client.getPlayoffPicture.mockResolvedValue({ ...structuredClone(pictureFixture), throughWeek: null, gamesPlayed: 0 })
+    client.getPlayoffClinch.mockReturnValue(new Promise(() => {}))
+    render(<MemoryRouter initialEntries={['/playoffs?tab=seeds']}><PlayoffsPage /></MemoryRouter>)
+    await screen.findByText(/No playoff seeds yet/)
+  })
+
   it('exports one row per team with seed words, guide, desktop PNG layout, and passes export parity', async () => {
     const sample = ['out', null, null, null, null, 'safe', 'safe']
     const lv = pictureFixture.conferences[0].seeds[0].team.abbrName
