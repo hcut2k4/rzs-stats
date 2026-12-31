@@ -141,7 +141,7 @@ export default function OddsTab({ season, rules, playoffView: playoffViewProp, p
   const clinch = useClinch(season, rules)
   const { data, loading, error, retry } = usePlayoffLoad(season == null ? null : `playoffs-odds-${season}-${rules}`, () => getPlayoffOdds(season, 'madden'))
   const championship = usePlayoffLoad(season == null ? null : `playoffs-championship-${season}-${rules}`, () => getPlayoffChampionship(season, 'madden'))
-  if (loading) return <p className="text-muted">Loading…</p>
+  if (loading || (playoffView && championship.loading)) return <p className="text-muted">Loading…</p>
   if (error) return <PlayoffError error={error} retry={retry}>Could not load playoff probability.</PlayoffError>
   if (!data?.conferences?.some(c => c.teams.length)) return <p className="text-muted">No playoff probability available.</p>
   const displayedConferences = data.conferences.filter(c => !conf || data.conferences.length === 1 || c.name === conf)

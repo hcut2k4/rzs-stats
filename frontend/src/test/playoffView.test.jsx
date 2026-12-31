@@ -5,8 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import PlayoffsPage from '../pages/PlayoffsPage'
 import HomePage from '../pages/HomePage'
 import GamesPage from '../pages/GamesPage'
+import StandingsPage from '../pages/StandingsPage'
 import Masthead from '../components/team/Masthead'
 import PlayoffOutlook from '../components/team/PlayoffOutlook'
+import { HISTORY_TIPS } from '../components/team/FranchiseHistory'
 import * as client from '../api/client'
 import * as exports from '../utils/exportTable'
 import { clearLoadCache } from '../utils/useLoad'
@@ -104,6 +106,16 @@ describe('playoff view helpers', () => {
     expect(playoffRoundText(postSuperBowlGames(), false)).toBe(`Season complete · ${afcSeeds[0].team.displayName} won the Super Bowl`)
   })
 
+  it('keeps the earliest incomplete round when a later round is posted, skipping only if a later round has a final', () => {
+    const withDivPosted = [...midPlayoffGames(), game('DIVISIONAL', 'AFC', afcSeeds[0].team, afcSeeds[5].team)]
+    expect(playoffProgress(withDivPosted)).toMatchObject({ round: 'WILD_CARD', final: 3, total: 6 })
+    expect(playoffRoundText(withDivPosted, false)).toBe('Wild Card round · 3 of 6 games final')
+
+    const withDivFinal = [...midPlayoffGames(), game('DIVISIONAL', 'AFC', afcSeeds[0].team, afcSeeds[5].team, 28, 17)]
+    expect(playoffProgress(withDivFinal)).toMatchObject({ round: 'DIVISIONAL', final: 1, total: 4 })
+    expect(playoffRoundText(withDivFinal, false)).toBe('Divisional round · 1 of 4 games final')
+  })
+
   it('describes each team playoff run across stages', () => {
     const preWc = playoffPicture([])
     expect(playoffRun(preWc, afcSeeds[0].team.teamId)).toBe('First-round bye · Next: Divisional')
@@ -199,6 +211,22 @@ describe('PlayoffsPage playoff view (items 1, 2, 3)', () => {
     await expectExportParity({ surface: 'odds-conference', container, spec, scope: afcSection })
     csv.mockRestore()
   })
+
+  it('waits for championship data before rendering Probability tables or exports in playoff view', async () => {
+    let resolveChamp
+    client.getPlayoffPicture.mockResolvedValue(playoffPicture(midPlayoffGames()))
+    client.getPlayoffOdds.mockResolvedValue({ ...structuredClone(oddsFixture), season: 2, nextWeek: null })
+    client.getPlayoffChampionship.mockReturnValue(new Promise(resolve => { resolveChamp = resolve }))
+
+    render(<MemoryRouter initialEntries={['/playoffs?tab=probability']}><PlayoffsPage /></MemoryRouter>)
+    await waitFor(() => expect(client.getPlayoffChampionship).toHaveBeenCalled())
+    expect(screen.getByText('Loading…')).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'AFC playoff probability' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'CSV' })).not.toBeInTheDocument()
+
+    resolveChamp(structuredClone(championshipFixture))
+    expect(await screen.findByRole('table', { name: 'AFC playoff probability' })).toBeInTheDocument()
+  })
 })
 
 describe('HomePage playoff view (item 4)', () => {
@@ -268,6 +296,31 @@ describe('HomePage playoff view (item 4)', () => {
     render(<MemoryRouter><HomePage /></MemoryRouter>)
     await screen.findByText('Latest results — Super Bowl.')
   })
+
+  it('filters unplayed 0-0 playoff games from Home results and fetches picture and weeks in parallel', async () => {
+    let resolvePicture
+    client.getPlayoffPicture.mockReturnValue(new Promise(resolve => { resolvePicture = resolve }))
+    client.getAvailableWeeks.mockImplementation((s, stage) => Promise.resolve(stage === 2 ? [18] : [0, 17]))
+    client.getGames.mockResolvedValue([
+      { gameId: 90, awayTeam: afcSeeds[6].team, homeTeam: afcSeeds[1].team, awayScore: 17, homeScore: 24, status: 2 },
+      { gameId: 91, awayTeam: afcSeeds[4].team, homeTeam: afcSeeds[3].team, awayScore: 0, homeScore: 0, status: 1 },
+    ])
+    client.getEloUpcoming.mockResolvedValue([])
+
+    render(<MemoryRouter><HomePage /></MemoryRouter>)
+    await waitFor(() => {
+      expect(client.getPlayoffPicture).toHaveBeenCalled()
+      expect(client.getAvailableWeeks).toHaveBeenCalledWith(2, 1)
+      expect(client.getAvailableWeeks).toHaveBeenCalledWith(2, 2)
+    })
+
+    resolvePicture(playoffPicture(midPlayoffGames()))
+    const gamesCard = (await screen.findByText('Latest results — Wild Card.')).closest('a')
+    expect(within(gamesCard).getByText('24')).toBeInTheDocument()
+    expect(within(gamesCard).getByText('17')).toBeInTheDocument()
+    expect(within(gamesCard).queryByText(afcSeeds[3].team.abbrName)).not.toBeInTheDocument()
+    expect(within(gamesCard).queryByText('0')).not.toBeInTheDocument()
+  })
 })
 
 describe('GamesPage playoff view (item 5)', () => {
@@ -293,6 +346,39 @@ describe('GamesPage playoff view (item 5)', () => {
 
     render(<MemoryRouter><GamesPage /></MemoryRouter>)
     await screen.findByText('Season 105 · Regular season · Week 18')
+  })
+
+  it('shows dashes and exports empty scores for unplayed status < 2 games, and resets cleanly on season change without duplicate playoff week fetches', async () => {
+    const csv = vi.spyOn(exports, 'exportCsv').mockReturnValue('saved')
+    let resolveSeason1Picture
+    client.getPlayoffPicture.mockImplementation(s => s === 2
+      ? Promise.resolve(playoffPicture(postSuperBowlGames(), { season: 2 }))
+      : new Promise(resolve => { resolveSeason1Picture = resolve }))
+    client.getAvailableWeeks.mockImplementation((s, stage) => Promise.resolve(stage === 2 ? (s === 2 ? [18, 22] : [18, 19]) : [0, 17]))
+    client.getGames.mockImplementation((s, stage, week) => Promise.resolve([
+      { gameId: 100 + s, awayTeam: nfcSeeds[0].team, homeTeam: afcSeeds[0].team, awayScore: 0, homeScore: 0, status: 1, simmed: false },
+    ]))
+
+    render(<MemoryRouter><GamesPage /></MemoryRouter>)
+    await screen.findByText('Season 105 · Playoffs · Super Bowl')
+    expect(client.getAvailableWeeks.mock.calls.filter(([s, st]) => s === 2 && st === 2)).toHaveLength(1)
+    expect(screen.queryByText('0')).not.toBeInTheDocument()
+    expect(screen.getAllByText('–')).toHaveLength(2)
+
+    await userEvent.click(screen.getByRole('button', { name: 'CSV' }))
+    const row = exports.toRows(csv.mock.lastCall[0])[1]
+    expect(row[1]).toBe('')
+    expect(row[2]).toBe('')
+
+    await userEvent.selectOptions(screen.getAllByRole('combobox')[0], '1')
+    expect(screen.queryByText('No games found for this week.')).not.toBeInTheDocument()
+    expect(client.getGames).not.toHaveBeenCalledWith(1, 2, 22)
+
+    resolveSeason1Picture(playoffPicture(midPlayoffGames(), { season: 1 }))
+    await screen.findByText('Season 104 · Playoffs · Divisional')
+    expect(client.getGames).toHaveBeenCalledWith(1, 2, 19)
+    expect(client.getAvailableWeeks.mock.calls.filter(([s, st]) => s === 1 && st === 2)).toHaveLength(1)
+    csv.mockRestore()
   })
 })
 
@@ -356,5 +442,33 @@ describe('Team Masthead and PlayoffOutlook playoff view (items 6, 7)', () => {
     expect(png).not.toContain('Division winners')
     expect(png).not.toContain('Out:')
     csv.mockRestore()
+  })
+})
+
+describe('Standings SoS and FranchiseHistory wording in playoff view (review items 5, 6)', () => {
+  it('treats the latest season as finished on Standings and Strength of Schedule when no regular-season games remain', async () => {
+    const standingsRow = {
+      teamId: 1, displayName: 'Bills', cityName: 'Buffalo', abbrName: 'BUF', conference: 'AFC', division: 'AFC East',
+      wins: 11, losses: 6, ties: 0, gamesPlayed: 17, winPct: 0.647, pythagoreanPat: 0.62, winDiff: 0.5,
+      pointsFor: 420, pointsAgainst: 340, oppPyPatCurr: 0.51, oppPyPatRemainingCurr: null, oppPyPatTotalCurr: 0.51,
+      oppPyPatPrev: 0.50, oppPyPatRemainingPrev: null, oppPyPatTotalPrev: 0.50,
+    }
+    client.getPlayoffPicture.mockResolvedValue(playoffPicture(midPlayoffGames()))
+    client.getStandings.mockResolvedValue([standingsRow])
+    client.getAvailableWeeks.mockResolvedValue([0, 17])
+
+    const { unmount } = render(<MemoryRouter initialEntries={['/standings']}><StandingsPage /></MemoryRouter>)
+    await screen.findByRole('link', { name: /Buffalo Bills/ })
+    await waitFor(() => expect(screen.queryByRole('columnheader', { name: /Left/ })).not.toBeInTheDocument())
+    expect(screen.getByRole('columnheader', { name: /SoS/ })).toBeInTheDocument()
+    unmount()
+
+    render(<MemoryRouter initialEntries={['/standings?tab=sos']}><StandingsPage /></MemoryRouter>)
+    await screen.findByText('Season 105 is finished, so there is no schedule left to compare.')
+  })
+
+  it('describes empty FranchiseHistory Playoffs cell as no completed playoff games recorded', () => {
+    expect(HISTORY_TIPS.playoffs).toContain('no completed playoff games are recorded')
+    expect(HISTORY_TIPS.playoffs).not.toContain('missed the playoffs')
   })
 })

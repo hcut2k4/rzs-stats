@@ -19,7 +19,7 @@ export const HISTORY_TIPS = {
   finalElo: 'Elo after the team\'s last game of that season, playoffs included.',
   finalRank: 'Elo rank among all teams after the last week of that season.',
   peakElo: 'Highest Elo the team reached at any point that season.',
-  playoffs: 'Playoff record that season. Empty when the team missed the playoffs.',
+  playoffs: 'Playoff record that season. Empty when no completed playoff games are recorded.',
 }
 
 function PointTip({ active, payload }) {

@@ -410,23 +410,24 @@ export default function HomePage() {
 
         getStandings(latest).then(d => { if (live) setStandings(d) }).finally(() => live && done('standings'))
 
-        Promise.resolve()
-          .then(() => getPlayoffPicture(latest, 'madden'))
-          .catch(() => null)
-          .then(picture => {
+        Promise.all([
+          Promise.resolve().then(() => getPlayoffPicture(latest, 'madden')).catch(() => null),
+          Promise.resolve().then(() => getAvailableWeeks(latest, 1)).catch(() => []),
+          Promise.resolve().then(() => getAvailableWeeks(latest, 2)).catch(() => []),
+        ])
+          .then(([picture, regWeeks, playoffWeeks]) => {
             if (!live) return
             const inPlayoffs = isPlayoffView(picture)
             setPlayoffView(inPlayoffs)
-            const loadStage = stage => getAvailableWeeks(latest, stage).then(w => {
-              if (!live) return
-              const last = w?.length ? w[w.length - 1] : null
-              if (last == null && stage === 2) return loadStage(1)
-              setGamesStage(stage)
-              setWeek(last)
-              if (last == null) return
-              return getGames(latest, stage, last).then(g => { if (live) setGames(g) })
+            const stage = inPlayoffs && playoffWeeks?.length ? 2 : 1
+            const weeks = stage === 2 ? playoffWeeks : regWeeks
+            const last = weeks?.length ? weeks[weeks.length - 1] : null
+            setGamesStage(stage)
+            setWeek(last)
+            if (last == null) return
+            return getGames(latest, stage, last).then(g => {
+              if (live) setGames(inPlayoffs && stage === 2 ? g.filter(game => game.status >= 2) : g)
             })
-            return loadStage(inPlayoffs ? 2 : 1)
           })
           .finally(() => live && done('games'))
 

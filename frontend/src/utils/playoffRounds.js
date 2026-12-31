@@ -21,16 +21,17 @@ export const gameWinner = g => (g?.final && g.homeScore !== g.awayScore ? (g.hom
 
 export function playoffProgress(games = []) {
   const list = games ?? []
-  const latest = ORDER.findLast(round => list.some(g => g.round === round))
-  const posted = list.filter(g => g.round === latest)
-  const final = posted.filter(gameWinner).length
-  if (latest && final >= ROUND_GAMES[latest]) {
-    if (latest === 'SUPER_BOWL') return { round: null, champion: gameWinner(posted[0]) }
-    const next = ORDER[ORDER.indexOf(latest) + 1]
-    return { round: next, name: roundName(next), posted: 0, final: 0, total: ROUND_GAMES[next] }
+  const latestFinalIdx = ORDER.findLastIndex(round => list.some(g => g.round === round && gameWinner(g)))
+  for (let i = Math.max(0, latestFinalIdx); i < ORDER.length; i++) {
+    const round = ORDER[i]
+    const posted = list.filter(g => g.round === round)
+    const final = posted.filter(gameWinner).length
+    if (final < ROUND_GAMES[round]) {
+      return { round, name: roundName(round), posted: posted.length, final, total: ROUND_GAMES[round] }
+    }
   }
-  const round = latest ?? 'WILD_CARD'
-  return { round, name: roundName(round), posted: posted.length, final, total: ROUND_GAMES[round] }
+  const superBowl = list.find(g => g.round === 'SUPER_BOWL' && gameWinner(g))
+  return { round: null, champion: gameWinner(superBowl) }
 }
 
 export function playoffRoundText(games = [], past = false) {
