@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer } from 'recharts'
 import {
-  getSeasons, getStandings, getAvailableWeeks, getGames,
+  getSeasons, getStandings, getAvailableWeeks, getGames, getPlayoffPicture,
   getEloHistory, getEloRatings, getEfficiency, getEloUpcoming, getQbLeaderboard, getWeeklyTrends,
 } from '../api/client'
 import { TeamLogo } from '../components/TeamLogo'
@@ -10,6 +10,7 @@ import PageHeader from '../components/PageHeader'
 import ExportMenu from '../components/ExportMenu'
 import { seasonLabel } from '../utils/seasons'
 import { weekLabel, shortWeekName } from '../utils/playoffRounds'
+import { isPlayoffView } from '../utils/playoffView'
 import { SOS_TIP } from '../utils/siteCopy'
 import { COLORS } from '../utils/chartColors'
 import { lean, pct0, outlookText } from '../utils/eloLean'
@@ -86,14 +87,14 @@ function StandingsCard({ season, standings, loading }) {
   )
 }
 
-function GamesCard({ games, week, loading }) {
-  const shown = games.slice(0, 5)
+function GamesCard({ games, week, stage = 1, loading }) {
+  const shown = stage === 2 ? games : games.slice(0, 5)
 
   return (
     <Card
       to="/games"
       title="Games"
-      blurb={week == null ? 'Results week by week.' : `Latest results — ${weekLabel(1, week)}.`}
+      blurb={week == null ? 'Results week by week.' : `Latest results — ${weekLabel(stage, week)}.`}
       cta="All games"
     >
       <Rows loading={loading} empty={!shown.length}>
@@ -276,21 +277,26 @@ const bestGrid = 'grid min-w-[440px] grid-cols-[2.5rem_minmax(0,1fr)_3.5rem_4rem
 const shortWeek = w => (w >= 18 ? shortWeekName(w) : `Wk ${w + 1}`)
 const qualifierWeek = w => (w >= 18 ? weekLabel(2, w) : `Wk ${w + 1}`)
 
-function BestGames({ upcoming, loading }) {
+function BestGames({ upcoming, loading, playoffView }) {
   const season = Math.max(...upcoming.map(g => g.season))
   const seasonGames = upcoming.filter(g => g.season === season)
-  const weeks = [...new Set(seasonGames.map(g => g.week))].sort((a, b) => a - b).slice(0, 2)
-  const best = seasonGames
+  const weeks = [...new Set(seasonGames.map(g => g.week))].sort((a, b) => a - b).slice(0, playoffView ? 1 : 2)
+  const sorted = seasonGames
     .filter(g => weeks.includes(g.week))
     .map(game => ({ game, l: lean(game) }))
     .sort((a, b) => a.l.prob - b.l.prob || a.game.week - b.game.week)
-    .slice(0, 5)
+  const best = playoffView ? sorted : sorted.slice(0, 5)
+  if (playoffView && !loading && !best.length) return null
+  const roundLabel = weeks.length ? (qualifierWeek(weeks[0]) === 'Super Bowl' ? 'Super Bowl' : `${qualifierWeek(weeks[0])} round`) : null
+  const blurb = playoffView && roundLabel ? `Every unplayed game in the ${roundLabel}, closest first.` : BEST_GAMES_BLURB
 
   const exportSpec = {
     name: 'Best Games Ahead',
     qualifier: `${seasonLabel(season)} · ${weeks.map(qualifierWeek).join('–')} · ${best.length} games · closest first`,
-    description: 'The five closest unplayed games in the two earliest unplayed weeks of the latest season. Games are ranked by the favorite’s win probability, closest to a coin flip first.',
-    context: [{ kind: 'summary', text: BEST_GAMES_BLURB }, { kind: 'footnote', text: outlookText() }],
+    description: playoffView
+      ? 'Every unplayed game in the current playoff round of the latest season, ranked by the favorite’s win probability, closest to a coin flip first.'
+      : 'The five closest unplayed games in the two earliest unplayed weeks of the latest season. Games are ranked by the favorite’s win probability, closest to a coin flip first.',
+    context: [{ kind: 'summary', text: blurb }, { kind: 'footnote', text: outlookText() }],
     rows: best,
     cols: [
       { label: 'Week', desc: 'The scheduled week or playoff round.', text: ({ game }) => shortWeek(game.week) },
@@ -302,7 +308,9 @@ function BestGames({ upcoming, loading }) {
     ],
     api: {
       path: '/elo/upcoming', params: {},
-      note: 'This card shows the 5 closest games in the two earliest unplayed weeks of the latest season, computed client-side from the full upcoming list. To reproduce it, fetch /api/elo/upcoming, keep the latest season and the two earliest unplayed weeks, sort by closeness (|home win prob - 0.5|), then week ascending for ties, and take 5 games.',
+      note: playoffView
+        ? 'This card shows every unplayed game in the current playoff round of the latest season, computed client-side from /api/elo/upcoming and sorted by closeness (|home win prob - 0.5|).'
+        : 'This card shows the 5 closest games in the two earliest unplayed weeks of the latest season, computed client-side from the full upcoming list. To reproduce it, fetch /api/elo/upcoming, keep the latest season and the two earliest unplayed weeks, sort by closeness (|home win prob - 0.5|), then week ascending for ties, and take 5 games.',
       fields: {
         Week: 'week formatted as a week label or playoff round.',
         Away: 'awayTeam.abbrName', Home: 'homeTeam.abbrName',
@@ -314,7 +322,7 @@ function BestGames({ upcoming, loading }) {
   }
 
   return (
-    <Card to="/elo?tab=games" title="Best Games Ahead" blurb={BEST_GAMES_BLURB} cta="All projected games" actions={!loading && best.length > 0 && <ExportMenu spec={exportSpec} />}>
+    <Card to="/elo?tab=games" title="Best Games Ahead" blurb={blurb} cta="All projected games" actions={!loading && best.length > 0 && <ExportMenu spec={exportSpec} />}>
       <Rows loading={loading} empty={!best.length}>
         <div className={`${bestGrid} py-1 text-xs font-semibold uppercase tracking-wide text-muted`}>
           <span>Week</span>
@@ -377,6 +385,8 @@ export default function HomePage() {
   const [standings, setStandings] = useState([])
   const [games, setGames] = useState([])
   const [week, setWeek] = useState(null)
+  const [gamesStage, setGamesStage] = useState(1)
+  const [playoffView, setPlayoffView] = useState(false)
   const [ratings, setRatings] = useState([])
   const [qbs, setQbs] = useState([])
   const [efficiency, setEfficiency] = useState([])
@@ -399,13 +409,24 @@ export default function HomePage() {
 
         getStandings(latest).then(d => { if (live) setStandings(d) }).finally(() => live && done('standings'))
 
-        getAvailableWeeks(latest, 1)
-          .then(w => {
+        Promise.all([
+          Promise.resolve().then(() => getPlayoffPicture(latest, 'madden')).catch(() => null),
+          Promise.resolve().then(() => getAvailableWeeks(latest, 1)).catch(() => []),
+          Promise.resolve().then(() => getAvailableWeeks(latest, 2)).catch(() => []),
+        ])
+          .then(([picture, regWeeks, playoffWeeks]) => {
             if (!live) return
-            const last = w.length ? w[w.length - 1] : null
+            const inPlayoffs = isPlayoffView(picture)
+            setPlayoffView(inPlayoffs)
+            const stage = inPlayoffs && playoffWeeks?.length ? 2 : 1
+            const weeks = stage === 2 ? playoffWeeks : regWeeks
+            const last = weeks?.length ? weeks[weeks.length - 1] : null
+            setGamesStage(stage)
             setWeek(last)
-            if (last == null) { done('games'); return }
-            return getGames(latest, 1, last).then(g => { if (live) setGames(g) })
+            if (last == null) return
+            return getGames(latest, stage, last).then(g => {
+              if (live) setGames(inPlayoffs && stage === 2 ? g.filter(game => game.status >= 2) : g)
+            })
           })
           .finally(() => live && done('games'))
 
@@ -447,10 +468,10 @@ export default function HomePage() {
       />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-8">
-        <BestGames upcoming={upcoming} loading={pending.upcoming} />
+        <BestGames upcoming={upcoming} loading={pending.upcoming} playoffView={playoffView} />
         <StandingsCard season={season} standings={standings} loading={pending.standings} />
         <EfficiencyCard season={season} rows={efficiency} loading={pending.efficiency} />
-        <GamesCard games={games} week={week} loading={pending.games} />
+        <GamesCard games={games} week={week} stage={gamesStage} loading={pending.games} />
         <EloCard ratings={ratings} loading={pending.elo} />
         <QbCard season={season} qbs={qbs} loading={pending.qb} />
         <TrendsCard season={season} weekly={weekly} loading={pending.trends} />

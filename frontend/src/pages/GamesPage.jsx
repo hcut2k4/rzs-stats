@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react'
-import { getSeasons, getAvailableWeeks, getGames } from '../api/client'
+import { useState, useEffect, useRef } from 'react'
+import { getSeasons, getAvailableWeeks, getGames, getPlayoffPicture } from '../api/client'
 import { TeamLogo } from '../components/TeamLogo'
 import PageHeader from '../components/PageHeader'
 import ExportMenu from '../components/ExportMenu'
 import { weekLabel } from '../utils/playoffRounds'
+import { isPlayoffView } from '../utils/playoffView'
 import { seasonLabel, seasonNumber } from '../utils/seasons'
 
 function TeamSide({ team, won, align }) {
@@ -16,9 +17,13 @@ function TeamSide({ team, won, align }) {
   )
 }
 
+const gameScore = (game, key) => (game.status < 2 ? null : game[key] ?? null)
+
 function GameRow({ game, i }) {
-  const homeWon = game.homeScore > game.awayScore
-  const awayWon = game.awayScore > game.homeScore
+  const away = gameScore(game, 'awayScore')
+  const home = gameScore(game, 'homeScore')
+  const homeWon = home != null && away != null && home > away
+  const awayWon = home != null && away != null && away > home
   const url = `https://neonsportz.com/leagues/RZS/games/${game.nsPk ?? game.gameId}`
 
   return (
@@ -30,9 +35,9 @@ function GameRow({ game, i }) {
     >
       <TeamSide team={game.awayTeam} won={awayWon} />
       <div className="flex items-center gap-3 text-xl font-bold num">
-        <span className={`w-8 text-right ${awayWon ? '' : 'text-muted'}`}>{game.awayScore ?? '–'}</span>
+        <span className={`w-8 text-right ${awayWon ? '' : 'text-muted'}`}>{away ?? '–'}</span>
         <span className="text-muted text-xs font-normal">@</span>
-        <span className={`w-8 ${homeWon ? '' : 'text-muted'}`}>{game.homeScore ?? '–'}</span>
+        <span className={`w-8 ${homeWon ? '' : 'text-muted'}`}>{home ?? '–'}</span>
       </div>
       <div className="flex items-center justify-end gap-3">
         {game.simmed && <span className="text-[10px] font-semibold tracking-wide border border-line rounded px-1 text-muted">SIM</span>}
@@ -45,38 +50,103 @@ function GameRow({ game, i }) {
 export default function GamesPage() {
   const [seasons, setSeasons] = useState([])
   const [season, setSeason] = useState(null)
-  const [stage, setStage] = useState(1)
+  const [stage, setStage] = useState(null)
   const [weeks, setWeeks] = useState([])
   const [weekIndex, setWeekIndex] = useState(null)
   const [{ games, params }, setData] = useState({ games: [], params: null })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const requestRef = useRef(0)
+
+  const selectSeason = next => {
+    setSeason(next)
+    setStage(null)
+    setWeeks([])
+    setWeekIndex(null)
+    setData({ games: [], params: null })
+    setLoading(true)
+    setError(null)
+  }
+
+  const selectStage = next => {
+    const req = ++requestRef.current
+    setStage(next)
+    setWeeks([])
+    setWeekIndex(null)
+    setData({ games: [], params: null })
+    setLoading(true)
+    setError(null)
+    Promise.resolve()
+      .then(() => getAvailableWeeks(season, next))
+      .catch(() => [])
+      .then(w => {
+        if (req !== requestRef.current) return
+        const list = w ?? []
+        setWeeks(list)
+        setWeekIndex(list.length ? list[list.length - 1] : null)
+        if (!list.length) setLoading(false)
+      })
+  }
 
   useEffect(() => {
     getSeasons()
       .then(s => {
         setSeasons(s)
-        if (s.length) setSeason(s[s.length - 1])
+        if (s.length) selectSeason(s[s.length - 1])
       })
       .catch(() => setError("Couldn't load seasons. Try again in a moment."))
   }, [])
 
   useEffect(() => {
     if (season == null) return
-    let current = true
-    getAvailableWeeks(season, stage)
-      .then(w => {
-        if (!current) return
-        setWeeks(w)
-        setWeekIndex(w.length ? w[w.length - 1] : null)
+    const req = ++requestRef.current
+    Promise.resolve()
+      .then(() => getPlayoffPicture(season, 'madden'))
+      .catch(() => null)
+      .then(picture => {
+        if (req !== requestRef.current) return
+        if (isPlayoffView(picture)) {
+          return Promise.resolve()
+            .then(() => getAvailableWeeks(season, 2))
+            .catch(() => [])
+            .then(playoffWeeks => {
+              if (req !== requestRef.current) return
+              if (playoffWeeks?.length) {
+                setStage(2)
+                setWeeks(playoffWeeks)
+                setWeekIndex(playoffWeeks[playoffWeeks.length - 1])
+                return
+              }
+              return Promise.resolve()
+                .then(() => getAvailableWeeks(season, 1))
+                .catch(() => [])
+                .then(regWeeks => {
+                  if (req !== requestRef.current) return
+                  const list = regWeeks ?? []
+                  setStage(1)
+                  setWeeks(list)
+                  setWeekIndex(list.length ? list[list.length - 1] : null)
+                  if (!list.length) setLoading(false)
+                })
+            })
+        }
+        return Promise.resolve()
+          .then(() => getAvailableWeeks(season, 1))
+          .catch(() => [])
+          .then(regWeeks => {
+            if (req !== requestRef.current) return
+            const list = regWeeks ?? []
+            setStage(1)
+            setWeeks(list)
+            setWeekIndex(list.length ? list[list.length - 1] : null)
+            if (!list.length) setLoading(false)
+          })
       })
-      .catch(() => { if (current) setWeeks([]) })
-    return () => { current = false }
-  }, [season, stage])
+    return () => { requestRef.current += 1 }
+  }, [season])
 
   useEffect(() => {
-    if (season == null || weekIndex == null) {
-      setLoading(false)
+    if (season == null || stage == null || weekIndex == null) {
       setData(d => (d.params ? { games: [], params: null } : d))
       return
     }
@@ -90,8 +160,8 @@ export default function GamesPage() {
   }, [season, stage, weekIndex])
 
   const simBadges = g => g.simmed ? [{ kind: 'chip', text: 'SIM', tone: 'muted' }] : []
-  const awayWon = g => g.awayScore > g.homeScore
-  const homeWon = g => g.homeScore > g.awayScore
+  const awayWon = g => g.status >= 2 && g.awayScore > g.homeScore
+  const homeWon = g => g.status >= 2 && g.homeScore > g.awayScore
   const weekIdx = weeks.indexOf(weekIndex)
   const exportSpec = params && {
     name: 'Games',
@@ -100,8 +170,8 @@ export default function GamesPage() {
     rows: games,
     cols: [
       { label: 'Away', desc: 'The visiting team name.', tone: g => awayWon(g) ? 'ink' : 'muted', weight: g => awayWon(g) ? 'bold' : 'normal', image: { text: g => g.awayTeam?.abbrName ?? '' }, logo: g => g.awayTeam?.abbrName, text: g => g.awayTeam?.displayName ?? '' },
-      { label: 'Away Score', desc: 'Points scored by the visiting team; empty when unplayed.', tone: g => awayWon(g) ? 'ink' : 'muted', weight: () => 'bold', text: g => String(g.awayScore ?? ''), value: g => g.awayScore ?? null, z: '0' },
-      { label: 'Home Score', desc: 'Points scored by the home team; empty when unplayed.', tone: g => homeWon(g) ? 'ink' : 'muted', weight: () => 'bold', text: g => String(g.homeScore ?? ''), value: g => g.homeScore ?? null, z: '0' },
+      { label: 'Away Score', desc: 'Points scored by the visiting team; empty when unplayed.', tone: g => awayWon(g) ? 'ink' : 'muted', weight: () => 'bold', text: g => String(gameScore(g, 'awayScore') ?? ''), value: g => gameScore(g, 'awayScore'), z: '0' },
+      { label: 'Home Score', desc: 'Points scored by the home team; empty when unplayed.', tone: g => homeWon(g) ? 'ink' : 'muted', weight: () => 'bold', text: g => String(gameScore(g, 'homeScore') ?? ''), value: g => gameScore(g, 'homeScore'), z: '0' },
       { label: 'Home', desc: 'The home team name.', badges: simBadges, tone: g => homeWon(g) ? 'ink' : 'muted', weight: g => homeWon(g) ? 'bold' : 'normal', image: { text: g => g.homeTeam?.abbrName ?? '' }, logo: g => g.homeTeam?.abbrName, text: g => g.homeTeam?.displayName ?? '' },
       { label: 'Winner', desc: 'The winning team name, Tie for a completed tie, or empty when unplayed.', text: g => g.status < 2 ? '' : g.awayScore === g.homeScore ? 'Tie' : (g.awayScore > g.homeScore ? g.awayTeam : g.homeTeam)?.displayName ?? '' },
       { label: 'Status', desc: 'Final means the game is completed; otherwise it is Unplayed.', text: g => g.status >= 2 ? 'Final' : 'Unplayed' },
@@ -129,11 +199,11 @@ export default function GamesPage() {
           ? `${seasonLabel(season)} · ${stage === 1 ? 'Regular season' : 'Playoffs'} · ${weekLabel(stage, weekIndex)}`
           : null}
       >
-        <select className="field" value={season ?? ''} onChange={e => setSeason(Number(e.target.value))}>
+        <select className="field" value={season ?? ''} onChange={e => selectSeason(Number(e.target.value))}>
           {seasons.map(s => <option key={s} value={s}>Season {seasonNumber(s)}</option>)}
         </select>
 
-        <select className="field" value={stage} onChange={e => setStage(Number(e.target.value))}>
+        <select className="field" value={stage ?? 1} onChange={e => selectStage(Number(e.target.value))}>
           <option value={1}>Regular season</option>
           <option value={2}>Playoffs</option>
         </select>

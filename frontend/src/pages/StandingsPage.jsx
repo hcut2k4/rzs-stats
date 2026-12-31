@@ -18,6 +18,7 @@ import { seasonLabel, seasonNumber } from '../utils/seasons'
 import { latestWeek, sosVariantForWeek } from '../utils/teamProfile'
 import { PYPAT_TIP, LUCK_TIP, COLOR_LEGEND } from '../utils/siteCopy'
 import { useLoad } from '../utils/useLoad'
+import { usePlayoffView } from '../utils/playoffView'
 
 const pct = v => v != null ? (v * 100).toFixed(1) + '%' : '—'
 
@@ -96,6 +97,8 @@ export default function StandingsPage() {
   }
 
   const isCurrentSeason = seasons.length > 0 && season === seasons[seasons.length - 1]
+  const { playoffView } = usePlayoffView(isCurrentSeason ? season : null)
+  const hasRemaining = isCurrentSeason && !playoffView
 
   const pfAvg = r => r.gamesPlayed > 0 ? r.pointsFor / r.gamesPlayed : 0
   const paAvg = r => r.gamesPlayed > 0 ? r.pointsAgainst / r.gamesPlayed : 0
@@ -105,7 +108,7 @@ export default function StandingsPage() {
   const activeSosMode = sosMode ?? sosVariantForWeek(season, latest, latestWeek(weeks.data)).toLowerCase()
   const sosPrefix = activeSosMode === 'curr' ? 'Curr' : 'Prev'
   const sosSource = activeSosMode === 'curr' ? "this season's results" : "last season's results"
-  const sosCols = isCurrentSeason
+  const sosCols = hasRemaining
     ? [
         { sortKey: 'sosPlayed', key: `oppPyPat${sosPrefix}`, label: 'Played', exportLabel: `SoS Played (${sosSource})`, title: `Strength of opponents already played: their average PyPAT, leaving out their games against this team. Higher means a harder schedule. Uses ${sosSource}.` },
         { sortKey: 'sosLeft', key: `oppPyPatRemaining${sosPrefix}`, label: 'Left', exportLabel: `SoS Left (${sosSource})`, title: `Strength of remaining opponents: their average PyPAT, leaving out their games against this team. Higher means a harder schedule. Uses ${sosSource}.` },
@@ -269,8 +272,8 @@ export default function StandingsPage() {
           {loading && !error && <div className="text-muted">Loading…</div>}
           {!loading && !error && (
             <>
-              {standingsSeason === latest && sosSwitch && <div className="mb-4">{sosSwitch}</div>}
-              <ScheduleTab key={standingsSeason} rows={standings} season={standingsSeason} isCurrent={standingsSeason === latest} prefix={sosPrefix} source={sosSource} />
+              {standingsSeason === latest && !playoffView && sosSwitch && <div className="mb-4">{sosSwitch}</div>}
+              <ScheduleTab key={standingsSeason} rows={standings} season={standingsSeason} isCurrent={standingsSeason === latest && !playoffView} prefix={sosPrefix} source={sosSource} />
             </>
           )}
         </>
