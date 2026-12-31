@@ -140,7 +140,7 @@ describe('table exports', () => {
     expect(text).not.toContain('stage=null')
     expect(text).not.toContain('week=undefined')
     expect(text).toContain('stage=2 playoffs')
-    expect(text).toContain('/api/qb/* and /api/efficiency take a NAME: regular | playoffs | both')
+    expect(text).toContain('/api/qb/*, /api/efficiency and /api/win-expectancy take a NAME: regular | playoffs | both')
     expect(text).toContain('HTTP 400')
     expect(text).toContain('/api/elo/history takes only `season` and returns every team\'s weekly row for every matching season (no param = ALL seasons)')
     expect(text).toContain('(no params = EVERY game ever recorded)')
