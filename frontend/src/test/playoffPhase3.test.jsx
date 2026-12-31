@@ -321,6 +321,18 @@ it('says a goal has no short way to clinch when only eliminating results are lis
   expect(within(region).getByRole('heading', { level: 3 })).toHaveTextContent('Out of the division race with any of these:')
 })
 
+it.each([[5, false], [6, true]])('warns that a list may be cut off only when it is full: %i entries', async (length, warned) => {
+  const scenarios = { ...scenariosFixture.scenarios, goals: {
+    playoffs: { status: 'open', clinchedBy: Array.from({ length }, (_, i) => ({ text: `Result ${i}` })), eliminatedBy: [] },
+    division: { status: 'out', clinchedBy: [], eliminatedBy: [] },
+    oneSeed: { status: 'out', clinchedBy: [], eliminatedBy: [] },
+  } }
+  client.getPlayoffPath.mockResolvedValue({ ...structuredClone(scenariosFixture), scenarios })
+  showPath()
+  const region = await screen.findByRole('region', { name: 'Final-week scenarios' })
+  expect(within(region).queryByText(/may leave others out/) != null).toBe(warned)
+})
+
 it('hides final-week scenarios entirely when the response has null scenarios', async () => {
   client.getPlayoffPath.mockResolvedValue(pathFixture)
   showPath()

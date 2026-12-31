@@ -21,6 +21,7 @@ const GOAL_LINES = {
   division: ['Clinch the division', 'Out of the division race'],
   oneSeed: ['Clinch the No. 1 seed', 'Out of the running for the No. 1 seed'],
 }
+const FULL_LIST = 'Each list shows at most six combinations, simplest first, so a list of six may leave others out.'
 function scenarioGroups(goals) {
   return GOALS.flatMap(({ value, label }) => {
     const { status, clinchedBy, eliminatedBy } = goals[value]
@@ -43,12 +44,13 @@ function FinalWeek({ data }) {
   const title = 'Final-week scenarios'
   const { assumes, goals } = data.scenarios
   const groups = scenarioGroups(goals)
-  const spec = { name: `${data.team.displayName} — ${title}`, qualifier: seasonLabel(data.season), description: title, cols: scenarioCols, rows: groups.flatMap(({ entries, ...group }) => (entries.length ? entries : ['']).map(result => ({ ...group, result }))), notes: [assumes], context: [{ kind: 'footnote', text: assumes }], api: { path: `/playoffs/path/${data.team.abbrName}`, params: { season: data.season, rules: data.rules }, fields: Object.fromEntries(scenarioCols.map(c => [c.label, c.desc])) } }
+  const notes = [assumes, ...(groups.some(g => g.entries.length === 6) ? [FULL_LIST] : [])]
+  const spec = { name: `${data.team.displayName} — ${title}`, qualifier: seasonLabel(data.season), description: title, cols: scenarioCols, rows: groups.flatMap(({ entries, ...group }) => (entries.length ? entries : ['']).map(result => ({ ...group, result }))), notes, context: notes.map(text => ({ kind: 'footnote', text })), api: { path: `/playoffs/path/${data.team.abbrName}`, params: { season: data.season, rules: data.rules }, fields: Object.fromEntries(scenarioCols.map(c => [c.label, c.desc])) } }
   return <section aria-label={title}>
     <div className="flex items-center justify-between flex-wrap gap-2 mb-2"><h2 className="font-display font-bold uppercase text-xl leading-none">{title}</h2><ExportMenu spec={spec} /></div>
-    <p className="text-sm text-muted mb-3">{assumes}</p>
+    <div className="text-sm text-muted mb-3">{notes.map(note => <p key={note}>{note}</p>)}</div>
     <div className="space-y-3">{groups.map(group => group.entries.length
-      ? <div key={group.text}><h3 className="font-semibold">{group.text}:</h3><ul className="list-disc pl-5 mt-1 space-y-0.5">{group.entries.map(entry => <li key={entry}>{entry}</li>)}</ul></div>
+      ? <div key={group.text}><h3 className="font-semibold">{group.text}:</h3><ul className="list-disc pl-5 mt-1 space-y-0.5">{group.entries.map((entry, i) => <li key={i}>{entry}</li>)}</ul></div>
       : <p key={group.goal}><span className="font-semibold">{group.goal}:</span> {group.text}</p>)}</div>
   </section>
 }

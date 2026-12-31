@@ -282,7 +282,7 @@ it.each(['both empty', 'risks empty', 'rooting empty', 'both populated'])('expor
     const title = spec.name.split(' — ')[1]
     const section = container.querySelector(`section[aria-label="${title}"]`)
     if (title === 'Final-week scenarios') {
-      const lines = rowsScope([...section.querySelectorAll('li, div > p')], text => [text.replace(/:$/, '')])
+      const lines = rowsScope([...section.querySelectorAll('li, .space-y-3 > p')], text => [text.replace(/:$/, '')])
       await expectExportParity({ surface: 'path-scenarios', container, scope: lines, spec })
       for (const heading of within(section).getAllByRole('heading', { level: 3 })) expect(spec.rows.map(r => `${r.text}:`)).toContain(heading.textContent)
       noteCheck(spec, data.scenarios.assumes)
