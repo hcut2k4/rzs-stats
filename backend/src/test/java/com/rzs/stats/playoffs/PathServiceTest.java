@@ -122,10 +122,15 @@ class PathServiceTest {
             var path = service.path(1, "WAS", rules);
             assertThat(path.current()).isEqualTo(actualOdds.conferences().stream().flatMap(c -> c.teams().stream())
                     .filter(row -> row.team().abbrName().equals("WAS")).findFirst().orElseThrow().odds());
-            var expectedBuckets = expectedWins.wins().entrySet().stream()
-                    .filter(e -> e.getValue().simulations() / (double) Math.max(1, expectedWins.simulations()) >= .005).toList();
-            assertThat(path.winsNeeded()).hasSize(expectedBuckets.size());
+            int maxWins = path.wins() + path.remainingGames();
+            assertThat(path.winsNeeded().stream().filter(row -> row.finalWins() != maxWins))
+                    .hasSize((int) expectedWins.wins().keySet().stream().filter(wins -> wins != maxWins).count());
             for (var row : path.winsNeeded()) {
+                if (row.finalWins() == maxWins) {
+                    assertThat(new OddsService.Odds(row.playoffs(), row.division(), row.oneSeed()))
+                            .isEqualTo(new OddsService.Odds(path.winOut().playoffs(), path.winOut().division(), path.winOut().oneSeed()));
+                    continue;
+                }
                 var expected = expectedWins.wins().get(row.finalWins());
                 double n = expected.simulations();
                 assertThat(row.chance()).isEqualTo(n / Math.max(1, expectedWins.simulations()));
@@ -187,7 +192,7 @@ class PathServiceTest {
         assertThat(response.winOut().playoffs()).isGreaterThanOrEqualTo(response.current().playoffs());
         assertThat(response.winOut().division()).isGreaterThan(response.current().division());
         assertThat(response.winOut().controlsDestiny()).isTrue();
-        assertThat(response.winsNeeded().stream().mapToDouble(PathService.WinsNeeded::chance).sum()).isCloseTo(1, within(.005));
+        assertThat(response.winsNeeded().stream().mapToDouble(PathService.WinsNeeded::chance).sum()).isCloseTo(1, within(1e-9));
         double playoffs = -1, division = -1, one = -1;
         for (var row : response.winsNeeded()) {
             assertThat(row.playoffs()).isGreaterThanOrEqualTo(playoffs); playoffs = row.playoffs();
@@ -228,7 +233,7 @@ class PathServiceTest {
         var response = paths.path(1, "WAS", "madden");
         var matrix = leverage.matrix(1, 16, "madden");
         var expected = matrix.games().stream().filter(g -> !g.home().abbrName().equals("WAS") && !g.away().abbrName().equals("WAS"))
-                .filter(g -> Math.abs(g.teams().get("WAS").homeWin().playoffs() - g.teams().get("WAS").awayWin().playoffs()) >= .02)
+                .filter(g -> Math.abs(g.teams().get("WAS").homeWin().playoffs() - g.teams().get("WAS").awayWin().playoffs()) >= .03)
                 .sorted(Comparator.comparingDouble((LeverageService.GameMatrix g) -> Math.abs(g.teams().get("WAS").homeWin().playoffs()
                         - g.teams().get("WAS").awayWin().playoffs())).reversed().thenComparingInt(LeverageService.GameMatrix::gameId))
                 .limit(5).map(LeverageService.GameMatrix::gameId).toList();
@@ -240,8 +245,42 @@ class PathServiceTest {
         });
         assertThat(response.winOutRisks()).hasSizeLessThanOrEqualTo(5).allSatisfy(g -> {
             assertThat(List.of(g.home().abbrName(), g.away().abbrName())).doesNotContain("WAS");
-            assertThat(Math.abs(g.swing())).isGreaterThanOrEqualTo(.02);
+            assertThat(Math.abs(g.swing())).isGreaterThanOrEqualTo(.03);
         });
+    }
+
+    @Test
+    void nextGameShowsWhatAWinAndALossAreWorthFromTheTeamsSide() throws Exception {
+        var f = historical(); var remaining = new HashSet<Integer>();
+        for (int i = 0; i < f.games().size(); i++) if (f.games().get(i).week() >= 16) remaining.add(i);
+        populate(f.teams(), f.games(), remaining);
+        var matrix = leverage.matrix(1, 16, "madden");
+        for (var game : matrix.games().subList(0, 3)) for (var team : List.of(game.home(), game.away())) {
+            boolean home = team.equals(game.home());
+            var pair = game.teams().get(team.abbrName());
+            var response = paths.path(1, team.abbrName(), "madden");
+            assertThat(response.nextWeek()).isEqualTo(16);
+            assertThat(response.nextGame()).isEqualTo(new PathService.NextGame(game.gameId(), 16, game.home(), game.away(),
+                    home ? game.homeWinProb() : 1 - game.homeWinProb(), home ? pair.homeWin() : pair.awayWin(), home ? pair.awayWin() : pair.homeWin()));
+            assertThat(response.seeds()).hasSize(7);
+        }
+    }
+
+    @Test
+    void rootingFollowsTheGoalThatIsStillUndecided() throws Exception {
+        var f = historical(); var remaining = new HashSet<Integer>();
+        for (int i = 0; i < f.games().size(); i++) if (f.games().get(i).week() >= 16) remaining.add(i);
+        populate(f.teams(), f.games(), remaining);
+        var goals = new HashSet<String>();
+        for (var team : f.teams()) {
+            var response = paths.path(1, team.abbr(), "madden");
+            var now = response.current();
+            goals.add(response.rootGoal());
+            if (!"clinched".equals(response.markers().playoffs()) && now.playoffs() < .95) assertThat(response.rootGoal()).isEqualTo("playoffs");
+            if (response.rootGoal().equals("division")) assertThat(now.division()).isBetween(.02, .98);
+            if (response.rootGoal().equals("oneSeed")) assertThat(now.oneSeed()).isBetween(.02, .98);
+        }
+        assertThat(goals).contains("playoffs").hasSizeGreaterThan(1);
     }
 
     @Test

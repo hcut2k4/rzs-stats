@@ -213,14 +213,16 @@ const PAGES = [
   {
     name: 'Path to the playoffs',
     bullets: [
-      'Your team’s path says in plain words where it stands, how many wins to aim for, and what happens if it wins out. The target is the lowest win total that gets the team in at least 90% of the time in simulations. A team controls its own destiny only when winning out is proven to be enough; a simulated 100% is not proof.',
-      'The page also lists the results elsewhere that matter if you win out, and who to root for this week, leaving out games worth less than 2 percentage points. Difference is how far the playoff probability moves depending on who wins. Load your remaining wins and the helpful results into What-If to explore the combined scenario.',
+      'Your team’s path opens with where it stands, who it is chasing or holding off, and its chance of making the playoffs, winning the division and getting the No. 1 seed, taken from the simulations. Clinched, Out and “no matter what anyone else does” appear only when they are proven; a simulated 100% is not proof.',
+      'Below that: what a win or loss this week is worth, and what each final record gets the team. “From here” is the record over the games left. A finish that comes up less than 0.5% of the time is grouped with others.',
+      'Who to root for this week ranks up to five other games by how much they help. Gain is how much higher the chance is if that team wins instead of losing, in percentage points, and games worth less than 3 points are left out. It follows the biggest goal still open: making the playoffs, then the division, then the No. 1 seed. Who helps if they win out does the same for the games still to come, assuming the team wins the rest of its own.',
+      'The What-If link loads the team’s remaining wins and the helpful results. In the final week it loads one set of results that gets the team there.',
     ],
   },
   {
     name: 'Final-week scenarios',
     bullets: [
-      'With 1–16 games left across the league, a team’s path page checks every combination of wins and losses. A goal reads already clinched when every outcome secures it and out of reach when none does. Otherwise each listed line is a combination of results that is enough on its own to clinch the goal or to eliminate the team, up to six of the simplest, with the team’s own result first. No ties are assumed and scores are unknown, so tiebreakers that depend on scores can leave a goal open with nothing to list, and the page says so.',
+      'With 1–16 games left across the league, a team’s path page checks every combination of wins and losses. A goal reads Clinched when every outcome secures it and Out when none does. Otherwise What has to happen says what a win or loss does on its own, then which other results are needed, using up to six of the simplest combinations. No ties are assumed and scores are unknown, so tiebreakers that depend on scores can leave a goal open with nothing to list, and the page says so.',
     ],
   },
   {

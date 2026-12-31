@@ -1,130 +1,169 @@
 import PlayoffError from '../components/playoffs/PlayoffError'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { getPlayoffPath, getPlayoffRemaining } from '../api/client'
+import { getPlayoffClinch, getPlayoffLeverage, getPlayoffOddsHistory, getPlayoffPath, getPlayoffPicture, getPlayoffRemaining } from '../api/client'
 import { usePlayoffLoad } from '../utils/usePlayoffLoad'
 import { formatOdds, GOALS, probShade, chanceShade, swingShade } from '../utils/playoffOdds'
 import { pathScenario } from '../utils/playoffScenario'
-import { verdict, winOutAnswer, winsTarget } from '../utils/pathCopy'
+import { hasTeam, opponentOf, ownGameLeft, ownResult, scenarioBlocks, winningResults } from '../utils/pathScenarios'
+import { aPct, finishRows, gamesLeftLine, goalStatus, helpfulGames, lockedSeed, pathStory, rootGames, seedRows, spoilerLine, standingLine, standingOf } from '../utils/pathStory'
+import { shortWeekName, weekName } from '../utils/playoffRounds'
 import { recordText } from '../utils/teamProfile'
 import { seasonLabel } from '../utils/seasons'
 import PageHeader from '../components/PageHeader'
 import ExportMenu from '../components/ExportMenu'
 import PlayoffDataTable from '../components/team/PlayoffDataTable'
 import { TeamLogo } from '../components/TeamLogo'
-import ClinchBadge, { markerOdds, markerValue } from '../components/playoffs/ClinchBadge'
+
+const GOAL_TEXT = { playoffs: 'Make the playoffs', division: 'Win the division', oneSeed: 'Get the No. 1 seed' }
+const GOAL_CHANCE = { playoffs: 'playoff chance', division: 'chance of winning the division', oneSeed: 'chance of the No. 1 seed' }
+const NO_TIES = 'This assumes none of the remaining games ends in a tie.'
 
 const Heading = ({ children }) => <h2 className="font-display font-bold uppercase text-xl leading-none mb-2">{children}</h2>
+const pathSpec = (data, title, { rows, cols, notes = [] }) => ({
+  name: `${data.team.displayName} — ${title}`, qualifier: `${seasonLabel(data.season)} · ${recordText(data)}`, description: title, rows, cols, notes, context: notes.map(text => ({ kind: 'footnote', text })),
+  api: { path: `/playoffs/path/${data.team.abbrName}`, params: { season: data.season, rules: data.rules }, fields: Object.fromEntries(cols.map(c => [c.label, c.desc])) },
+})
 function PathTable({ title, lead, note, rows, cols, data }) {
-  const notes = [lead, note].filter(Boolean)
-  const spec = { name: `${data.team.displayName} — ${title}`, qualifier: seasonLabel(data.season), description: title, rows, cols, notes, context: notes.map(text => ({ kind: 'footnote', text })), api: { path: `/playoffs/path/${data.team.abbrName}`, params: { season: data.season, rules: data.rules }, fields: Object.fromEntries(cols.map(c => [c.label, c.desc])) } }
-  return <section aria-label={title}><Heading>{title}</Heading>{lead && <p>{lead}</p>}{note && <p className="text-sm text-muted my-1">{note}</p>}<PlayoffDataTable title={title} spec={spec} /></section>
+  return <section aria-label={title}><Heading>{title}</Heading>{lead && <p>{lead}</p>}{note && <p className="text-sm text-muted my-1">{note}</p>}<PlayoffDataTable title={title} spec={pathSpec(data, title, { rows, cols, notes: [lead, note].filter(Boolean) })} /></section>
 }
-const GOAL_LINES = {
-  playoffs: ['Clinch a playoff spot', 'Eliminated from the playoffs'],
-  division: ['Clinch the division', 'Out of the division race'],
-  oneSeed: ['Clinch the No. 1 seed', 'Out of the running for the No. 1 seed'],
-}
-const FULL_LIST = 'Each list shows at most six combinations, simplest first, so a list of six may leave others out.'
-function scenarioGroups(goals) {
-  return GOALS.flatMap(({ value, label }) => {
-    const { status, clinchedBy, eliminatedBy } = goals[value]
-    const line = (text, entries = []) => ({ goal: label, text, entries: entries.map(e => e.text) })
-    if (status !== 'open') return [line(status === 'in' ? 'already clinched' : 'out of reach')]
-    const [clinch, out] = GOAL_LINES[value]
-    return [
-      clinchedBy.length ? line(`${clinch} with any of these`, clinchedBy)
-        : line(eliminatedBy.length ? 'still open, with no short list of ways to clinch it' : 'still open, with no short list of results to show'),
-      ...(eliminatedBy.length ? [line(`${out} with any of these`, eliminatedBy)] : []),
-    ]
-  })
-}
-const scenarioCols = [
-  { label: 'Goal', desc: 'Postseason goal.', text: r => r.goal },
-  { label: 'Outcome', desc: 'Where the goal stands, or what the listed results do; scenarios.goals[].status.', text: r => r.text },
-  { label: 'Results', desc: 'Each row is one combination of results that is enough on its own. Up to six of the simplest are listed; scenarios.goals[].clinchedBy and eliminatedBy.', text: r => r.result },
+
+const settledText = { in: 'Clinched', out: 'Out' }
+const chanceText = r => r.state === 'open' ? formatOdds(r.now) : settledText[r.state]
+const chanceValue = r => r.state === 'in' ? 1 : r.state === 'out' ? 0 : r.now
+const storyCols = [
+  { label: 'Goal', desc: 'What the team is playing for.', text: r => r.goal },
+  { label: 'Chance', desc: 'Clinched or Out when settled, otherwise how often it happens in simulations; current and markers.', text: chanceText, keepText: true, value: r => r.state === 'open' ? r.now : null, z: '0%', sort: chanceValue, color: r => chanceShade(chanceValue(r)) },
 ]
-function FinalWeek({ data }) {
-  const title = 'Final-week scenarios'
-  const { assumes, goals } = data.scenarios
-  const groups = scenarioGroups(goals)
-  const notes = [assumes, ...(groups.some(g => g.entries.length === 6) ? [FULL_LIST] : [])]
-  const spec = { name: `${data.team.displayName} — ${title}`, qualifier: seasonLabel(data.season), description: title, cols: scenarioCols, rows: groups.flatMap(({ entries, ...group }) => (entries.length ? entries : ['']).map(result => ({ ...group, result }))), notes, context: notes.map(text => ({ kind: 'footnote', text })), api: { path: `/playoffs/path/${data.team.abbrName}`, params: { season: data.season, rules: data.rules }, fields: Object.fromEntries(scenarioCols.map(c => [c.label, c.desc])) } }
-  return <section aria-label={title}>
-    <div className="flex items-center justify-between flex-wrap gap-2 mb-2"><h2 className="font-display font-bold uppercase text-xl leading-none">{title}</h2><ExportMenu spec={spec} /></div>
-    <div className="text-sm text-muted mb-3">{notes.map(note => <p key={note}>{note}</p>)}</div>
-    <div className="space-y-3">{groups.map(group => group.entries.length
-      ? <div key={group.text}><h3 className="font-semibold">{group.text}:</h3><ul className="list-disc pl-5 mt-1 space-y-0.5">{group.entries.map((entry, i) => <li key={i}>{entry}</li>)}</ul></div>
-      : <p key={group.goal}><span className="font-semibold">{group.goal}:</span> {group.text}</p>)}</div>
+function Story({ data, story }) {
+  const rows = GOALS.map(g => ({ goal: GOAL_TEXT[g.value], now: data.current[g.value], ...story.states[g.value] }))
+  const over = data.simulations === 0
+  const spec = pathSpec(data, 'Where they stand', { rows, cols: storyCols, notes: [story.title, ...story.lines, ...(story.noTies ? [NO_TIES] : [])] })
+  return <section aria-label="Where they stand">
+    <h2 className="font-display font-bold uppercase text-2xl sm:text-3xl leading-none mb-3">{story.title}</h2>
+    <p className="text-lg leading-relaxed">{story.lines.map((line, i) => <span key={i} data-line>{i > 0 && ' '}{line}</span>)}</p>
+    {story.noTies && <p className="text-sm text-muted mt-1">{NO_TIES}</p>}
+    {over ? <Link className="inline-block mt-2 text-accent hover:underline" to={`/playoffs?season=${data.season}`}>See the playoff bracket →</Link>
+      : story.states.playoffs.state !== 'out' && <>
+        <dl className="grid grid-cols-3 gap-px border border-line bg-line mt-4">{rows.map(r => <div key={r.goal} className="bg-bg p-3 flex flex-col-reverse justify-end" style={{ backgroundImage: `linear-gradient(${chanceShade(chanceValue(r)) ?? 'transparent'}, ${chanceShade(chanceValue(r)) ?? 'transparent'})` }}><dt className="text-xs sm:text-sm text-muted">{r.goal}</dt><dd className="font-display font-bold text-2xl num">{chanceText(r)}</dd></div>)}</dl>
+        <div className="flex justify-end mt-2"><ExportMenu spec={spec} /></div>
+      </>}
   </section>
 }
-const chanceCol = (key, label, desc) => ({ label, desc, text: r => formatOdds(r[key]), value: r => r[key], z: '0%', color: r => (key === 'playoffs' ? probShade : chanceShade)(r[key]) })
-const GOAL_ROWS = { playoffs: 'Make the playoffs', division: 'Win the division', oneSeed: 'Get the No. 1 seed' }
-const goalCol = (key, label, desc) => ({ label, desc, text: r => markerOdds(r[key].p, r[key].marker), value: r => markerValue(r[key].p, r[key].marker), z: '0%', color: r => chanceShade(markerValue(r[key].p, r[key].marker)) })
-const winOutCols = [
+
+const scenarioCols = [
   { label: 'Goal', desc: 'What the team is playing for.', text: r => r.goal },
-  goalCol('now', 'Right now', 'Chance with every remaining game simulated; current.'),
-  goalCol('winOut', 'If they win out', 'Chance if this team wins every game it has left; winOut.'),
+  { label: 'What it takes', desc: 'What the results do; from scenarios.goals[].clinchedBy and eliminatedBy.', text: r => r.text },
+  { label: 'Results', desc: 'One result, or one combination of results, per row.', text: r => r.result },
 ]
-const winOutRows = ({ current, markers, winOut }) => GOALS.map(({ value }) => ({
-  goal: GOAL_ROWS[value],
-  now: { p: current[value], marker: markers?.[value] },
-  winOut: { p: winOut[value], marker: value === 'playoffs' && winOut.controlsDestiny ? 'clinched' : markers?.[value] },
-}))
-const seedText = seed => `No. ${seed} seed (${seed === 1 ? 'first-round bye' : seed <= 4 ? 'division winner' : 'wild card'})`
-const finishCols = [
-  { label: 'Finish', desc: 'Playoff seed, or missing the playoffs.', text: r => r.finish },
-  { label: 'Chance', desc: 'How often the team finishes there in simulations; ceiling.seedOdds, and 1 - current.playoffs for missing out.', text: r => formatOdds(r.chance, r.proven), value: r => r.chance, z: '0%', color: r => r.miss ? undefined : chanceShade(r.chance) },
-]
-function finishRows({ ceiling, current, markers }) {
-  const clinched = markers?.playoffs === 'clinched'
-  const topSeed = markers?.oneSeed === 'clinched'
-  const ruledOut = seed => (topSeed && seed > 1) || (markers?.division === 'clinched' && seed > 4) || (markers?.division === 'eliminated' && seed <= 4) || (markers?.oneSeed === 'eliminated' && seed === 1)
-  return [
-    ...ceiling.seedOdds.map((chance, i) => ({ finish: seedText(i + 1), chance, proven: (chance === 0 && ruledOut(i + 1)) || (topSeed && i === 0) })),
-    { finish: 'Miss the playoffs', chance: clinched ? 0 : 1 - current.playoffs, proven: clinched, miss: true },
-  ]
+function FinalWeek({ data, blocks }) {
+  const title = 'What has to happen'
+  const spec = pathSpec(data, title, { cols: scenarioCols, notes: [NO_TIES], rows: blocks.flatMap(b => b.lines.flatMap(({ text, items }) => (items ?? ['']).map(result => ({ goal: b.heading, text, result })))) })
+  return <section aria-label={title}>
+    <div className="flex items-center justify-between flex-wrap gap-2 mb-1"><Heading>{title}</Heading><ExportMenu spec={spec} /></div>
+    <div className="space-y-4">{blocks.map(b => <div key={b.value} className="border-l-4 border-accent pl-3">
+      <h3 className="font-semibold mb-1">{b.heading}</h3>
+      {b.lines.map(({ text, items }) => <div key={text} className="mt-1"><p>{text}</p>{items && <ul className="list-disc pl-5 mt-1 space-y-0.5">{items.map(item => <li key={item}>{item}</li>)}</ul>}</div>)}
+    </div>)}</div>
+  </section>
 }
-const rootCols = [
-  { label: 'Game', desc: 'Away team at home team.', text: r => `${r.away.abbrName} @ ${r.home.abbrName}`, logos: r => [r.away.abbrName, r.home.abbrName], render: r => <span className="inline-flex items-center gap-1.5"><TeamLogo abbr={r.away.abbrName} size={20} />{r.away.abbrName} @ <TeamLogo abbr={r.home.abbrName} size={20} />{r.home.abbrName}</span> },
-  { label: 'Root for', desc: 'The side whose result helps this team; rootFor.', text: r => r.rootFor === 'tie' ? 'Tie' : r[r.rootFor].displayName, render: r => r.rootFor === 'tie' ? 'Tie' : <span className="inline-flex items-center gap-1.5"><TeamLogo abbr={r[r.rootFor].abbrName} size={20} />{r[r.rootFor].displayName}</span>, logo: r => r.rootFor === 'tie' ? null : r[r.rootFor].abbrName },
-  { label: 'Difference', desc: 'How far the playoff chance moves between the two results, in percentage points; swing.', text: r => `${Math.round(Math.abs(r.swing) * 100)} points`, value: r => Math.abs(r.swing) * 100, z: '0" points"', color: r => swingShade(r.swing * 100) },
+
+const goalCol = key => ({ label: GOALS.find(g => g.value === key).label, desc: `${GOAL_TEXT[key]}: how often it happens from here; ${key}.`, text: r => formatOdds(r[key], r.proven?.[key]), value: r => r[key], z: '0%', color: r => (key === 'playoffs' ? probShade : chanceShade)(r[key]) })
+const gameCols = keys => [{ label: 'Result', desc: 'Result of this team’s game; nextGame, winOut and winsNeeded.', text: r => r.result }, ...keys.map(goalCol)]
+const finishCols = keys => [
+  { label: 'Finish', desc: 'Final regular-season record; winsNeeded[].record.', text: r => r.finish, sort: r => r.finalWins },
+  { label: 'From here', desc: 'Record over the games left.', text: r => r.from, sort: r => r.finalWins },
+  { label: 'How likely', desc: 'How often the team finishes this way in simulations; winsNeeded[].chance.', text: r => formatOdds(r.chance), value: r => r.chance, z: '0%', color: r => chanceShade(r.chance) },
+  ...keys.map(goalCol),
 ]
-const DIFFERENCE = 'Difference is how many percentage points their playoff chance moves depending on who wins.'
+const rootCols = source => [
+  { label: 'Game', desc: 'Away team at home team.', text: r => `${r.away.abbrName} @ ${r.home.abbrName}`, logos: r => [r.away.abbrName, r.home.abbrName], render: r => <span className="inline-flex items-center gap-1.5"><span className="hidden sm:inline-flex"><TeamLogo abbr={r.away.abbrName} size={20} /></span>{r.away.abbrName} @ <span className="hidden sm:inline-flex"><TeamLogo abbr={r.home.abbrName} size={20} /></span>{r.home.abbrName}</span> },
+  { label: 'Root for', desc: `The side whose win helps this team; ${source}[].rootFor.`, text: r => r[r.rootFor].displayName, render: r => <span className="inline-flex items-center gap-1.5"><TeamLogo abbr={r[r.rootFor].abbrName} size={20} />{r[r.rootFor].displayName}</span>, logo: r => r[r.rootFor].abbrName },
+  { label: 'Gain', desc: `How much higher the chance is with that result than with the other one, in percentage points; ${source}[].swing.`, text: r => `${Math.round(Math.abs(r.swing) * 100)} pts`, value: r => Math.abs(r.swing) * 100, z: '0" pts"', color: r => swingShade(r.swing * 100) },
+]
+const weekCol = { label: 'Week', desc: 'Week the game is played; winOutRisks[].week.', text: r => shortWeekName(r.week), sort: r => r.week }
+const GAIN = what => `Gain is how many percentage points better their ${what} is if that team wins instead of losing.`
+const seedCols = [
+  { label: 'Finish', desc: 'Playoff seed, or missing the playoffs.', text: r => r.finish },
+  { label: 'Chance', desc: 'How often the team finishes there in simulations; ceiling.seedOdds, and 1 - current.playoffs for missing out.', text: r => formatOdds(r.chance), value: r => r.chance, z: '0%', color: r => r.miss ? undefined : chanceShade(r.chance) },
+]
 
 export default function PlayoffPathPage() {
   const { abbr } = useParams()
   const [params] = useSearchParams()
   const value = params.get('season')
   const season = value != null && /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : undefined
-  const rules = 'madden'
-  const path = usePlayoffLoad(`playoffs-path-${abbr.toUpperCase()}-${season ?? 'current'}-${rules}`, () => getPlayoffPath(abbr.toUpperCase(), season, 'madden'))
+  const path = usePlayoffLoad(`playoffs-path-${abbr.toUpperCase()}-${season ?? 'current'}-madden`, () => getPlayoffPath(abbr.toUpperCase(), season, 'madden'))
   const data = path.data
-  // remainingGames counts this team's own games; others can still be playing after it is done.
-  const done = data?.remainingGames === 0
-  const settled = data?.simulations === 0
-  const showWhatIf = data != null && data.markers?.playoffs !== 'eliminated' && (!done || data.rootThisWeek.length > 0)
-  const remaining = usePlayoffLoad(showWhatIf ? `playoffs-remaining-${data.season}` : null, () => getPlayoffRemaining(data.season))
-  if (path.loading) return <p className="text-muted">Loading path to the playoffs…</p>
+  const over = data?.simulations === 0
+  const out = data != null && goalStatus(data, 'playoffs').state === 'out'
+  const picture = usePlayoffLoad(data ? `playoffs-picture-${data.season}-madden` : null, () => getPlayoffPicture(data.season, 'madden'))
+  const history = usePlayoffLoad(data && !over && !out ? `playoffs-history-${data.season}` : null, () => getPlayoffOddsHistory(data.season))
+  const remaining = usePlayoffLoad(data && !over ? `playoffs-remaining-${data.season}` : null, () => getPlayoffRemaining(data.season))
+  const leverage = usePlayoffLoad(out && data.nextGame ? `playoffs-leverage-${data.season}-madden-${data.nextWeek}` : null, () => getPlayoffLeverage(data.season, data.nextWeek, 'madden'))
+  const clinch = usePlayoffLoad(data && lockedSeed(data, standingOf(data, picture.data)) ? `playoffs-clinch-${data.season}-madden` : null, () => getPlayoffClinch(data.season, 'madden'))
+  const rival = out && data.scenarios && data.nextGame ? opponentOf(data.nextGame, data.team).abbrName : null
+  const rivalPath = usePlayoffLoad(rival ? `playoffs-path-${rival}-${data.season}-madden` : null, () => getPlayoffPath(rival, data.season, 'madden'))
+  if (path.loading || [picture, history, remaining, leverage, clinch, rivalPath].some(l => l.loading)) return <p className="text-muted">Loading path to the playoffs…</p>
   if (path.error || !data) return <><PageHeader title="Path to the playoffs" /><PlayoffError error={path.error} retry={path.retry}>No playoff path available for this team or season. Check the team abbreviation or try again later.</PlayoffError><Link className="text-accent" to="/playoffs">Back to Playoffs</Link></>
+
   const name = data.team.displayName
-  const out = data.markers?.playoffs === 'eliminated'
-  const clinched = data.markers?.playoffs === 'clinched'
-  const { title, text } = verdict(data)
-  const target = winsTarget(data)
-  const openGoals = GOALS.filter(g => data.markers?.[g.value] == null)
-  const watch = data.winOutRisks.length > 0 || data.rootThisWeek.length > 0
-  return <div className="space-y-7">
-    <header><PageHeader title={<span className="inline-flex gap-3 items-center"><TeamLogo abbr={data.team.abbrName} />{name}: Path to the playoffs</span>} qualifier={`${seasonLabel(data.season)} · ${recordText(data)}`} />{Object.values(data.markers ?? {}).some(Boolean) && <ClinchBadge markers={data.markers} />}</header>
-    <section><Heading>{title}</Heading><p className="max-w-3xl">{text}</p>{settled && <Link className="inline-block mt-2 text-accent hover:underline" to={`/playoffs?season=${data.season}`}>See the playoff bracket →</Link>}</section>
-    {data.scenarios != null && <FinalWeek data={data} />}
-    <div className="space-y-7 max-w-3xl">
-      {!done && <PathTable title={out || clinched ? 'Chances by final record' : `How many wins do the ${name} need?`} lead={out || clinched ? null : target} note={openGoals.length ? 'Each row shows how likely that final record is, and how often it is good enough for each goal.' : 'How likely each final record is.'} data={data} rows={[...data.winsNeeded].reverse()} cols={[{ label: 'Final record', desc: 'Final regular-season record; record.', text: r => r.record, sort: r => r.finalWins }, chanceCol('chance', 'How likely', 'How often the team finishes with this record in simulations; chance.'), ...openGoals.map(g => chanceCol(g.value, g.label, `How often this record is good enough: ${GOAL_ROWS[g.value].toLowerCase()}; ${g.value}.`))]} />}
-      {!out && !done && openGoals.length > 0 && <PathTable title={`What if the ${name} win out?`} lead={winOutAnswer(data)} data={data} rows={winOutRows(data)} cols={winOutCols} />}
-      {!done && data.winOutRisks.length > 0 && <PathTable title={`Who else to root for if the ${name} win out`} note={`These results still matter even if the ${name} win every game. ${DIFFERENCE}`} data={data} rows={data.winOutRisks} cols={rootCols} />}
-      {data.rootThisWeek.length > 0 ? <PathTable title="Who to root for this week" note={DIFFERENCE} data={data} rows={data.rootThisWeek} cols={rootCols} />
-        : !out && !clinched && !done && <section><Heading>Who to root for this week</Heading><p>Just the {name}. No other game this week moves their playoff chance by even 2 percentage points.</p></section>}
-      {!out && !settled && <PathTable title={`Where could the ${name} finish?`} lead={data.ceiling.bestSeed == null ? null : `Best case in our simulations: the No. ${data.ceiling.bestSeed} seed.`} data={data} rows={finishRows(data)} cols={finishCols} />}
-      {showWhatIf && <>{remaining.loading && <p className="text-muted">Loading What-If…</p>}{remaining.error && <PlayoffError error={remaining.error} retry={remaining.retry}>Could not load the remaining schedule for What-If.</PlayoffError>}{remaining.data && <Link className="inline-block field text-accent" to={pathScenario(data, remaining.data.games)}>{done ? 'Try it in What-If: the results above go their way' : `Try it in What-If: the ${name} win out${watch ? ' and the games above go their way' : ''}`}</Link>}</>}
-    </div>
+  const games = remaining.data?.games
+  const nextWeek = data.nextWeek ?? remaining.data?.nextWeek
+  const oddsAt = week => history.data?.snapshots?.find(s => s.week === week)?.teams.find(t => t.team.teamId === data.team.teamId)
+  // Once games in this week are final, the fair comparison is with the start of the week, not the week before.
+  const midWeek = nextWeek != null && picture.data?.throughWeek === nextWeek
+  const before = nextWeek != null ? oddsAt(midWeek ? nextWeek : nextWeek - 1) : null
+  const previous = before && { ...before, when: midWeek ? 'when the week started' : 'a week ago' }
+  const story = pathStory(data, { picture: picture.data, clinch: clinch.data, previous, games, spoiler: spoilerLine(data, leverage.data, picture.data, rivalPath.data) })
+  const header = <PageHeader title={<span className="inline-flex gap-3 items-center"><TeamLogo abbr={data.team.abbrName} />{name}: Path to the playoffs</span>} qualifier={[seasonLabel(data.season), recordText(data), standingLine(story.standing)].filter(Boolean).join(' · ')} />
+  if (over || out) return <div className="space-y-7 max-w-3xl">{header}<Story data={data} story={story} /></div>
+
+  const n = data.remainingGames
+  const open = GOALS.map(g => g.value).filter(v => story.states[v].state === 'open')
+  const blocks = scenarioBlocks(open, data, games)
+  const finishes = finishRows(data, open)
+  const seeds = seedRows(data, story.states)
+  const goal = data.rootGoal ?? 'playoffs'
+  const roots = rootGames(data)
+  const help = helpfulGames(data)
+
+  const own = ownGameLeft(data, games)
+  const next = own ?? data.nextGame
+  const upcoming = next ?? games?.find(g => hasTeam(g, data.team))
+  const gameWeek = next && (next.week === nextWeek ? 'This week' : weekName(next.week))
+  const gameTitle = upcoming && (next ? `${gameWeek}: ${upcoming.home.teamId === data.team.teamId ? 'vs' : 'at'} the ${opponentOf(upcoming, data.team).displayName}` : 'This week: off')
+  const winProb = next && (data.nextGame?.winProb ?? (next.home.teamId === data.team.teamId ? next.homeWinProb : 1 - next.homeWinProb))
+  // The last game uses the same figures as every other section, and proven results where there are any.
+  const lossRow = data.winsNeeded.find(r => r.finalWins === data.wins) ?? data.nextGame?.ifLoss
+  const proven = kind => Object.fromEntries(open.map(v => [v, ownResult(data.scenarios?.goals?.[v], data.team, own)[kind] === true]))
+  const settle = (row, flags, to) => ({ ...row, ...Object.fromEntries(open.filter(v => flags[v]).map(v => [v, to])), proven: flags })
+  const winRow = own ? settle(data.winOut, { ...proven('winIsEnough'), ...(data.winOut.controlsDestiny ? { playoffs: true } : {}) }, 1) : data.nextGame?.ifWin
+  const loseRow = own ? lossRow && settle(lossRow, proven('lossIsFatal'), 0) : data.nextGame?.ifLoss
+  const gameRows = [winRow && { result: 'Win', ...winRow }, loseRow && { result: 'Lose', ...loseRow }].filter(Boolean)
+  const matters = gameRows.length === 2 ? open.filter(v => Math.abs(winRow[v] - loseRow[v]) >= 0.01) : []
+  const decided = v => winRow.proven?.[v] && loseRow.proven?.[v]
+  const gameGoals = matters.every(decided) ? [] : matters
+  const schedule = finishes.keys.length === 0 && n > 1 ? gamesLeftLine(data, games) : null
+  const gameLead = next && `They have ${aPct(winProb)} chance to win.`
+  const flat = data.current.playoffs >= 0.05 || !winRow ? ' Neither result changes much in the race.' : ` Even with a win, their playoff chance would be ${formatOdds(winRow.playoffs).replace('<', 'less than ')}.`
+  const seedsMove = seeds.rows.length > 1
+  // In the final week the link carries one real way to the goal; before that, the team's own wins and the results that help most.
+  const route = open.map(v => winningResults(data.scenarios?.goals?.[v], data.team)).find(Boolean)
+  const helped = data.winOut.playoffs < 0.995 && data.winOutRisks.length + data.rootThisWeek.length > 0
+  const tryIt = route ? route.length === 1 && own ? `Try a ${data.team.displayName} win in What-If` : 'Try one way it could happen in What-If' : n === 0 ? 'Try the games left in What-If' : `Try it in What-If: the ${name} ${n === 1 ? 'win' : 'win out'}${helped ? ' and get help' : ''}`
+
+  return <div className="space-y-7 max-w-3xl">
+    {header}
+    <Story data={data} story={story} />
+    {blocks.length > 0 && <FinalWeek data={data} blocks={blocks} />}
+    {gameGoals.length > 0 && <PathTable title={gameTitle} lead={gameLead} note={schedule} data={data} rows={gameRows} cols={gameCols(gameGoals)} />}
+    {next && !gameGoals.length && !matters.length && (open.length > 0 || seedsMove) && <section><Heading>{gameTitle}</Heading><p>{gameLead}{open.length > 0 && flat}</p>{schedule && <p>{schedule}</p>}</section>}
+    {!next && upcoming && <section><Heading>{gameTitle}</Heading><p>They're back in {weekName(upcoming.week)} {upcoming.home.teamId === data.team.teamId ? 'against' : 'at'} the {opponentOf(upcoming, data.team).displayName}.</p></section>}
+    {roots.length > 0 && <PathTable title="Who to root for this week" lead={GAIN(GOAL_CHANCE[goal])} data={data} rows={roots} cols={rootCols('rootThisWeek')} />}
+    {help?.rows.length > 0 && <PathTable title="Who helps if they win out" lead={help.lead} note={GAIN('playoff chance')} data={data} rows={help.rows} cols={[weekCol, ...rootCols('winOutRisks')]} />}
+    {n > 1 && finishes.keys.length > 0 && <PathTable title="What each finish gets them" lead={gamesLeftLine(data, games)} data={data} rows={finishes.rows} cols={finishCols(finishes.keys)} />}
+    {seedsMove && <PathTable title={`Where the ${name} could finish`} note={seeds.trimmed ? 'Finishes below 0.5% are left out.' : null} data={data} rows={seeds.rows} cols={seedCols} />}
+    {open.length > 0 && remaining.error && <PlayoffError error={remaining.error} retry={remaining.retry}>Could not load the remaining schedule.</PlayoffError>}
+    {open.length > 0 && games && <Link className="inline-block field text-accent" to={pathScenario(data, games, route)}>{tryIt}</Link>}
   </div>
 }

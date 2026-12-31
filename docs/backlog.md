@@ -95,11 +95,12 @@ New ideas land here and are sorted at each release.
 - The Super Bowl is a neutral site, but game predictions would give the listed home team home-field advantage. No effect while the Elo home advantage setting is 0.
 - Between the first and third wild card game appearing in a conference, the picture can already show an actual matchup that the clinch marks do not reflect. Check whether NeonSportz ever posts them separately.
 - The live Elo margin cap setting is 21, but the docs and changelog say 28. Decide which is right.
+- Elimination proof misses cases where two teams ahead still play each other, so one must finish ahead (Season 105 Titans after Week 14, Patriots after Week 16). Marks appear late, never wrongly.
 - Home Best Games Ahead: the Outlook column is cut off at desktop width.
 
 ## Done
 
-- Path to the playoffs page rewritten in plain English for the whole season, leading with the win target (Dec 30, 2026)
+- Path to the playoffs page rebuilt around each team's own situation, reviewed on every team at nine points of Season 105 (Dec 30, 2026)
 - 9. Combined AFC and NFC export on Picture and Probability, with a Conference column (Dec 30, 2026)
 - Final-week scenarios on team path pages are short plain-English lists with the team's own result first (Dec 30, 2026)
 - 10. Elimination grid on the Playoffs Seeds tab, showing proven possible, out, and clinched-better marks for seeds 1–7 by division with desktop-layout PNG and per-team data exports (Dec 30, 2026)

@@ -15,10 +15,8 @@ import Rivalries from '../components/team/Rivalries'
 import Masthead from '../components/team/Masthead'
 import PlayoffOutlook from '../components/team/PlayoffOutlook'
 import PlayoffDataTable from '../components/team/PlayoffDataTable'
-import PlayoffPathPage from '../pages/PlayoffPathPage'
 import { fingerprint, seasonArc } from '../utils/teamProfile'
 import { FINGERPRINT_FOOTER, LANDSCAPE_FOOTER, FRANCHISE_NOTE, TRUTH_EXPLANATION, roadFooter } from '../utils/teamProfileCopy'
-import pathFixture from './fixtures/playoffs/path-scenarios.json'
 import oddsFixture from './fixtures/playoffs/odds.json'
 import pictureFixture from './fixtures/playoffs/picture.json'
 import leverageFixture from './fixtures/playoffs/leverage.json'
@@ -267,39 +265,6 @@ it('shows proven 100%/0% next-game chips, table cells and clinched story on scre
   const elimPng = await draw(captured[0])
   expect(elimPng).toContain('Win → 0% ▲')
   expect(elimPng).toContain('Lose → 0% ▼')
-})
-
-it.each(['both empty', 'risks empty', 'rooting empty', 'both populated'])('exports every Path table: %s', async state => {
-  const data = structuredClone(pathFixture)
-  const game = { away: team, home: opp, rootFor: 'away', swing: .1234567 }
-  data.winOutRisks = state === 'both populated' || state === 'rooting empty' ? [game] : []
-  data.rootThisWeek = state === 'both populated' || state === 'risks empty' ? [game] : []
-  data.markers = { playoffs: null, division: null, oneSeed: null }
-  data.scenarios.goals.playoffs = { status: 'open', clinchedBy: [{ text: 'Bills win over the Jets' }, { text: 'Dolphins beat the Jets' }], eliminatedBy: [{ text: 'Bills lose to the Jets' }] }
-  loads.set('playoffs-path-HOU-2-madden', data)
-  const { container } = render(<MemoryRouter initialEntries={['/playoffs/HOU?season=2']}><Routes><Route path="/playoffs/:abbr" element={<PlayoffPathPage />} /></Routes></MemoryRouter>)
-  const unique = new Map(captured.map(spec => [spec.name, spec]))
-  for (const spec of unique.values()) {
-    const title = spec.name.split(' — ')[1]
-    const section = container.querySelector(`section[aria-label="${title}"]`)
-    if (title === 'Final-week scenarios') {
-      const lines = rowsScope([...section.querySelectorAll('li, .space-y-3 > p')], text => [text.replace(/:$/, '')])
-      await expectExportParity({ surface: 'path-scenarios', container, scope: lines, spec })
-      for (const heading of within(section).getAllByRole('heading', { level: 3 })) expect(spec.rows.map(r => `${r.text}:`)).toContain(heading.textContent)
-      noteCheck(spec, data.scenarios.assumes)
-      continue
-    }
-    await expectExportParity({ surface: 'team-data-table', container, scope: section, spec })
-    for (const note of spec.notes) noteCheck(spec, note)
-    if (title.startsWith('Who ')) {
-      expect(spec.cols[0].logos(game)).toEqual(['AAA', 'BBB'])
-      expect(textCell(spec, 0, 'Difference')).toBe('12.34567')
-    }
-  }
-  const winsTable = screen.getByRole('table', { name: /How many wins|Chances by final record/ })
-  fireEvent.click(within(winsTable).getByRole('columnheader', { name: 'Final record' }))
-  const sorted = captured.findLast(s => /How many wins|Chances by final record/.test(s.name))
-  await expectExportParity({ surface: 'team-data-table', container, scope: winsTable, spec: sorted })
 })
 
 it('exports a sorted PlayoffDataTable as a table even when given a panel source', async () => {

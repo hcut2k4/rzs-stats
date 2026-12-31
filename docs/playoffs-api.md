@@ -203,14 +203,20 @@ Leverage computation keeps, for every game of the week and every team in the lea
   "ceiling": { "bestSeed": 2, "seedOdds": [0.0, 0.05, 0.1, 0.2, 0.25, 0.2, 0.15] },
   "winsNeeded": [ { "finalWins": 13, "record": "13-4", "chance": 0.1, "playoffs": 0.97, "division": 0.7, "oneSeed": 0.1 } ],
   "winOutRisks": [ { "gameId": 130, "week": 14, "home": {}, "away": {}, "rootFor": "away", "swing": -0.09 } ],
-  "rootThisWeek": [ { "gameId": 125, "home": {}, "away": {}, "rootFor": "home", "swing": 0.04 } ]
+  "rootGoal": "playoffs",
+  "rootThisWeek": [ { "gameId": 125, "home": {}, "away": {}, "rootFor": "home", "swing": 0.04 } ],
+  "nextWeek": 11,
+  "nextGame": { "gameId": 124, "week": 11, "home": {}, "away": {}, "winProb": 0.6, "ifWin": { "playoffs": 0.72, "division": 0.4, "oneSeed": 0.04 }, "ifLoss": { "playoffs": 0.5, "division": 0.2, "oneSeed": 0.01 } },
+  "seeds": [ "out", null, null, null, null, null, null ]
 }
 ```
 - `controlsDestiny`: true only when winning every remaining game is PROVEN to make the playoffs in every outcome of the other games (uses the clinch analyzer on a season with the team's games decided as wins); otherwise false (the UI then says "can still miss" or "not proven").
 - `bestSeed`: best seed with non-zero simulated probability, null when eliminated; never better than a proven marker allows.
-- `winsNeeded`: one row per achievable final win total, from the baseline run (`chance` = probability of that final record); rows with chance under 0.5% omitted.
-- `winOutRisks`: games of other teams, ranked by absolute swing on this team's playoff odds GIVEN the team wins out, `rootFor` = side that helps; top 5, swing under 0.02 omitted.
-- `rootThisWeek`: this week's games not involving the team, ranked by absolute swing on its playoff odds, top 5, swing under 0.02 omitted.
+- `winsNeeded`: one row per achievable final win total, from the baseline run (`chance` = probability of that final record, summing to 1). The win-out row is always present, even at chance 0, and uses the win-out run's probabilities. The UI groups rows under 0.5%.
+- `winOutRisks`: games of other teams, ranked by absolute swing on this team's playoff odds GIVEN the team wins out, `rootFor` = side that helps; top 5, swing under 0.03 omitted.
+- `rootThisWeek`: this week's games not involving the team, ranked by absolute swing on `rootGoal`, top 5, swing under 0.03 omitted.
+- `rootGoal`: `playoffs` until it is clinched or at least 95% likely, then `division`, then `oneSeed`, whichever is first still between 2% and 98%.
+- `nextGame`: the team's game in `nextWeek`, null on a bye or once it has been played; `winProb` is this team's chance of winning. `seeds`: proven marks for seeds 1–7 as in `/clinch`.
 
 Path implementation limits: `simulations` reports the baseline sample count (zero for a completed season). Win-out uses one `playoffs.path-simulations` run (default 10,000); risks condition this same run on each candidate game's home/away result. Risk candidates are capped at the nearest 40 games ordered by week then game ID, including cross-conference games involving another conference member. The shared compute gate admits two cold computations by default; excess requests return 503 after the admission timeout. Responses are cached lazily and never warmed. Wins-needed buckets reuse the shared odds/championship baseline. Final-week outcome classification is computed once for every team and goal and reused across Path requests until inputs change.
 
