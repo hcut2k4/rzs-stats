@@ -6,14 +6,14 @@ Item numbers are stable IDs, not priority order.
 
 ## In progress
 
-Release 2 is under way. Items 9, 10 and 14 and the playoff view are live; nothing is being built right now.
+Nothing is being built right now. Release 2 is mostly live: items 9, 10 and 14, the playoff view, live title chances and the rebuilt Path to the playoffs page. Left in Release 2: item 11 (not started) and the live check in item 12.
 
 ## Next
 
 Release 2: playoff push. Aim to be live by about Jan 8, 2027.
 
-- **11. Playoff scenarios for every team**, in one league-wide view, and possibly starting before the final week. If time runs short it stays final-week only.
-- **12. Playoff review:** the local rehearsal with Season 105 results is done; still owed is a live check once the real matchups appear, including the final-week scenario wording.
+- **11. Playoff scenarios for every team**, in one league-wide view, and possibly starting before the final week. Each team's own Path page already covers its situation all season, with exact scenarios in the final week; this would put every team in one place. If time runs short it stays final-week only.
+- **12. Playoff review:** the local rehearsal with Season 105 results is done; still owed are two live checks in Season 106: the Path pages in the final week, including the scenario wording, and the playoff view once the real wild card matchups appear.
 
 Then:
 
@@ -97,10 +97,11 @@ New ideas land here and are sorted at each release.
 - The live Elo margin cap setting is 21, but the docs and changelog say 28. Decide which is right.
 - Elimination proof misses cases where two teams ahead still play each other, so one must finish ahead (Season 105 Titans after Week 14, Patriots after Week 16). Marks appear late, never wrongly.
 - Home Best Games Ahead: the Outlook column is cut off at desktop width.
+- On phones, the Path page's "What each finish gets them" table hides its Playoffs, Division and No. 1 seed columns until scrolled sideways, and Playoffs is the one people want most.
 
 ## Done
 
-- Path to the playoffs page rebuilt around each team's own situation, reviewed on every team at nine points of Season 105 (Dec 30, 2026)
+- Path to the playoffs page rebuilt around each team's own situation, reviewed on every team at nine points of Season 105. It keeps "Who to root for" through the final week and lists several helpful games for teams that win out (Dec 31, 2026)
 - 9. Combined AFC and NFC export on Picture and Probability, with a Conference column (Dec 30, 2026)
 - Final-week scenarios on team path pages are short plain-English lists with the team's own result first (Dec 30, 2026)
 - 10. Elimination grid on the Playoffs Seeds tab, showing proven possible, out, and clinched-better marks for seeds 1–7 by division with desktop-layout PNG and per-team data exports (Dec 30, 2026)
