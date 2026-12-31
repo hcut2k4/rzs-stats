@@ -117,6 +117,42 @@ it.each([true, false])('exports Picture tiebreaks, hunt positions, shaded odds a
   }
 })
 
+const bothTables = names => {
+  const scope = document.createElement('div')
+  scope.append(...names.map(name => screen.getByRole('table', { name }).cloneNode(true)))
+  return scope
+}
+const column = (spec, label) => spec.rows.map((row, i) => spec.cols.find(c => c.label === label).text(row, i))
+
+it('exports both conferences of the Picture in one table, AFC first and each as sorted', async () => {
+  mount('picture')
+  await screen.findByRole('table', { name: 'AFC playoff picture' })
+  fireEvent.click(within(screen.getByRole('table', { name: 'NFC playoff picture' })).getByText('Team'))
+  const spec = specFor('Playoffs — Both conferences')
+  const [afc, nfc] = ['AFC', 'NFC'].map(name => specFor(`Playoffs — ${name}`))
+  expect(column(spec, 'Conference')).toEqual([...afc.rows.map(() => 'AFC'), ...nfc.rows.map(() => 'NFC')])
+  expect(column(spec, 'Team')).toEqual([...column(afc, 'Team'), ...column(nfc, 'Team')])
+  await expectExportParity({ surface: 'playoff-picture-combined', container: document.body, spec, scope: bothTables(['AFC playoff picture', 'NFC playoff picture']), ignore: [{ pattern: 'i', reason: 'The icon marks a tiebreak; the reason text is the Tiebreak column.' }] })
+})
+
+it('exports both conferences of Probability in one table, AFC first and each as sorted', async () => {
+  mount('probability')
+  await screen.findAllByRole('table', { name: /playoff probability/ })
+  await waitFor(() => expect(specFor('Playoff probability — Both conferences')?.rows[0].title).toBeDefined())
+  fireEvent.click(within(screen.getByRole('table', { name: 'NFC playoff probability' })).getByText('Team'))
+  const spec = specFor('Playoff probability — Both conferences')
+  const [afc, nfc] = ['AFC', 'NFC'].map(name => specFor(`${name} playoff probability`))
+  expect(column(spec, 'Conference')).toEqual([...afc.rows.map(() => 'AFC'), ...nfc.rows.map(() => 'NFC')])
+  expect(column(spec, 'Team')).toEqual([...column(afc, 'Team'), ...column(nfc, 'Team')])
+  await expectExportParity({ surface: 'odds-combined', container: document.body, spec, scope: bothTables(['AFC playoff probability', 'NFC playoff probability']) })
+})
+
+it('offers no combined export while one conference is focused', async () => {
+  mount('probability', '&conf=NFC')
+  await screen.findByRole('table', { name: 'NFC playoff probability' })
+  expect(screen.queryByText('Both conferences', { selector: 'span' })).not.toBeInTheDocument()
+})
+
 // Screen cells group two numbers; exports keep probability and change in separate columns.
 function splitScenarioCells(table) {
   const copy = table.cloneNode(true)
