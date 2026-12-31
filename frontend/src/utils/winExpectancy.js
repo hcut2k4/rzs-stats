@@ -41,7 +41,10 @@ export function seasonTotals(games, teams = []) {
 }
 
 export const percent = value => `${(value * 100).toFixed(1)}%`
-export const delta = value => (value > 0 ? '+' : '') + value.toFixed(2)
+export const delta = value => {
+  const rounded = Number(value.toFixed(2))
+  return (rounded > 0 ? '+' : '') + rounded.toFixed(2)
+}
 export const comparison = r => `(${r.actual.toFixed(1)} vs. ${r.expected.toFixed(2)})`
 
 export function weeklyRows(games) {

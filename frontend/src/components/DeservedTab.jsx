@@ -34,6 +34,12 @@ const cols = [
   { label: 'NeonSportz URL', desc: 'Link to the game recap.', text: url },
 ]
 
+const PHRASES = {
+  firstDownRate: (a, b) => `earned first downs on ${a} of their sets of downs to ${b}`,
+  yardsPerSeries: (a, b) => `gained ${a} yards per set of downs to ${b}`,
+  turnovers: (a, b) => `turned it over ${a} ${a === '1' ? 'time' : 'times'} to ${b}`,
+}
+
 function detail(g) {
   const away = g.awayTeam.abbrName
   const home = g.homeTeam.abbrName
@@ -42,14 +48,19 @@ function detail(g) {
     const a = g.away[key]
     const h = g.home[key]
     const better = (a - h) * (key === 'turnovers' ? -1 : 1)
-    return { label, away: format(a), home: format(h), better }
+    return { key, label, away: format(a), home: format(h), better }
   })
   const favorite = g.probability > 0.5 ? g.right : g.left
-  const result = g.probability === 0.5 ? 'a replay would be a toss-up'
-    : `the ${favorite.displayName} would win about ${percent(Math.max(g.probability, 1 - g.probability))} of replays`
-  const turnovers = !g.away.turnovers && !g.home.turnovers ? 'no turnovers by either team'
-    : `a turnover count of ${g.away.turnovers} to ${g.home.turnovers}`
-  const sentence = `With first downs on ${stats[0].away} of sets for the ${g.awayTeam.displayName} versus ${stats[0].home} for the ${g.homeTeam.displayName} and ${turnovers}, ${result}.`
+  const underdog = favorite === g.right ? g.left : g.right
+  const favoriteIsAway = favorite.abbrName === g.awayTeam.abbrName
+  const edge = ({ better }) => better !== 0 && (better > 0) === favoriteIsAway
+  const side = (stat, mine) => favoriteIsAway === mine ? stat.away : stat.home
+  const phrase = (stat, mine) => PHRASES[stat.key](side(stat, mine), side(stat, !mine))
+  const join = list => list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0]
+  const ahead = stats.filter(edge).map(s => phrase(s, true))
+  const behind = stats.filter(s => s.better !== 0 && !edge(s)).map(s => phrase(s, false))
+  const sentence = g.probability === 0.5 ? 'The two teams played evenly, so a replay would be a toss-up.'
+    : `The ${favorite.displayName} ${join(ahead)}${behind.length ? `, though the ${underdog.displayName} ${join(behind)}` : ''}, so a replay would go to the ${favorite.displayName} about ${percent(Math.max(g.probability, 1 - g.probability))} of the time.`
   return { heading, stats, sentence }
 }
 

@@ -5,7 +5,7 @@ import GamesPage from '../pages/GamesPage'
 import StandingsPage from '../pages/StandingsPage'
 import * as client from '../api/client'
 import { clearLoadCache } from '../utils/useLoad'
-import { seasonTotals } from '../utils/winExpectancy'
+import { delta, seasonTotals } from '../utils/winExpectancy'
 import { aiText, buildWorkbook, toRows } from '../utils/exportTable'
 import { expectExportParity, rowsScope } from './exportParity'
 
@@ -82,7 +82,7 @@ it('orders winners by replay chance, shows the selected comparison and exports b
   expect(screen.getByText('PGWE UNDERDOG WON THE GAME')).toBeInTheDocument()
   expect(screen.queryByText(/left out/)).toBeNull()
   fireEvent.click(buttons[0])
-  expect(screen.getByText(/Commanders would win about/)).toHaveTextContent('99.3%')
+  expect(screen.getByText(/^The Commanders earned first downs on 85.0%/)).toHaveTextContent(/about 99.3% of the time\.$/)
   expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('SIM')
   expect(screen.getByRole('link')).toHaveAttribute('href', 'https://neonsportz.com/leagues/RZS/games/900')
   expect(screen.getAllByText('✓')).toHaveLength(3)
@@ -90,6 +90,7 @@ it('orders winners by replay chance, shows the selected comparison and exports b
   expect(toRows(spec)[1]).toEqual(['NYG', 'WAS', '6', '21', 'WAS', '0.007', '0.993', 'WAS', 'No', 'SIM', '0.6', '8.57', '2', '20', '0.85', '15.25', '0', '20', 'https://neonsportz.com/leagues/RZS/games/900'])
   expect(toRows(spec)[2].slice(4, 10)).toEqual(['DAL', '0.26', '0.74', 'LAC', 'Yes', 'No'])
   expect(aiText(spec)).toContain('/api/win-expectancy?season=3&stage=regular')
+  expect(aiText(spec)).toContain('/api/efficiency and /api/win-expectancy take a NAME')
   const workbook = buildWorkbook(spec)
   expect(workbook.Sheets[workbook.SheetNames[0]].F2).toMatchObject({ t: 'n', v: 0.007, z: '0.0%' })
   const scope = rowsScope(buttons, text => text.split(/ @ |-/))
@@ -137,4 +138,21 @@ it.each([['week', weekly], ['season', season]])('explains an empty %s when no ga
   client.getWinExpectancy.mockResolvedValue({ games: [missing] })
   show()
   expect(await screen.findByText(/games with usable stats/)).toHaveTextContent('1 game was left out')
+})
+
+it('says in plain words what the favorite did better and what the underdog did better', async () => {
+  const mixed = {
+    ...game, gameId: 14, nsPk: 903, weekIndex: 1, homeTeam: lac, awayTeam: dal, awayScore: 16, homeScore: 17, simulated: false, homeWinProbability: 0.129,
+    home: { series: 14, yardsPerSeries: 13.21, firstDownRate: 0.714, turnovers: 0 },
+    away: { series: 27, yardsPerSeries: 12.37, firstDownRate: 0.889, turnovers: 0 },
+  }
+  client.getWinExpectancy.mockResolvedValue({ games: [mixed] })
+  weekly()
+  fireEvent.click(await screen.findByRole('button', { name: /DAL @ LAC/ }))
+  expect(screen.getByText(/^The Cowboys earned/)).toHaveTextContent(
+    'The Cowboys earned first downs on 88.9% of their sets of downs to 71.4%, though the Chargers gained 13.21 yards per set of downs to 12.37, so a replay would go to the Cowboys about 87.1% of the time.')
+})
+
+it('never prints a signed zero for a difference that rounds to nothing', () => {
+  expect([delta(-0.002), delta(0.004), delta(1.234), delta(-1.234)]).toEqual(['0.00', '0.00', '+1.23', '-1.23'])
 })
