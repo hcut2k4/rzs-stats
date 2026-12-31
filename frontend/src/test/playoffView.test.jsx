@@ -288,7 +288,7 @@ describe('HomePage playoff view (item 4)', () => {
 
     const { unmount } = render(<MemoryRouter><HomePage /></MemoryRouter>)
     await screen.findByText('Latest results — Week 18.')
-    await screen.findByText('No unplayed playoff games.')
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Best Games Ahead' })).not.toBeInTheDocument())
     unmount()
 
     client.getPlayoffPicture.mockResolvedValue(playoffPicture(postSuperBowlGames()))

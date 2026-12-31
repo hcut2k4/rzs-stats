@@ -286,10 +286,9 @@ function BestGames({ upcoming, loading, playoffView }) {
     .map(game => ({ game, l: lean(game) }))
     .sort((a, b) => a.l.prob - b.l.prob || a.game.week - b.game.week)
   const best = playoffView ? sorted : sorted.slice(0, 5)
+  if (playoffView && !loading && !best.length) return null
   const roundLabel = weeks.length ? (qualifierWeek(weeks[0]) === 'Super Bowl' ? 'Super Bowl' : `${qualifierWeek(weeks[0])} round`) : null
-  const blurb = playoffView
-    ? (roundLabel ? `Every unplayed game in the ${roundLabel}, closest first.` : 'No unplayed playoff games.')
-    : BEST_GAMES_BLURB
+  const blurb = playoffView && roundLabel ? `Every unplayed game in the ${roundLabel}, closest first.` : BEST_GAMES_BLURB
 
   const exportSpec = {
     name: 'Best Games Ahead',
