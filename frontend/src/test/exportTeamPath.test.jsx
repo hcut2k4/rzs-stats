@@ -226,8 +226,7 @@ it.each([true, false])('exports outlook panel details and sorted data tables wit
     expect(panel.cols.some(c => c.label === 'Next game')).toBe(false)
     const col = panel.cols.find(c => c.label === 'Current')
     expect(panel.rows.slice(3).map(r => col.text(r))).toEqual(['100%', '0%', '0%', '0%'])
-    expect(panel.rows.slice(3).map((r, i) => textCell(panel, i + 3, 'Current'))).toEqual(['100%', '0%', '0%', '0%'])
-    expect(panel.rows.slice(3).map(r => col.z(r))).toEqual(['0%', '0%', '0%', '0%'])
+    expect(panel.rows.slice(3).map((r, i) => textCell(panel, i + 3, 'Current'))).toEqual(['1', '0', '0', '0'])
     expect(png).toContain('100%')
     expect(png).toContain('0%')
   }

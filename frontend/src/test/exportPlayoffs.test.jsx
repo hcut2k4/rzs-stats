@@ -78,9 +78,8 @@ it.each(['', '&conf=AFC', '&conf=NFC'])('exports seed bars, simulation counts an
     expect(zeroIndex).toBeGreaterThanOrEqual(0)
     const displayed = query ? '<1%' : '0%'
     expect(titleCol.text(spec.rows[zeroIndex])).toBe(displayed)
-    expect(toRows(spec)[zeroIndex + 1][titleIndex]).toBe(displayed)
-    expect(aiText(spec)).toContain(csvText(spec))
-    expect(titleCell(zeroIndex)).toMatchObject({ v: 0, z: query ? '"<1%"' : '0%' })
+    expect(toRows(spec)[zeroIndex + 1][titleIndex]).toBe('0')
+    expect(titleCell(zeroIndex)).toMatchObject({ v: 0, z: '0%' })
     expect(stack.barWidth).toBe(query ? 112 : 52)
     fireEvent.click(within(screen.getByRole('table', { name })).getByText('Record'))
     await expectExportParity({ surface: 'odds-conference', container: document.body, spec: specFor(name), scope: screen.getByRole('region', { name: `${conference.name} probability` }) })

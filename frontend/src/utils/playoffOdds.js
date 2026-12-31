@@ -13,11 +13,6 @@ export function formatOdds(p, proven = false) {
   return `${Math.round(p * 100)}%`
 }
 
-export function oddsNumberFormat(p, proven) {
-  const text = formatOdds(p, proven)
-  return /^[<>]/.test(text) ? `"${text}"` : '0%'
-}
-
 export const GOALS = [
   { value: 'playoffs', label: 'Playoffs' },
   { value: 'division', label: 'Division' },

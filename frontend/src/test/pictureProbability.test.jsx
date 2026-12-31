@@ -148,6 +148,28 @@ it('keeps conference probabilities visible with dashes when championship fails',
   for (const row of bodyRows(table)) for (const index of [5, 6]) expect(within(row).getAllByRole('cell')[index]).toHaveTextContent('—')
 })
 
+it('sorts eliminated teams below alive teams whose title estimate rounds to zero', async () => {
+  const data = structuredClone(settledChampionship)
+  const alive = data.teams.filter(row => row.conference === 'AFC' && row.playoffs === 1).sort((a, b) => b.team.displayName.localeCompare(a.team.displayName))[0]
+  Object.assign(alive, { champion: 0, proven: ['playoffs'] })
+  client.getPlayoffChampionship.mockResolvedValue(data)
+  show('probability')
+  const table = await screen.findByRole('table', { name: 'AFC playoff probability' })
+  await waitFor(() => expect(within(table).getAllByText('<1%').length).toBeGreaterThan(0))
+  await userEvent.setup().click(within(table).getByRole('button', { name: /^Title/ }))
+  const names = bodyRows(table).map(row => within(row).getByRole('link').textContent)
+  const eliminated = data.teams.filter(row => row.conference === 'AFC' && row.playoffs === 0).map(row => row.team.displayName)
+  for (const name of eliminated) expect(names.indexOf(alive.team.displayName)).toBeLessThan(names.indexOf(name))
+})
+
+it('reports the title simulation count once the regular season has none left to simulate', async () => {
+  const odds = await client.getPlayoffOdds()
+  client.getPlayoffOdds.mockResolvedValue({ ...odds, simulations: 0 })
+  client.getPlayoffChampionship.mockResolvedValue({ ...settledChampionship, simulations: 20000 })
+  show('probability')
+  expect(await screen.findByText(/^20,000 simulations · computed/)).toBeInTheDocument()
+})
+
 it('shows exact title and tooltip values for settled stages and bounds for estimates', async () => {
   const data = structuredClone(settledChampionship)
   const settled = data.teams.find(row => row.playoffs === 0)

@@ -6,7 +6,7 @@ import PlayoffError from '../playoffs/PlayoffError'
 import ClinchBadge, { teamMarker, markerOdds, markerValue, clinchTexts } from '../playoffs/ClinchBadge'
 import { getPlayoffOdds, getPlayoffPicture, getPlayoffLeverage, getPlayoffChampionship, getPlayoffOddsHistory, getPlayoffClinch } from '../../api/client'
 import { usePlayoffLoad } from '../../utils/usePlayoffLoad'
-import { GOALS, formatOdds, oddsNumberFormat, probShade, chanceShade, swingShade, swingPoints } from '../../utils/playoffOdds'
+import { GOALS, formatOdds, probShade, chanceShade, swingShade, swingPoints } from '../../utils/playoffOdds'
 import { seasonLabel } from '../../utils/seasons'
 import { ordinal, recordText } from '../../utils/teamProfile'
 import { weekName } from '../../utils/playoffRounds'
@@ -58,7 +58,7 @@ export default function PlayoffOutlook({ teamId, team, season, nextWeek }) {
   if (title) rows.push(...STAGES.slice(1).map(([value, label]) => ({ value, label, current: stage(value).p, proven: stage(value).proven })))
   const cols = [
     { label: 'Goal', desc: 'Postseason outcome.', text: r => r.label },
-    ...[['current', 'Current'], ...(next ? [['loss', 'If lose'], ['win', 'If win']] : [])].map(([key, label]) => ({ label, desc: `${label} probability.`, text: r => formatOdds(r[key], (key === 'current' && r.proven) || !!r.marker), value: r => r[key], csvDisplay: r => key === 'current' && r.proven != null, z: r => key === 'current' && r.proven != null ? oddsNumberFormat(r[key], r.proven) : '0%', color: r => (r.value === 'playoffs' ? probShade : chanceShade)(r[key]) })),
+    ...[['current', 'Current'], ...(next ? [['loss', 'If lose'], ['win', 'If win']] : [])].map(([key, label]) => ({ label, desc: `${label} probability.`, text: r => formatOdds(r[key], (key === 'current' && r.proven) || !!r.marker), value: r => r[key], z: '0%', color: r => (r.value === 'playoffs' ? probShade : chanceShade)(r[key]) })),
     ...(next ? [{ label: 'Swing', desc: 'Win minus loss probability, in percentage points.', text: r => r.swing == null ? '—' : `${Math.round(r.swing)} pp`, value: r => r.swing, z: '0" pp"', color: r => swingShade(r.swing) }] : []),
   ]
   const spec = { name: `${row.team.displayName} playoff outlook`, qualifier: seasonLabel(odds.data.season), description: 'Current postseason probabilities and next-game scenarios when available.', rows, cols,
@@ -86,7 +86,7 @@ export default function PlayoffOutlook({ teamId, team, season, nextWeek }) {
       { label: 'Current seed/status', desc: 'Current or final playoff position.', text: () => statusText },
       ...row.seedOdds.map((p, i) => ({ label: `Seed ${i + 1}`, desc: 'Probability of this final seed.', text: () => formatOdds(p, finished || eliminated), value: () => p, z: '0%' })),
       { label: 'Out', desc: 'Probability of missing the playoffs.', text: () => formatOdds(1 - probability, proven), value: () => 1 - probability, z: '0%' },
-      { label: 'Title funnel: Make playoffs', desc: 'Playoff probability in the title funnel.', csvDisplay: true, text: () => formatOdds(makePlayoffs.p, makePlayoffs.proven), value: () => makePlayoffs.p, z: () => oddsNumberFormat(makePlayoffs.p, makePlayoffs.proven) },
+      { label: 'Title funnel: Make playoffs', desc: 'Playoff probability in the title funnel.', text: () => formatOdds(makePlayoffs.p, makePlayoffs.proven), value: () => makePlayoffs.p, z: '0%' },
       { label: 'Weekly jump', desc: 'Largest weekly probability change in percentage points.', text: () => jump ? `${Math.round(jump.change * 100)} pp` : '—', value: () => jump ? jump.change * 100 : null, z: '+0.0" pp";-0.0" pp";0.0" pp"' },
       ...points.map(p => ({ label: `Momentum ${snapshotLabel(p.week)}`, desc: 'Saved playoff probability.', text: () => formatOdds(p.p), value: () => p.p, z: '0%' })),
       ...(next ? [
