@@ -128,9 +128,9 @@ it('reads legacy probability links and writes the canonical tab without rules', 
 })
 
 it('uses probability language in the Path page and ignores old rules', async () => {
-  client.getPlayoffPath.mockResolvedValue({ ...path, markers: { playoffs: null, division: null, oneSeed: null } })
+  client.getPlayoffPath.mockResolvedValue({ ...path, current: { ...path.current, playoffs: .3 }, winsNeeded: path.winsNeeded.map((r, i) => ({ ...r, playoffs: [.1, .5, .9][i] })), markers: { playoffs: null, division: null, oneSeed: null } })
   const { container } = render(<MemoryRouter initialEntries={['/playoffs/BUF?season=2&rules=nfl']}><Routes><Route path="/playoffs/:abbr" element={<PlayoffPathPage />} /></Routes></MemoryRouter>)
-  await screen.findByRole('table', { name: /^Where could the .* finish/ })
+  await screen.findByRole('region', { name: 'Where they stand' })
   assertTableStyle(container)
   assertLanguage(container)
   expect(client.getPlayoffPath).toHaveBeenCalledWith('BUF', 2, 'madden')

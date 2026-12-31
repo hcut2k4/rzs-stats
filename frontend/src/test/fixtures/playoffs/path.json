@@ -54,6 +54,34 @@
     "oneSeed" : 0.0
   } ],
   "winOutRisks" : [ ],
+  "rootGoal" : "playoffs",
   "rootThisWeek" : [ ],
-  "scenarios" : null
+  "scenarios" : null,
+  "nextWeek" : 16,
+  "nextGame" : {
+    "gameId" : 241,
+    "week" : 16,
+    "home" : {
+      "teamId" : 9,
+      "abbrName" : "HOU",
+      "displayName" : "HOU"
+    },
+    "away" : {
+      "teamId" : 2,
+      "abbrName" : "MIA",
+      "displayName" : "MIA"
+    },
+    "winProb" : 0.718120691709231,
+    "ifWin" : {
+      "playoffs" : 0.0,
+      "division" : 0.0,
+      "oneSeed" : 0.0
+    },
+    "ifLoss" : {
+      "playoffs" : 0.0,
+      "division" : 0.0,
+      "oneSeed" : 0.0
+    }
+  },
+  "seeds" : [ "out", "out", "out", "out", "out", "out", "out" ]
 }

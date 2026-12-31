@@ -47,6 +47,7 @@
     "oneSeed" : 0.0
   } ],
   "winOutRisks" : [ ],
+  "rootGoal" : "playoffs",
   "rootThisWeek" : [ ],
   "scenarios" : {
     "remainingGames" : 2,
@@ -68,5 +69,32 @@
         "eliminatedBy" : [ ]
       }
     }
-  }
+  },
+  "nextWeek" : 17,
+  "nextGame" : {
+    "gameId" : 271,
+    "week" : 17,
+    "home" : {
+      "teamId" : 4,
+      "abbrName" : "NYJ",
+      "displayName" : "NYJ"
+    },
+    "away" : {
+      "teamId" : 9,
+      "abbrName" : "HOU",
+      "displayName" : "HOU"
+    },
+    "winProb" : 0.5611264130787963,
+    "ifWin" : {
+      "playoffs" : 0.0,
+      "division" : 0.0,
+      "oneSeed" : 0.0
+    },
+    "ifLoss" : {
+      "playoffs" : 0.0,
+      "division" : 0.0,
+      "oneSeed" : 0.0
+    }
+  },
+  "seeds" : [ "out", "out", "out", "out", "out", "out", "out" ]
 }

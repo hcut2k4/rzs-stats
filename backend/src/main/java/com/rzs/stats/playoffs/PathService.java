@@ -17,10 +17,12 @@ public class PathService {
     public record Ceiling(Integer bestSeed, List<Double> seedOdds) {}
     public record WinsNeeded(int finalWins, String record, double chance, double playoffs, double division, double oneSeed) {}
     public record RootGame(int gameId, Integer week, EloService.Team home, EloService.Team away, String rootFor, double swing) {}
+    public record NextGame(int gameId, int week, EloService.Team home, EloService.Team away, double winProb, OddsService.Odds ifWin, OddsService.Odds ifLoss) {}
     public record Response(int season, String rules, EloService.Team team, int wins, int losses, int ties,
                            int remainingGames, int simulations, OddsService.Odds current, Markers markers,
                            WinOut winOut, Ceiling ceiling, List<WinsNeeded> winsNeeded,
-                           List<RootGame> winOutRisks, List<RootGame> rootThisWeek, ScenarioService.Scenarios scenarios) {}
+                           List<RootGame> winOutRisks, String rootGoal, List<RootGame> rootThisWeek, ScenarioService.Scenarios scenarios,
+                           Integer nextWeek, NextGame nextGame, List<String> seeds) {}
 
     private final ComputeGate gate;
     private final SeasonStateLoader loader;
@@ -82,11 +84,17 @@ public class PathService {
             boolean destiny = finished ? row.odds().playoffs() == 1 : clinch.constrained(state, rules, constraints).markers().get(abbr)
                     .get(ClinchAnalyzer.Goal.PLAYOFFS) == ClinchAnalyzer.Marker.CLINCHED;
             int finalGames = row.wins() + row.losses() + row.ties() + forced.size();
-            var needed = tracked.allWins().get(abbr).entrySet().stream().filter(e -> e.getValue().simulations() / (double) Math.max(1, tracked.simulations()) >= .005)
+            int maxWins = row.wins() + forced.size();
+            var buckets = new TreeMap<>(tracked.allWins().get(abbr));
+            buckets.putIfAbsent(maxWins, new SimulationService.WinBucket(0, 0, 0, 0));
+            var needed = buckets.entrySet().stream()
                     .map(e -> {
                         var b = e.getValue(); double n = b.simulations(); int w = e.getKey();
                         String record = w + "-" + (finalGames - w - row.ties()) + (row.ties() == 0 ? "" : "-" + row.ties());
-                        return new WinsNeeded(w, record, n / Math.max(1, tracked.simulations()), b.playoffs() / n, b.division() / n, b.oneSeed() / n);
+                        double chance = n / Math.max(1, tracked.simulations());
+                        // The win-out run samples this record far more often than the baseline does.
+                        return w == maxWins ? new WinsNeeded(w, record, chance, winOdds.playoffs(), winOdds.division(), winOdds.oneSeed())
+                                : new WinsNeeded(w, record, chance, b.playoffs() / n, b.division() / n, b.oneSeed() / n);
                     }).toList();
             int divisionCount = (int) state.teams().stream().filter(t -> t.conference().equals(team.conference()))
                     .map(PlayoffSeeding.Team::division).distinct().count();
@@ -99,11 +107,18 @@ public class PathService {
                         || "clinched".equals(markers.oneSeed()) && position != 1) continue;
                 if (row.seedOdds().get(i) > 0 || !finished && winning.teams().get(abbr).seedCounts().get(i) > 0) { best = position; break; }
             }
+            var goal = rootGoal(row.odds(), markers);
+            NextGame nextGame = null;
             var roots = new ArrayList<RootGame>();
             for (var g : matrix.games()) {
-                if (g.home().abbrName().equals(abbr) || g.away().abbrName().equals(abbr)) continue;
                 var pair = g.teams().get(abbr);
-                roots.add(root(g.gameId(), state.nextWeek(), g.home(), g.away(), pair.homeWin().playoffs() - pair.awayWin().playoffs()));
+                boolean atHome = g.home().abbrName().equals(abbr);
+                if (atHome || g.away().abbrName().equals(abbr)) {
+                    nextGame = new NextGame(g.gameId(), state.nextWeek(), g.home(), g.away(), atHome ? g.homeWinProb() : 1 - g.homeWinProb(),
+                            atHome ? pair.homeWin() : pair.awayWin(), atHome ? pair.awayWin() : pair.homeWin());
+                    continue;
+                }
+                roots.add(root(g.gameId(), state.nextWeek(), g.home(), g.away(), value(pair.homeWin(), goal) - value(pair.awayWin(), goal)));
             }
             var conference = new HashSet<String>();
             state.teams().stream().filter(t -> t.conference().equals(team.conference())).forEach(t -> conference.add(t.abbr()));
@@ -133,7 +148,8 @@ public class PathService {
 
             return new Response(state.season(), rules, row.team(), row.wins(), row.losses(), row.ties(), forced.size(),
                     baseline.simulations(), row.odds(), markers, new WinOut(winOdds.playoffs(), winOdds.division(), winOdds.oneSeed(), destiny),
-                    new Ceiling(best, row.seedOdds()), needed, top(risks), top(roots), scenarios.scenarios(state, abbr, rules));
+                    new Ceiling(best, row.seedOdds()), needed, top(risks), goal, top(roots), scenarios.scenarios(state, abbr, rules),
+                    state.nextWeek(), nextGame, marker.seeds());
         });
     }
 
@@ -142,11 +158,21 @@ public class PathService {
         var c = result.teams().get(abbr); double n = Math.max(1, result.simulations());
         return new OddsService.Odds(c.playoffs() / n, c.division() / n, c.oneSeed() / n);
     }
+    private static String rootGoal(OddsService.Odds now, Markers markers) {
+        if (!"clinched".equals(markers.playoffs()) && now.playoffs() < .95) return "playoffs";
+        if (markers.division() == null && inPlay(now.division())) return "division";
+        if (markers.oneSeed() == null && inPlay(now.oneSeed())) return "oneSeed";
+        return "playoffs";
+    }
+    private static boolean inPlay(double chance) { return chance >= .02 && chance <= .98; }
+    private static double value(OddsService.Odds odds, String goal) {
+        return switch (goal) { case "division" -> odds.division(); case "oneSeed" -> odds.oneSeed(); default -> odds.playoffs(); };
+    }
     private static RootGame root(int id, Integer week, EloService.Team home, EloService.Team away, double swing) {
         return new RootGame(id, week, home, away, swing >= 0 ? "home" : "away", swing);
     }
     private static List<RootGame> top(List<RootGame> games) {
-        return games.stream().filter(g -> Math.abs(g.swing()) >= .02)
+        return games.stream().filter(g -> Math.abs(g.swing()) >= .03)
                 .sorted(Comparator.comparingDouble((RootGame g) -> Math.abs(g.swing())).reversed().thenComparingInt(RootGame::gameId))
                 .limit(5).toList();
     }
