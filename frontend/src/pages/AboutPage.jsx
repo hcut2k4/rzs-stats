@@ -134,6 +134,7 @@ const PAGES = [
       'Road Ahead includes the Strength of Schedule chart from Standings with this team circled, while games remain. It uses the same opponent strength as the rest of the profile',
       'Franchise history: Elo across every season with its peak and low, season-by-season results, and the all-time record against every opponent',
       'Strength of Schedule in the profile header covers games played so far; Neutral luck means actual wins are within half a win of the scoring-margin expectation',
+      'Once the regular season ends, the profile header shows the team\'s playoff run instead of a percentage, and Playoff outlook hides the playoff dial and seed distribution, keeping the title funnel and linking to the bracket',
       'QB Room colors compare each stat with qualified quarterbacks across the league. Qualification requires 10 pass attempts per team game',
       'Rivalries includes playoff games; GP is games played, Point Diff is total points scored minus allowed, and Pts/G For–Against shows scoring averages',
       'Pick any season from the profile header; every table and list exports to Excel, CSV, an image or an AI-ready text block',
@@ -145,6 +146,7 @@ const PAGES = [
       'A snapshot of every page — PyPAT leaders, team efficiency, latest scores, top Elo, top quarterbacks',
       'Click any card to open that page in full',
       'The Best Games Ahead card exports like any other table',
+      'Once the regular season ends, Best Games Ahead lists every unplayed game in the current playoff round, and the Games card shows the latest completed playoff round',
     ],
   },
   {
@@ -154,7 +156,7 @@ const PAGES = [
       'The top four seeds in each conference are division leaders; seeds five through seven are wild cards. Every remaining team is shown in the hunt, and teams proven out are listed below them as Eliminated. If the elimination check is still loading or unavailable, they show as Outside the field. Once the wild card games are set, seeds, chances, clinched and eliminated all follow the actual matchups.',
       "Seeds follow Madden 27's tiebreaker rules.",
       "Actual postseason matchups override engine pairings. Only completed results with both scores advance teams; later-round participants help settle earlier slots. Confirmed seeds agree across every consistent bracket; inferred seeds use engine order when actual games cannot settle the exact position.",
-      'Picture shows the conference standings with the teams in the hunt, then the bracket below. What-If opens on Teams, with a Bracket switch. Seed 1 has a bye; Wild Card pairs 2–7, 3–6 and 4–5. The Divisional round reseeds: seed 1 hosts the lowest remaining seed, and the other two winners meet. Tiebreak explanations appear under the info icon. The hunt divider appears only in ascending seed order. Each conference exports the displayed order to Excel, CSV, an image or an AI-ready text block. Bracket exports name the team owning each clinch status and use Home/Away designations for the neutral-site Super Bowl. NFL, AFC and NFC marks come from ESPN like the team logos; the Lombardi Trophy illustration is by Teo\'s89 on Wikimedia Commons (CC BY-SA 4.0).',
+      'Picture shows the conference standings with the teams in the hunt, then the bracket below. Once the regular season ends, the heading names the current playoff round, the bracket moves above the final seed tables, and the Leverage and What-If tabs are hidden. What-If opens on Teams, with a Bracket switch. Seed 1 has a bye; Wild Card pairs 2–7, 3–6 and 4–5. The Divisional round reseeds: seed 1 hosts the lowest remaining seed, and the other two winners meet. Tiebreak explanations appear under the info icon. The hunt divider appears only in ascending seed order. Each conference exports the displayed order to Excel, CSV, an image or an AI-ready text block. Bracket exports name the team owning each clinch status and use Home/Away designations for the neutral-site Super Bowl. NFL, AFC and NFC marks come from ESPN like the team logos; the Lombardi Trophy illustration is by Teo\'s89 on Wikimedia Commons (CC BY-SA 4.0).',
     ],
   },
   {
@@ -181,7 +183,7 @@ const PAGES = [
       'Each regular-season simulation continues through a seven-seed playoff bracket in each conference. Seed 1 gets a bye; the wild-card games are 2 vs 7, 3 vs 6 and 4 vs 5. The best remaining seed then hosts the lowest remaining seed.',
       'Simulated games use Elo win probabilities and home-field advantage. The listed home team hosts where a matchup is known. The final is on neutral ground. Ratings stay fixed within each simulation and simulated games have no ties.',
       'Make playoffs, Reach round 2 (including a bye), Conference final, Final and Champion are the chances of reaching each stage from today, including the chance of missing the playoffs. Title probability also appears on team profiles. During the playoffs, completed games determine who advances. Remaining games use current Elo ratings.',
-      'The Probability tables include Conf. title (reaching the final) and Title (winning the championship), shaded by green intensity. Reach round 2 and Conference final chances appear in their tooltips and exports. Settled outcomes show 0% or 100%. Estimated chances round to whole percents and use >99% and <1% at the extremes.',
+      'The Probability tables include Conf. title (reaching the final) and Title (winning the championship), shaded by green intensity. Reach round 2 and Conference final chances appear in their tooltips and exports. Once the regular season ends, Probability hides the decided columns and teams that missed the playoffs, showing Reach round 2, Conference final, Conf. title and Title sorted by Title by default. Settled outcomes show 0% or 100%. Estimated chances round to whole percents and use >99% and <1% at the extremes.',
     ],
   },
   {
@@ -253,7 +255,7 @@ const PAGES = [
     name: 'Games',
     bullets: [
       'Game results by season and week',
-      'Filter by regular season or playoffs',
+      'Filter by regular season or playoffs; opens on the latest playoff round once the regular season ends',
       'Links to full recaps on NeonSportz',
       'Export the week\'s results to Excel, CSV, an image or an AI-ready text block',
     ],

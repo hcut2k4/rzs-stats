@@ -76,8 +76,18 @@ const logo = (ctx, img, abbr, x, y, size) => {
 
 export const headerImage = (team, season, kpis) => ({ width: 390, async draw(ctx, width) {
   const img = await loadLogo(team.abbrName)
-  ctx.font = '11px sans-serif'
-  const rowHeights = Array.from({ length: Math.ceil(kpis.length / 2) }, (_, i) => Math.max(126, ...kpis.slice(i * 2, i * 2 + 2).map(k => 98 + (k.note ? wrapText(ctx, k.note, (i * 2 === kpis.length - 1 ? width : width / 2) - 24).length * 14 : 0) + (k.delta ? 20 : 0))))
+  const valueLines = (k, cellWidth) => {
+    if (!k.textValue) return null
+    ctx.font = 'bold 16px sans-serif'
+    return wrapText(ctx, String(k.value ?? ''), cellWidth - 24)
+  }
+  const rowHeights = Array.from({ length: Math.ceil(kpis.length / 2) }, (_, i) => Math.max(126, ...kpis.slice(i * 2, i * 2 + 2).map((k, j) => {
+    const cellWidth = i * 2 + j === kpis.length - 1 && kpis.length % 2 ? width : width / 2
+    const vLines = valueLines(k, cellWidth)
+    const valueH = vLines ? vLines.length * 20 + 28 : 62
+    ctx.font = '11px sans-serif'
+    return 36 + valueH + (k.note ? wrapText(ctx, k.note, cellWidth - 24).length * 14 : 0) + (k.delta ? 20 : 0)
+  })))
   const height = 164 + rowHeights.reduce((sum, h) => sum + h, 0)
   return { height, draw(ctx) {
     const wash = ctx.createLinearGradient(0, 0, width, 0)
@@ -98,12 +108,19 @@ export const headerImage = (team, season, kpis) => ({ width: 390, async draw(ctx
       const cellWidth = i === kpis.length - 1 && kpis.length % 2 ? width : width / 2
       ctx.fillRect(x + 1, y, cellWidth - 2, rowHeights[Math.floor(i / 2)] - 2)
       text(ctx, k.label, x + 12, y + 17, 11, IMAGE.muted, true)
-      text(ctx, k.value, x + 12, y + 46, 28, IMAGE.ink, true)
+      const vLines = valueLines(k, cellWidth)
+      let noteY = y + 89
+      if (vLines) {
+        vLines.forEach((row, j) => text(ctx, row, x + 12, y + 40 + j * 20, 16, IMAGE.ink, true))
+        noteY = y + 46 + vLines.length * 20
+      } else {
+        text(ctx, k.value, x + 12, y + 46, 28, IMAGE.ink, true)
+      }
       const rankColor = k.neutral ? IMAGE.ink : IMAGE[rankTone(k.rank?.rank, k.rank?.of)]
       if (k.rank) text(ctx, `${ordinal(k.rank.rank)}${k.rankWord ?? ''} of ${k.rank.of}`, x + 12, y + 72, 11, rankColor, true)
       if (k.note) {
         ctx.font = '11px sans-serif'
-        wrapText(ctx, k.note, cellWidth - 24).forEach((row, j) => text(ctx, row, x + 12, y + 89 + j * 14, 11, IMAGE.muted))
+        wrapText(ctx, k.note, cellWidth - 24).forEach((row, j) => text(ctx, row, x + 12, noteY + j * 14, 11, IMAGE.muted))
       }
       if (k.delta) text(ctx, `${k.delta.minor ? '' : k.delta.up ? '▲ ' : '▼ '}${k.delta.text}`, x + 12, y + rowHeights[Math.floor(i / 2)] - 16, 11, k.delta.minor ? IMAGE.muted : k.delta.up ? IMAGE.good : IMAGE.bad)
     })
@@ -271,7 +288,7 @@ export const franchiseImage = (team, points, spec) => ({ async draw(ctx, width) 
   } }
 } })
 
-export const playoffOutlookImage = ({ team, probability, probabilityText, badges, status, finished, story, stages, seedOdds, points, next, opp, week, rank, markers }) => ({ async draw(ctx, width) {
+export const playoffOutlookImage = ({ team, probability, probabilityText, badges, status, statusPrefix, finished, playoffView, story, stages, seedOdds, points, next, opp, week, rank, markers }) => ({ async draw(ctx, width) {
   const img = next ? await loadLogo(opp.abbrName) : null
   const gap = 24, padding = 20, w = (width - padding * 2 - gap * 2) / 3
   const xs = [padding, padding + w + gap, padding + (w + gap) * 2]
@@ -279,10 +296,12 @@ export const playoffOutlookImage = ({ team, probability, probabilityText, badges
     ctx.font = `${bold ? 'bold ' : ''}${size}px sans-serif`
     return wrapText(ctx, value, maxWidth)
   }
+  const prefix = statusPrefix ?? (finished ? 'Final seed: ' : 'If the season ended today: ')
   const badgeRows = badges.map(b => wrapped(b, 12))
-  const statusRows = status ? wrapped(`${finished ? 'Final seed: ' : 'If the season ended today: '}${status}`, 14, w, true) : []
+  const statusRows = status ? wrapped(`${prefix}${status}`, 14, w, true) : []
   const storyRows = wrapped(story)
-  const headlineHeight = 207 + badgeRows.reduce((n, rows) => n + rows.length * 16 + 10, 0) + statusRows.length * 20 + storyRows.length * 22
+  const headlineStart = playoffView ? 33 : 207
+  const headlineHeight = headlineStart + badgeRows.reduce((n, rows) => n + rows.length * 16 + 10, 0) + statusRows.length * 20 + storyRows.length * 22
   const jump = points.length < 2 ? null : points.slice(1).reduce((best, p, i) => {
     const change = p.p - points[i].p
     return Math.abs(change) > Math.abs(best.change) ? { index: i + 1, change } : best
@@ -308,22 +327,24 @@ export const playoffOutlookImage = ({ team, probability, probabilityText, badges
     box(padding, 0, width - padding * 2, 4, color(team))
     line(ctx, xs[1] - 12, 28, xs[1] - 12, height - 20)
     line(ctx, xs[2] - 12, 28, xs[2] - 12, height - 20)
-    const cx = xs[0] + w / 2, cy = 108
-    ctx.lineWidth = 12
-    ctx.strokeStyle = IMAGE.line
-    ctx.beginPath(); ctx.arc(cx, cy, 68, 0, Math.PI * 2); ctx.stroke()
-    if (probability > 0) {
-      ctx.strokeStyle = probShade(probability) ?? IMAGE.muted
-      ctx.lineCap = 'round'
-      ctx.beginPath(); ctx.arc(cx, cy, 68, -Math.PI / 2, -Math.PI / 2 + probability * Math.PI * 2); ctx.stroke()
-      ctx.lineCap = 'butt'
+    if (!playoffView) {
+      const cx = xs[0] + w / 2, cy = 108
+      ctx.lineWidth = 12
+      ctx.strokeStyle = IMAGE.line
+      ctx.beginPath(); ctx.arc(cx, cy, 68, 0, Math.PI * 2); ctx.stroke()
+      if (probability > 0) {
+        ctx.strokeStyle = probShade(probability) ?? IMAGE.muted
+        ctx.lineCap = 'round'
+        ctx.beginPath(); ctx.arc(cx, cy, 68, -Math.PI / 2, -Math.PI / 2 + probability * Math.PI * 2); ctx.stroke()
+        ctx.lineCap = 'butt'
+      }
+      ctx.font = 'bold 36px sans-serif'
+      text(ctx, probabilityText, cx - ctx.measureText(probabilityText).width / 2, cy - 3, 36, probShade(probability), true)
+      ctx.font = '10px sans-serif'
+      const captionWidth = ctx.measureText('Playoff probability').width
+      text(ctx, 'Playoff probability', cx - captionWidth / 2, cy + 23, 10, IMAGE.muted)
     }
-    ctx.font = 'bold 36px sans-serif'
-    text(ctx, probabilityText, cx - ctx.measureText(probabilityText).width / 2, cy - 3, 36, probShade(probability), true)
-    ctx.font = '10px sans-serif'
-    const captionWidth = ctx.measureText('Playoff probability').width
-    text(ctx, 'Playoff probability', cx - captionWidth / 2, cy + 23, 10, IMAGE.muted)
-    let y = 207
+    let y = headlineStart
     badgeRows.forEach(rows => {
       box(xs[0], y - 10, w, rows.length * 16 + 6, IMAGE.bg, true)
       y = block(rows, xs[0] + 6, y, 12, IMAGE.ink, false, 16) + 10
@@ -342,28 +363,30 @@ export const playoffOutlookImage = ({ team, probability, probabilityText, badges
       if (stage.p > 0) box(xs[1], y + 12, w * stage.p, 16, (i === 0 ? probShade : chanceShade)(stage.p))
       y += 44
     })
-    y += 4
-    text(ctx, 'Division winners', xs[1], y, 12, IMAGE.muted)
-    text(ctx, 'Wild cards', xs[1], y + 22, 12, IMAGE.muted)
-    SEED_COLORS.forEach((tone, i) => {
-      const x = xs[1] + 105 + (i < 4 ? i : i - 4) * 32, sy = y + (i < 4 ? 0 : 22)
-      box(x, sy - 6, 12, 12, tone)
-      text(ctx, String(i + 1), x + 16, sy, 12, IMAGE.muted)
-    })
-    y += 42
-    box(xs[1], y, w, 12, IMAGE.line)
-    let seedX = xs[1]
-    seedOdds.forEach((p, i) => {
-      ctx.fillStyle = SEED_COLORS[i]
-      ctx.fillRect(seedX, y, p * w, 12)
-      if (i === 4 && p > 0) { ctx.fillStyle = IMAGE.bg; ctx.fillRect(seedX, y, 2, 12) }
-      seedX += p * w
-    })
-    ctx.fillStyle = IMAGE.muted
-    ctx.globalAlpha = 0.3
-    ctx.fillRect(xs[1] + w * probability, y, w * (1 - probability), 12)
-    ctx.globalAlpha = 1
-    text(ctx, `Out: ${formatOdds(1 - probability, finished || !!markers?.playoffs)}`, xs[1], y + 27, 12, IMAGE.muted)
+    if (!playoffView) {
+      y += 4
+      text(ctx, 'Division winners', xs[1], y, 12, IMAGE.muted)
+      text(ctx, 'Wild cards', xs[1], y + 22, 12, IMAGE.muted)
+      SEED_COLORS.forEach((tone, i) => {
+        const x = xs[1] + 105 + (i < 4 ? i : i - 4) * 32, sy = y + (i < 4 ? 0 : 22)
+        box(x, sy - 6, 12, 12, tone)
+        text(ctx, String(i + 1), x + 16, sy, 12, IMAGE.muted)
+      })
+      y += 42
+      box(xs[1], y, w, 12, IMAGE.line)
+      let seedX = xs[1]
+      seedOdds.forEach((p, i) => {
+        ctx.fillStyle = SEED_COLORS[i]
+        ctx.fillRect(seedX, y, p * w, 12)
+        if (i === 4 && p > 0) { ctx.fillStyle = IMAGE.bg; ctx.fillRect(seedX, y, 2, 12) }
+        seedX += p * w
+      })
+      ctx.fillStyle = IMAGE.muted
+      ctx.globalAlpha = 0.3
+      ctx.fillRect(xs[1] + w * probability, y, w * (1 - probability), 12)
+      ctx.globalAlpha = 1
+      text(ctx, `Out: ${formatOdds(1 - probability, finished || !!markers?.playoffs)}`, xs[1], y + 27, 12, IMAGE.muted)
+    }
     y = 33
     if (jump) {
       text(ctx, 'MOMENTUM', xs[2], y, 12, IMAGE.muted, true)
@@ -401,7 +424,7 @@ export const playoffOutlookImage = ({ team, probability, probabilityText, badges
       text(ctx, `${ordinal(rank)} biggest game this week`, xs[2] + 12, bottom + 48, 12, IMAGE.muted)
       y += gameHeight + 8
     }
-    text(ctx, 'Path to the playoffs →', xs[2], y + 8, 14, IMAGE.accent)
+    text(ctx, playoffView ? 'Playoff bracket →' : 'Path to the playoffs →', xs[2], y + 8, 14, IMAGE.accent)
     text(ctx, 'All playoff probabilities →', xs[2], y + 36, 14, IMAGE.accent)
   } }
 } })

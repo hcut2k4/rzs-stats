@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
-import { getSeasons, getAvailableWeeks, getGames } from '../api/client'
+import { getSeasons, getAvailableWeeks, getGames, getPlayoffPicture } from '../api/client'
 import { TeamLogo } from '../components/TeamLogo'
 import PageHeader from '../components/PageHeader'
 import ExportMenu from '../components/ExportMenu'
 import { weekLabel } from '../utils/playoffRounds'
+import { isPlayoffView } from '../utils/playoffView'
 import { seasonLabel, seasonNumber } from '../utils/seasons'
 
 function TeamSide({ team, won, align }) {
@@ -45,7 +46,7 @@ function GameRow({ game, i }) {
 export default function GamesPage() {
   const [seasons, setSeasons] = useState([])
   const [season, setSeason] = useState(null)
-  const [stage, setStage] = useState(1)
+  const [stage, setStage] = useState(null)
   const [weeks, setWeeks] = useState([])
   const [weekIndex, setWeekIndex] = useState(null)
   const [{ games, params }, setData] = useState({ games: [], params: null })
@@ -64,6 +65,24 @@ export default function GamesPage() {
   useEffect(() => {
     if (season == null) return
     let current = true
+    setStage(null)
+    Promise.resolve()
+      .then(() => getPlayoffPicture(season, 'madden'))
+      .catch(() => null)
+      .then(picture => {
+        if (!current) return
+        if (!isPlayoffView(picture)) { setStage(1); return }
+        return Promise.resolve()
+          .then(() => getAvailableWeeks(season, 2))
+          .catch(() => [])
+          .then(w => { if (current) setStage(w?.length ? 2 : 1) })
+      })
+    return () => { current = false }
+  }, [season])
+
+  useEffect(() => {
+    if (season == null || stage == null) return
+    let current = true
     getAvailableWeeks(season, stage)
       .then(w => {
         if (!current) return
@@ -75,7 +94,7 @@ export default function GamesPage() {
   }, [season, stage])
 
   useEffect(() => {
-    if (season == null || weekIndex == null) {
+    if (season == null || stage == null || weekIndex == null) {
       setLoading(false)
       setData(d => (d.params ? { games: [], params: null } : d))
       return
@@ -133,7 +152,7 @@ export default function GamesPage() {
           {seasons.map(s => <option key={s} value={s}>Season {seasonNumber(s)}</option>)}
         </select>
 
-        <select className="field" value={stage} onChange={e => setStage(Number(e.target.value))}>
+        <select className="field" value={stage ?? 1} onChange={e => setStage(Number(e.target.value))}>
           <option value={1}>Regular season</option>
           <option value={2}>Playoffs</option>
         </select>

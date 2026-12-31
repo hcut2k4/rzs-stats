@@ -13,6 +13,7 @@ import ExportMenu from '../ExportMenu'
 import { TeamLogo } from '../TeamLogo'
 import { useLoad } from '../../utils/useLoad'
 import { usePlayoffLoad } from '../../utils/usePlayoffLoad'
+import { usePlayoffView } from '../../utils/playoffView'
 import { formatOdds, formatComputed, GOALS, probShade, chanceShade, SEED_COLORS } from '../../utils/playoffOdds'
 import { seasonLabel, seasonNumber } from '../../utils/seasons'
 import { recordText } from '../../utils/teamProfile'
@@ -48,44 +49,60 @@ export function Calibration({ season }) {
   </details>
 }
 
+const ROUND_COLS = [
+  ['round2', 'Reach round 2', 'Chance of reaching round 2, including a first-round bye.'],
+  ['conferenceFinal', 'Conference final', 'Chance of reaching the conference final.'],
+]
 const TITLE_COLS = [
   ['final', 'Conf. title', 'Chance of winning the conference and reaching the final.'],
   ['champion', 'Title', 'Chance of winning the championship.'],
 ]
 const titleOdds = (row, key) => formatOdds(row.title?.[key], row.title?.proven?.includes(key))
 
-function ConferenceProbability({ conference, data, clinch, championship, focused }) {
-  const sorter = useSorter({ key: 'playoffs', asc: false })
+function visibleTeams(conference, picture, championship, playoffView) {
+  if (!playoffView) return conference.teams
+  const seeds = picture?.conferences?.find(c => c.name === conference.name)?.seeds
+  if (seeds?.length) {
+    const ids = new Set(seeds.map(s => s.team.teamId))
+    return conference.teams.filter(r => ids.has(r.team.teamId))
+  }
+  return conference.teams.filter(r => (championship?.teams.find(t => t.team.teamId === r.team.teamId)?.playoffs ?? r.odds.playoffs) > 0)
+}
+
+function ConferenceProbability({ conference, data, clinch, championship, focused, playoffView, picture }) {
+  const sorter = useSorter({ key: playoffView ? 'champion' : 'playoffs', asc: false })
   const getters = {
     team: r => r.team.displayName,
     record: r => (r.wins + (r.ties ?? 0) / 2) / (r.wins + r.losses + (r.ties ?? 0) || 1),
     ...Object.fromEntries(GOALS.map(g => [g.value, r => markerSort(r.odds[g.value], r.markers?.[g.value])])),
-    ...Object.fromEntries(TITLE_COLS.map(([key]) => [key, r => markerSort(r.title?.[key], r.title?.proven?.includes(key) ? r.title[key] ? 'clinched' : 'eliminated' : null)])),
+    ...Object.fromEntries([...ROUND_COLS, ...TITLE_COLS].map(([key]) => [key, r => markerSort(r.title?.[key], r.title?.proven?.includes(key) ? r.title[key] ? 'clinched' : 'eliminated' : null)])),
     seeds: r => r.seedOdds.reduce((sum, p, i) => sum + p * (8 - i), 0),
   }
-  const rows = sorter.apply(conference.teams.map(r => ({ ...r, markers: teamMarker(clinch, r.team.teamId), title: championship?.teams.find(t => t.team.teamId === r.team.teamId) })), getters)
-  const goalCols = GOALS.map(g => ({ key: g.value, label: g.label, desc: `Chance of ${g.value === 'playoffs' ? 'making the playoffs. Green is high; red is low' : g.value === 'division' ? 'winning the division' : 'earning the No. 1 seed'}.`, text: r => markerOdds(r.odds[g.value], r.markers?.[g.value]), value: r => markerValue(r.odds[g.value], r.markers?.[g.value]), z: '0%', color: r => (g.value === 'playoffs' ? probShade : chanceShade)(markerValue(r.odds[g.value], r.markers?.[g.value])) }))
-  const titleCols = [...TITLE_COLS, ['round2', 'Reach round 2', 'Chance of reaching round 2, including a first-round bye.'], ['conferenceFinal', 'Conference final', 'Chance of reaching the conference final.']].map(([key, label, desc]) => ({ key, label, desc, text: r => titleOdds(r, key), value: r => r.title?.[key] ?? null, z: '0%', color: r => chanceShade(r.title?.[key]) }))
+  const teams = visibleTeams(conference, picture, championship, playoffView)
+  const rows = sorter.apply(teams.map(r => ({ ...r, markers: teamMarker(clinch, r.team.teamId), title: championship?.teams.find(t => t.team.teamId === r.team.teamId) })), getters)
+  const goalCols = playoffView ? [] : GOALS.map(g => ({ key: g.value, label: g.label, desc: `Chance of ${g.value === 'playoffs' ? 'making the playoffs. Green is high; red is low' : g.value === 'division' ? 'winning the division' : 'earning the No. 1 seed'}.`, text: r => markerOdds(r.odds[g.value], r.markers?.[g.value]), value: r => markerValue(r.odds[g.value], r.markers?.[g.value]), z: '0%', color: r => (g.value === 'playoffs' ? probShade : chanceShade)(markerValue(r.odds[g.value], r.markers?.[g.value])) }))
+  const makeTitleCol = ([key, label, desc]) => ({ key, label, desc, text: r => titleOdds(r, key), value: r => r.title?.[key] ?? null, z: '0%', color: r => chanceShade(r.title?.[key]) })
+  const titleCols = (playoffView ? [...ROUND_COLS, ...TITLE_COLS] : [...TITLE_COLS, ...ROUND_COLS]).map(makeTitleCol)
   const teamTip = 'Team and proven clinch or elimination status.'
   const recordTip = 'Regular-season record; sorts by winning percentage.'
   const seedsTip = 'Chances of seeds 1–7. Sorts by seed strength, weighted toward higher seeds; missing the field counts zero.'
-  const displayedTitleCols = titleCols.slice(0, 2)
+  const displayedTitleCols = playoffView ? titleCols : titleCols.slice(0, 2)
+  const seedCols = playoffView ? [] : Array.from({ length: 7 }, (_, i) => ({ label: `Seed ${i + 1}`, desc: `Chance of finishing as seed ${i + 1}.`, imageHidden: i > 0, ...(i === 0 ? { image: { label: 'Seeds' }, stack: r => Object.assign(r.seedOdds.map((value, seed) => ({ value, color: SEED_COLORS[seed] })), { text: false }), barWidth: focused ? 112 : 52 } : {}), text: r => formatOdds(r.seedOdds[i]), value: r => r.seedOdds[i] ?? null, z: '0%' }))
   const spec = clinchExportSpec({
     name: `${conference.name} playoff probability`, qualifier: seasonLabel(data.season), rows,
-    description: 'Playoff, division, No. 1 seed, conference title and championship chances.',
+    description: playoffView ? 'Chances of advancing through the playoffs and winning the championship.' : 'Playoff, division, No. 1 seed, conference title and championship chances.',
     context: [
       { kind: 'summary', text: simulationSummary(data, championship) },
-      { kind: 'legend', items: [{ label: 'Division winners' }, ...SEED_COLORS.slice(0, 4).map((swatch, i) => ({ label: String(i + 1), swatch })), { label: '·' }, { label: 'Wild cards' }, ...SEED_COLORS.slice(4).map((swatch, i) => ({ label: String(i + 5), swatch }))] },
+      ...(!playoffView ? [{ kind: 'legend', items: [{ label: 'Division winners' }, ...SEED_COLORS.slice(0, 4).map((swatch, i) => ({ label: String(i + 1), swatch })), { label: '·' }, { label: 'Wild cards' }, ...SEED_COLORS.slice(4).map((swatch, i) => ({ label: String(i + 5), swatch }))] }] : []),
     ],
     notes: [`${simulationCount(data, championship)} simulations, computed ${formatComputed(data.computedAt)}. Elo and home field determine game probabilities; ratings stay fixed within each simulation, with no simulated ties.`],
-    guide: [{ label: 'Team', desc: teamTip }, { label: 'Record', desc: recordTip }, ...goalCols, ...displayedTitleCols, { label: 'Seeds', desc: seedsTip }],
+    guide: [{ label: 'Team', desc: teamTip }, { label: 'Record', desc: recordTip }, ...goalCols, ...displayedTitleCols, ...(!playoffView ? [{ label: 'Seeds', desc: seedsTip }] : [])],
     cols: [
       { label: 'Team', desc: 'Team name.', text: r => r.team.displayName, logo: r => r.team.abbrName, weight: () => 'bold' },
       { label: 'Record', desc: 'Completed regular-season record.', text: recordText },
-      ...goalCols, ...titleCols,
-      ...Array.from({ length: 7 }, (_, i) => ({ label: `Seed ${i + 1}`, desc: `Chance of finishing as seed ${i + 1}.`, imageHidden: i > 0, ...(i === 0 ? { image: { label: 'Seeds' }, stack: r => Object.assign(r.seedOdds.map((value, seed) => ({ value, color: SEED_COLORS[seed] })), { text: false }), barWidth: focused ? 112 : 52 } : {}), text: r => formatOdds(r.seedOdds[i]), value: r => r.seedOdds[i] ?? null, z: '0%' })),
+      ...goalCols, ...titleCols, ...seedCols,
     ],
-    api: { path: '/playoffs/odds', params: { season: data.season, rules: data.rules }, note: `${conference.name}; sorted by ${sorter.sort.key} ${sorter.sort.asc ? 'ascending' : 'descending'}. Title columns come from GET /api/playoffs/championship with the same season and rules.`, fields: { Team: 'team.displayName', Record: 'wins-losses[-ties]', ...Object.fromEntries(GOALS.map(g => [g.label, `odds.${g.value}`])), ...Object.fromEntries(titleCols.map(c => [c.label, `/playoffs/championship teams[].${c.key}, matched by team.teamId`])), Seeds: 'seedOdds[0..6]' } },
+    api: { path: '/playoffs/odds', params: { season: data.season, rules: data.rules }, note: `${conference.name}; sorted by ${sorter.sort.key} ${sorter.sort.asc ? 'ascending' : 'descending'}. Title columns come from GET /api/playoffs/championship with the same season and rules.`, fields: { Team: 'team.displayName', Record: 'wins-losses[-ties]', ...Object.fromEntries(goalCols.map(g => [g.label, `odds.${g.key}`])), ...Object.fromEntries(titleCols.map(c => [c.label, `/playoffs/championship teams[].${c.key}, matched by team.teamId`])), ...(!playoffView ? { Seeds: 'seedOdds[0..6]' } : {}) } },
   }, r => clinchIcons(r.markers))
   const header = (key, label, tip) => <SortTh key={key} sortKey={key} tip={tip} state={sorter.sort} onSort={sorter.click} className={key === 'team' ? '!px-1' : 'text-right !px-1'}>{label}</SortTh>
   return <section aria-label={`${conference.name} probability`} className="min-w-0">
@@ -96,20 +113,20 @@ function ConferenceProbability({ conference, data, clinch, championship, focused
         {header('record', 'Record', recordTip)}
         {goalCols.map(c => header(c.key, c.label, c.desc))}
         {displayedTitleCols.map(c => header(c.key, c.label, c.desc))}
-        {header('seeds', 'Seeds', seedsTip)}
+        {!playoffView && header('seeds', 'Seeds', seedsTip)}
       </tr></thead>
       <tbody>{rows.map((r, i) => <tr key={r.team.teamId} className={`border-t border-line ${i % 2 ? 'bg-surface' : 'bg-bg'}`}>
         <td className="px-1 py-1.5"><span className="inline-flex items-center gap-1.5"><TeamLink team={r.team} season={data.season} /><ClinchBadge markers={r.markers} compact /></span></td>
         <td className="px-1 num text-right">{recordText(r)}</td>
         {goalCols.map(c => <td key={c.key} className="px-1 num text-right" style={{ background: c.color(r) }}>{c.text(r)}</td>)}
-        {displayedTitleCols.map(c => <td key={c.key} className="px-1 num text-right" style={{ background: c.color(r) }}><InfoTip text={`Reach round 2: ${titleOdds(r, 'round2')}; conference final: ${titleOdds(r, 'conferenceFinal')}.`}><span>{c.text(r)}</span></InfoTip></td>)}
-        <td className="px-1"><SeedBar seedOdds={r.seedOdds} size={focused ? 112 : 52} /></td>
+        {displayedTitleCols.map(c => <td key={c.key} className="px-1 num text-right" style={{ background: c.color(r) }}>{playoffView ? c.text(r) : <InfoTip text={`Reach round 2: ${titleOdds(r, 'round2')}; conference final: ${titleOdds(r, 'conferenceFinal')}.`}><span>{c.text(r)}</span></InfoTip>}</td>)}
+        {!playoffView && <td className="px-1"><SeedBar seedOdds={r.seedOdds} size={focused ? 112 : 52} /></td>}
       </tr>)}</tbody>
     </table></div>
   </section>
 }
 
-export default function OddsTab({ season, rules }) {
+export default function OddsTab({ season, rules, playoffView: playoffViewProp, picture: pictureProp }) {
   const [view, setView] = useState('table')
   const [params, setParams] = useSearchParams()
   const conf = ['AFC', 'NFC'].includes(params.get('conf')) ? params.get('conf') : null
@@ -118,12 +135,16 @@ export default function OddsTab({ season, rules }) {
     value ? next.set('conf', value) : next.delete('conf')
     return next
   }, { replace: true })
+  const loaded = usePlayoffView(playoffViewProp === undefined ? season : null)
+  const playoffView = playoffViewProp ?? loaded.playoffView
+  const picture = pictureProp ?? loaded.picture
   const clinch = useClinch(season, rules)
   const { data, loading, error, retry } = usePlayoffLoad(season == null ? null : `playoffs-odds-${season}-${rules}`, () => getPlayoffOdds(season, 'madden'))
   const championship = usePlayoffLoad(season == null ? null : `playoffs-championship-${season}-${rules}`, () => getPlayoffChampionship(season, 'madden'))
   if (loading) return <p className="text-muted">Loading…</p>
   if (error) return <PlayoffError error={error} retry={retry}>Could not load playoff probability.</PlayoffError>
   if (!data?.conferences?.some(c => c.teams.length)) return <p className="text-muted">No playoff probability available.</p>
+  const displayedConferences = data.conferences.filter(c => !conf || data.conferences.length === 1 || c.name === conf)
   return <>
     <div className="flex flex-wrap gap-2 mb-2">
     <div className="flex border border-line rounded overflow-hidden w-fit" role="group" aria-label="Probability view">
@@ -135,10 +156,10 @@ export default function OddsTab({ season, rules }) {
     </div>
     <p className="text-xs text-muted mb-2">{simulationSummary(data, championship.data)}</p>
     {view === 'history' ? <OddsHistory key={data.season} season={data.season} currentTeams={data.conferences.flatMap(c => c.teams)} /> : <>
-      {championship.error && <p className="text-xs text-muted mb-2">Title probabilities unavailable. Playoff probabilities are shown below.</p>}
-      {data.conferences.filter(c => !conf || data.conferences.length === 1 || c.name === conf).some(c => c.teams.some(r => clinchIcons(teamMarker(clinch, r.team.teamId)).length)) && <div className="mb-3"><ClinchKey /></div>}
-      <SeedLegend />
-      <div className={`grid grid-cols-1 ${conf || data.conferences.length === 1 ? '' : 'xl:grid-cols-2'} gap-4`}>{data.conferences.filter(c => !conf || data.conferences.length === 1 || c.name === conf).map(conference => <ConferenceProbability key={conference.name} conference={conference} data={data} clinch={clinch} championship={championship.data} focused={!!conf} />)}</div>
+      {championship.error && <p className="text-xs text-muted mb-2">{playoffView ? 'Title probabilities unavailable.' : 'Title probabilities unavailable. Playoff probabilities are shown below.'}</p>}
+      {displayedConferences.some(c => visibleTeams(c, picture, championship.data, playoffView).some(r => clinchIcons(teamMarker(clinch, r.team.teamId)).length)) && <div className="mb-3"><ClinchKey /></div>}
+      {!playoffView && <SeedLegend />}
+      <div className={`grid grid-cols-1 ${conf || data.conferences.length === 1 ? '' : 'xl:grid-cols-2'} gap-4`}>{displayedConferences.map(conference => <ConferenceProbability key={`${conference.name}-${playoffView ? 'playoffs' : 'regular'}`} conference={conference} data={data} clinch={clinch} championship={championship.data} focused={!!conf} playoffView={playoffView} picture={picture} />)}</div>
     </>}
     <Calibration season={data.season} />
   </>

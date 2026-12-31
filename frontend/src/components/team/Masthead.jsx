@@ -10,14 +10,16 @@ import InfoTip from '../InfoTip'
 import { teamLogoUrl } from '../../utils/teamLogo'
 import { ordinal, rankTone } from '../../utils/teamProfile'
 import { seasonNumber } from '../../utils/seasons'
+import { playoffRun } from '../../utils/playoffRounds'
+import { isPlayoffView } from '../../utils/playoffView'
 
-function Kpi({ label, value, tip, rank, rankWord = '', neutral, note, delta, className = '' }) {
+function Kpi({ label, value, textValue, tip, rank, rankWord = '', neutral, note, delta, className = '' }) {
   return (
     <div className={`bg-bg px-4 py-3 min-w-0 ${className}`}>
       <dt className="text-xs font-semibold uppercase tracking-wide text-muted truncate">
         {tip ? <InfoTip text={tip}>{label}</InfoTip> : label}
       </dt>
-      <dd className="font-display font-extrabold text-3xl sm:text-4xl leading-none mt-1 num">{value}</dd>
+      <dd className={`font-display font-extrabold mt-1 num ${textValue ? 'text-xl sm:text-2xl leading-tight' : 'text-3xl sm:text-4xl leading-none'}`}>{value}</dd>
       <dd className="text-xs mt-1.5 flex items-center gap-2 flex-wrap num">
         {rank && <span className={`font-semibold ${neutral ? 'text-ink' : ({ good: 'text-good', bad: 'text-bad', muted: 'text-muted' })[rankTone(rank.rank, rank.of)]}`}>{ordinal(rank.rank)}{rankWord} of {rank.of}</span>}
         {note && <span className="text-muted">{note}</span>}
@@ -33,19 +35,30 @@ export default function Masthead({ team, season, seasons, onSeason, kpis }) {
   const odds = usePlayoffLoad(season == null ? null : `playoffs-odds-${season}-madden`, () => getPlayoffOdds(season, 'madden'))
   const rows = odds.data?.conferences?.flatMap(c => c.teams) ?? []
   const row = rows.find(r => r.team.teamId === team.teamId)
-  const picture = usePlayoffLoad(row ? `playoffs-picture-${season}-madden` : null, () => getPlayoffPicture(season, 'madden'))
+  const picture = usePlayoffLoad(season == null ? null : `playoffs-picture-${season}-madden`, () => getPlayoffPicture(season, 'madden'))
   const clinch = usePlayoffLoad(row ? `playoffs-clinch-${season}-madden` : null, () => getPlayoffClinch(season, 'madden'))
   const markers = teamMarker(clinch.data, team.teamId)
   const probability = row?.odds?.playoffs
   const available = Number.isFinite(probability)
+  const playoffView = isPlayoffView(picture.data)
+  const past = seasons?.length > 0 && season !== seasons.at(-1)
   const standing = picture.data?.conferences?.flatMap(c => [...c.seeds, ...c.hunt]).find(r => r.team.teamId === team.teamId)
   const seed = standing ? standing.seed ? `${ordinal(standing.seed)} seed · ${standing.divisionWinner ? 'Division winner' : 'Wild card'}` : markers?.playoffs === 'eliminated' ? null : 'Outside the field' : null
-  const values = [...kpis, {
-    label: 'Playoffs', rawValue: available ? markerValue(probability, markers?.playoffs) : null, value: available ? markerOdds(probability, markers?.playoffs) : '—',
-    note: available ? [seed, ...clinchTexts(markers)].filter(Boolean).join(' · ') : null,
-    tip: 'Probability of making the playoffs from simulations of the remaining season. Clinched and eliminated values are proven under Madden tiebreak rules. Rank compares all teams; the note shows the current playoff seed.',
-    rank: available ? rankIn(markerSort(probability, markers?.playoffs), rows.map(r => markerSort(r.odds?.playoffs, teamMarker(clinch.data, r.team.teamId)?.playoffs))) : null,
-  }]
+  const playoffKpi = playoffView
+    ? {
+        label: 'Playoffs', rawValue: null, textValue: true,
+        value: playoffRun(picture.data, team.teamId, past),
+        note: standing?.seed ? `${ordinal(standing.seed)} seed · ${standing.divisionWinner ? 'Division winner' : 'Wild card'}` : null,
+        tip: 'Postseason result or next scheduled playoff game.',
+        rank: null,
+      }
+    : {
+        label: 'Playoffs', rawValue: available ? markerValue(probability, markers?.playoffs) : null, value: available ? markerOdds(probability, markers?.playoffs) : '—',
+        note: available ? [seed, ...clinchTexts(markers)].filter(Boolean).join(' · ') : null,
+        tip: 'Probability of making the playoffs from simulations of the remaining season. Clinched and eliminated values are proven under Madden tiebreak rules. Rank compares all teams; the note shows the current playoff seed.',
+        rank: available ? rankIn(markerSort(probability, markers?.playoffs), rows.map(r => markerSort(r.odds?.playoffs, teamMarker(clinch.data, r.team.teamId)?.playoffs))) : null,
+      }
+  const values = [...kpis, playoffKpi]
   const wash = 'linear-gradient(100deg, color-mix(in srgb, var(--team-c) 26%, transparent) 0%, color-mix(in srgb, var(--team-c) 10%, transparent) 40%, transparent 78%)'
   return (
     <>

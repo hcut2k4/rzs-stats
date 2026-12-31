@@ -202,7 +202,7 @@ export const headerSpec = (team, season, kpis) => {
     context: kpis.map(r => ({ kind: 'summary', imageHidden: true, text: `${r.label}: ${r.value ?? '—'}${r.rank ? ` · ${ordinal(r.rank.rank)}${r.rankWord ?? ''} of ${r.rank.of}` : ''}${r.note ? ` · ${r.note}` : ''}${r.delta ? ` · ${r.delta.minor ? '' : r.delta.up ? '▲ ' : '▼ '}${r.delta.text}` : ''}` })),
     cols: [
       { label: 'Label', desc: 'Headline statistic.', text: r => r.label },
-      { label: 'Value', desc: 'Displayed statistic.', text: r => r.value === '—' ? '' : r.value ?? '', value: r => 'rawValue' in r ? r.rawValue : (r.value === '—' ? null : r.label === 'Record' ? null : Number(String(r.value).replace('%', '')) / (String(r.value).endsWith('%') ? 100 : 1)), keepText: true, z: r => String(r.value).endsWith('%') ? '0.0%' : r.label === 'Record' ? null : '0.00' },
+      { label: 'Value', desc: 'Displayed statistic.', text: r => r.value === '—' ? '' : r.value ?? '', value: r => 'rawValue' in r ? r.rawValue : (r.value === '—' ? null : r.label === 'Record' ? null : Number(String(r.value).replace('%', '')) / (String(r.value).endsWith('%') ? 100 : 1)), keepText: true, z: r => String(r.value).endsWith('%') ? '0.0%' : r.label === 'Record' || ('rawValue' in r && r.rawValue == null) ? null : '0.00' },
       { label: 'Rank', desc: 'League rank and number of teams.', text: r => r.rank ? `${ordinal(r.rank.rank)}${r.rankWord ?? ''} of ${r.rank.of}` : '' },
       { label: 'Note', desc: 'Context for the statistic.', text: r => r.note ?? '' },
       { label: 'Delta', desc: 'Change from the previous season.', text: r => r.delta ? `${r.delta.minor ? '' : r.delta.up ? '▲ ' : '▼ '}${r.delta.text}` : '' },
