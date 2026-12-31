@@ -227,7 +227,7 @@ class GameRepositoryTest {
         var config = new EloConfigService(configs, new PlayoffCacheInvalidation(new ConcurrentMapCacheManager()));
         var engine = new EloService();
         var elo = new EloQueryService(new EloHistoryService(gameRepository, config, engine, new OwnerChangeService()), engine, gameRepository);
-        var http = MockMvcBuilders.standaloneSetup(new StatsController(null, elo, null, config)).build();
+        var http = MockMvcBuilders.standaloneSetup(new StatsController(null, elo, null, config, null)).build();
         http.perform(get("/api/elo/upcoming")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].week").value(18));
     }

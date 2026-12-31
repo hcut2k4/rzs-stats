@@ -11,6 +11,7 @@ public class TeamEfficiencyCalculator {
     private static final int SIMMED_CATCHES_ALLOWED_CUTOFF = 15;
 
     public boolean simmed(TeamGameStatEntity a, TeamGameStatEntity b) {
+        if (a == null || b == null) return false;
         return Objects.requireNonNullElse(a.getCatchesAllowed(), 0) + Objects.requireNonNullElse(b.getCatchesAllowed(), 0)
                 >= SIMMED_CATCHES_ALLOWED_CUTOFF;
     }

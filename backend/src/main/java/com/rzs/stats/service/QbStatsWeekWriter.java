@@ -24,7 +24,7 @@ public class QbStatsWeekWriter {
     }
 
     @Transactional
-    @CacheEvict(value = {"qbStats", "teamEfficiency"}, allEntries = true, condition = "#result")
+    @CacheEvict(value = {"qbStats", "teamEfficiency", "winExpectancy", "games"}, allEntries = true, condition = "#result")
     public boolean replaceWeek(int season, int stage, int week, List<QbGameStatEntity> rows, List<TeamGameStatEntity> teamRows) {
         var oldQb = repository.findInScope(season, week, week).stream().sorted(Comparator.comparing(QbGameStatEntity::getRosterId)).map(QbStatsWeekWriter::values).toList();
         var newQb = rows.stream().sorted(Comparator.comparing(QbGameStatEntity::getRosterId)).map(QbStatsWeekWriter::values).toList();
@@ -46,7 +46,7 @@ public class QbStatsWeekWriter {
     }
 
     @Transactional
-    @CacheEvict(value = "teamEfficiency", allEntries = true, condition = "#result")
+    @CacheEvict(value = {"teamEfficiency", "winExpectancy", "games"}, allEntries = true, condition = "#result")
     public boolean backfillCatchesAllowed(int season, int week, Map<String, Integer> catchesAllowed) {
         var missing = teamRepository.findInScope(season, week, week).stream()
                 .filter(t -> t.getCatchesAllowed() == null && catchesAllowed.containsKey(t.getTeam().getAbbrName())).toList();

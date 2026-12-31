@@ -12,6 +12,7 @@ import InfoTip from '../components/InfoTip'
 import Tabs from '../components/Tabs'
 import SeasonHistoryTab from '../components/SeasonHistoryTab'
 import WeeklyTab from '../components/WeeklyTab'
+import ExpectedWinsTab from '../components/ExpectedWinsTab'
 import ScheduleTab from '../components/ScheduleTab'
 import { goodBadColor, divergeColor } from '../utils/heat'
 import { seasonLabel, seasonNumber } from '../utils/seasons'
@@ -27,6 +28,7 @@ const TABS = [
   { value: 'history', label: 'Season History' },
   { value: 'weekly', label: 'Week by Week' },
   { value: 'sos', label: <><span className="min-[360px]:hidden">SoS</span><span className="hidden min-[360px]:inline">Strength of Schedule</span></> },
+  { value: 'expected', label: 'Expected Wins' },
 ]
 const TAB_VALUES = TABS.map(t => t.value)
 
@@ -205,6 +207,7 @@ export default function StandingsPage() {
     standings: season != null ? `${seasonLabel(season)}${gamesLabel ? ` · ${gamesLabel}` : ''} · ranked by PyPAT` : null,
     history: 'W-L, PyPAT and Luck across every season',
     weekly: season != null ? `${seasonLabel(season)} · Each team's PyPAT so far, after every week` : null,
+    expected: season != null ? `${seasonLabel(season)} · Regular season only` : null,
     sos: season != null ? `${seasonLabel(season)} · Schedule so far against schedule left` : null,
   }[tab]
 
@@ -249,7 +252,7 @@ export default function StandingsPage() {
         )}
       </PageHeader>
 
-      <Tabs value={tab} onChange={setTab} tabs={TABS} />
+      <Tabs wrap value={tab} onChange={setTab} tabs={TABS} />
 
       {tab === 'history' && (historyError
         ? (
@@ -261,6 +264,10 @@ export default function StandingsPage() {
         : history === null
           ? <p className="text-muted">Loading…</p>
           : <SeasonHistoryTab data={history} />)}
+
+      {tab === 'expected' && (season == null && error
+        ? <p className="text-bad">{error}</p>
+        : <ExpectedWinsTab season={season} teams={standingsSeason === season ? standings : []} />)}
 
       {tab === 'weekly' && (season == null && error
         ? <p className="text-bad">{error}</p>

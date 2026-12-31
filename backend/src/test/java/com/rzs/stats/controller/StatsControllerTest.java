@@ -32,6 +32,7 @@ class StatsControllerTest {
     @Autowired MockMvc mvc;
     @MockBean StatsService statsService;
     @MockBean com.rzs.stats.service.TeamEfficiencyService efficiencyService;
+    @MockBean com.rzs.stats.service.WinExpectancyService winExpectancyService;
 
     @Test
     void getStandings_returns200WithList() throws Exception {

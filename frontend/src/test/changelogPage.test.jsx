@@ -9,8 +9,8 @@ it('renders the dated changelog with every feature and the shared Elo scale', ()
   renderAt('/changelog')
 
   expect(screen.getByRole('heading', { level: 1, name: "What's new in the Red Zone" })).toBeInTheDocument()
-  expect(screen.getByText('Red Zone Stats · Nov 11 – Dec 30, 2026')).toBeInTheDocument()
-  for (const name of ['Latest fixes', 'Also since launch', 'Playoffs', 'Elo Ratings', 'QB Rankings', 'Team Efficiency', 'Home Page', 'Standings', 'Export Anything', 'Also new']) {
+  expect(screen.getByText('Red Zone Stats · Nov 11 – Dec 31, 2026')).toBeInTheDocument()
+  for (const name of ['Post-Game Win Expectancy', 'Latest fixes', 'Also since launch', 'Playoffs', 'Elo Ratings', 'QB Rankings', 'Team Efficiency', 'Home Page', 'Standings', 'Export Anything', 'Also new']) {
     expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument()
   }
   const tiers = within(screen.getByRole('list', { name: "Matchup tiers by favorite's win chance" })).getAllByRole('listitem')
@@ -32,6 +32,7 @@ it('links the feature index, app pages, and full screenshots', () => {
     expect(document.getElementById(link.hash.slice(1))).toBeInTheDocument()
   }
   for (const [name, path] of [
+    ['Who deserved it', '/games?tab=deserved'], ['Expected Wins', '/standings?tab=expected'],
     ['Playoffs → Picture', '/playoffs?tab=picture'],
     ['Elo → Games', '/elo?tab=games'], ['QB leaderboard', '/qb'],
     ['Efficiency overview', '/efficiency'], ['Best Games Ahead', '/'],

@@ -18,7 +18,7 @@ public class CacheNames {
     public static final List<String> PLAYOFF = List.of("playoffOdds", "playoffBaseline", "playoffChampionship", "leverage",
             "playoffClinch", "playoffPath", "playoffWhatIf", "playoffScenarios");
     private static final List<String> SITE_NAMES = List.of("standings", "games", "weeks", "seasons", "seasonTrends",
-            "weeklyTrends", "seasonGames", "eloHistory", "qbStats", "teamEfficiency", "playoffPicture", "eloCalibration");
+            "weeklyTrends", "seasonGames", "eloHistory", "qbStats", "teamEfficiency", "winExpectancy", "playoffPicture", "eloCalibration");
 
     @Bean
     public CacheManagerCustomizer<CaffeineCacheManager> playoffCaches() {

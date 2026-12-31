@@ -4,9 +4,11 @@ import com.rzs.stats.model.dto.GameDto;
 import com.rzs.stats.model.dto.SeasonWeekDto;
 import com.rzs.stats.model.dto.StandingDto;
 import com.rzs.stats.model.dto.TeamEfficiencyDto;
+import com.rzs.stats.model.dto.WinExpectancyDto;
 import com.rzs.stats.service.QbStatsService.Stage;
 import com.rzs.stats.service.StatsService;
 import com.rzs.stats.service.TeamEfficiencyService;
+import com.rzs.stats.service.WinExpectancyService;
 import com.rzs.stats.service.EloQueryService;
 import com.rzs.stats.model.dto.EloDtos;
 import com.rzs.stats.model.dto.EloConfig;
@@ -27,26 +29,36 @@ public class StatsController {
     private final EloQueryService elo;
 
     private final TeamEfficiencyService efficiency;
+    private final WinExpectancyService winExpectancy;
 
     private final EloConfigService eloConfig;
 
-    public StatsController(StatsService statsService, EloQueryService elo, TeamEfficiencyService efficiency, EloConfigService eloConfig) {
+    public StatsController(StatsService statsService, EloQueryService elo, TeamEfficiencyService efficiency,
+                           EloConfigService eloConfig, WinExpectancyService winExpectancy) {
         this.statsService = statsService;
         this.elo = elo;
         this.efficiency = efficiency;
         this.eloConfig = eloConfig;
+        this.winExpectancy = winExpectancy;
     }
 
     @GetMapping("/efficiency")
     public List<TeamEfficiencyDto> getEfficiency(@RequestParam int season, @RequestParam(defaultValue = "REGULAR") String stage) {
+        return efficiency.efficiency(season, parseStage(season, stage));
+    }
+
+    @GetMapping("/win-expectancy")
+    public WinExpectancyDto getWinExpectancy(@RequestParam int season, @RequestParam(defaultValue = "REGULAR") String stage) {
+        return winExpectancy.winExpectancy(season, parseStage(season, stage));
+    }
+
+    private Stage parseStage(int season, String stage) {
         if (season < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid season");
-        Stage parsed;
         try {
-            parsed = Stage.valueOf(stage.toUpperCase(Locale.ROOT));
+            return Stage.valueOf(stage.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid Stage");
         }
-        return efficiency.efficiency(season, parsed);
     }
 
     @GetMapping("/elo/config")

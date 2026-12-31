@@ -1,6 +1,6 @@
 import { useSyncLine } from '../utils/useSyncLine'
 import { Link } from 'react-router-dom'
-import { PYPAT_TIP, SOS_TIP, eloMarginTip } from '../utils/siteCopy'
+import { PGWE_EXPLANATION, PGWE_LIMITS, PYPAT_TIP, SOS_TIP, eloMarginTip } from '../utils/siteCopy'
 import { TANYA_BENCHMARK, RUSHPLUS_TIP } from '../utils/qb'
 import { METRICS } from '../utils/efficiencyMetrics'
 import { getPublicEloConfig } from '../api/client'
@@ -48,9 +48,21 @@ const STATS = config => [
     ],
   },
   {
-    name: 'Expected Wins',
-    def: 'Two ways: PyPAT wins and Elo wins. Team profiles also show a projected record.',
+    name: 'Post-Game Win Expectancy (PGWE)',
+    def: PGWE_EXPLANATION,
     bullets: [
+      'It compares first-down rate, yards per set of downs and turnovers. Moving the ball farther, earning first downs more often and giving the ball away less all help.',
+      'It deliberately leaves out touchdowns, field goals, red zone results, rushing attempts, Elo and home field.',
+      PGWE_LIMITS,
+      'Simulated games count. Games without usable stats are left out of both actual and expected wins.',
+      'Luck asks whether your points matched your record. This asks whether your play did.',
+    ],
+  },
+  {
+    name: 'Expected Wins',
+    def: 'PGWE, PyPAT and Elo each estimate wins differently. Team profiles also show a projected record.',
+    bullets: [
+      'Expected Wins on Standings adds up replay chances across the regular season. A 70% chance adds 0.7 expected wins. A tie counts as half an actual win. Bars to the right show how many extra games a team won, bars to the left how many it fell short.',
       'PyPAT wins: expected wins based on points scored and allowed. Actual wins minus PyPAT wins is Luck',
       'Elo wins: expected wins from adding up each regular-season game\'s pregame win probability, accounting for opponent strength and home field',
       'Projected record: current wins plus the Elo win probability of every remaining game, rounded to whole games',
@@ -242,6 +254,7 @@ const PAGES = [
       'The chart’s lines sit at 50%, an average opponent, and a team at 50% or higher counts as tougher. The four corners are: hard part still ahead, no easy road all season, smooth sailing all season, and hard part over. Ranks count 1 as the hardest, and the change is SoS Left minus SoS Played in percentage points',
       'Click or tap a logo for one team’s figures. The chart is for the current season while games remain',
       'SoS Played, Left and Total share one source. Previous-season opponent quality through Week 9; current-season quality from Week 10 through the playoffs. Finished seasons use their own season. The toggle overrides the default.',
+      'Expected Wins ranks teams by actual wins minus PGWE expected wins for the selected regular season',
       'All columns sortable; every table here exports to Excel, CSV, an image or an AI-ready text block',
     ],
   },
@@ -258,6 +271,7 @@ const PAGES = [
     name: 'Games',
     bullets: [
       'Game results by season and week',
+      'Who deserved it puts the actual winner on the right and groups wins below 50% at the bottom. Select a game to compare the three stats.',
       'Filter by regular season or playoffs; opens on the latest playoff round once the regular season ends',
       'Links to full recaps on NeonSportz',
       'Export the week\'s results to Excel, CSV, an image or an AI-ready text block',
@@ -286,6 +300,7 @@ const PAGES = [
 ]
 
 const EXPORTS = [
+  'Who deserved it and Expected Wins export a chart as PNG. Excel, CSV and AI include one row per game with both teams’ stats or one row per team with season totals.',
   'Every table and data list has four buttons: XLSX, CSV, PNG and AI. Every row of the table, in its current sort and columns.',
   'XLSX and CSV download the data. PNG copies an image of the whole table to your clipboard, or downloads it if your browser cannot copy images (Firefox). A table too large to draw as an image says so; CSV and AI always carry every row',
   'CSV, XLSX and AI carry the exact numbers behind the table, not the rounded text on screen: a 87.4% win probability exports as 0.874, so 0.5 means 50%. The PNG shows the table as the page does, with its badges, colors, bars, legends and footnotes',

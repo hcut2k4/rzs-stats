@@ -224,15 +224,15 @@ class SyncSettingsPersistenceTest {
         assertThat(writer.replaceWeek(0, 1, 0, List.of(qb), List.of(stats))).isTrue();
         var qbId = qbRows.findAll().getFirst().getId();
         var teamId = teamRows.findAll().getFirst().getId();
-        for (String name : List.of("qbStats", "teamEfficiency")) caches.getCache(name).put("keep", "value");
+        for (String name : List.of("qbStats", "teamEfficiency", "winExpectancy", "games")) caches.getCache(name).put("keep", "value");
         var sameQb = new QbGameStatEntity(); sameQb.setRosterId("qb"); sameQb.setPlayerName("QB"); sameQb.setStageIndex(1); sameQb.setTeam(team);
         var sameStats = new TeamGameStatEntity(); sameStats.setTeam(team); sameStats.setStageIndex(1); sameStats.setFgMade(1);
         assertThat(writer.replaceWeek(0, 1, 0, List.of(sameQb), List.of(sameStats))).isFalse();
         assertThat(qbRows.findAll().getFirst().getId()).isEqualTo(qbId);
         assertThat(teamRows.findAll().getFirst().getId()).isEqualTo(teamId);
-        for (String name : List.of("qbStats", "teamEfficiency")) assertThat(caches.getCache(name).get("keep", String.class)).isEqualTo("value");
+        for (String name : List.of("qbStats", "teamEfficiency", "winExpectancy", "games")) assertThat(caches.getCache(name).get("keep", String.class)).isEqualTo("value");
         sameStats.setFgMade(2);
         assertThat(writer.replaceWeek(0, 1, 0, List.of(sameQb), List.of(sameStats))).isTrue();
-        for (String name : List.of("qbStats", "teamEfficiency")) assertThat(caches.getCache(name).get("keep")).isNull();
+        for (String name : List.of("qbStats", "teamEfficiency", "winExpectancy", "games")) assertThat(caches.getCache(name).get("keep")).isNull();
     }
 }

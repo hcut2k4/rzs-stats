@@ -1,5 +1,7 @@
 package com.rzs.stats.model.dto;
 
+import com.rzs.stats.model.entity.TeamEntity;
+
 public class TeamDto {
     private Integer teamId;
     private String displayName;
@@ -20,6 +22,11 @@ public class TeamDto {
         this.conference = conference;
         this.primaryColor = primaryColor;
         this.logoId = logoId;
+    }
+
+    public static TeamDto fromEntity(TeamEntity team) {
+        return new TeamDto(team.getTeamId(), team.getDisplayName(), team.getAbbrName(),
+                team.getCityName(), team.getConference(), team.getPrimaryColor(), team.getLogoId());
     }
 
     public Integer getTeamId() { return teamId; }

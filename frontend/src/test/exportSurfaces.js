@@ -1,4 +1,6 @@
 export const exportSurfaces = [
+  { name: 'DeservedTab', file: 'components/DeservedTab.jsx', specs: { 'weekly-deserved': 'test/winExpectancy.test.jsx' } },
+  { name: 'ExpectedWinsTab', file: 'components/ExpectedWinsTab.jsx', specs: { 'season-expected-wins': 'test/winExpectancy.test.jsx' } },
   { name: 'Bracket', file: 'components/playoffs/Bracket.jsx', specs: { 'playoff-bracket': 'test/bracket.test.jsx' } },
   { name: 'ScheduleTab', file: 'components/ScheduleTab.jsx', specs: { 'schedule-strength': 'test/scheduleTab.test.jsx' } },
   { name: 'SeasonHistoryTab', file: 'components/SeasonHistoryTab.jsx', specs: { 'season-history': 'test/exportCoreTables.test.jsx' } },

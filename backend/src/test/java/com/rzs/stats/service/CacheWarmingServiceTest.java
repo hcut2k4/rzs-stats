@@ -26,6 +26,7 @@ class CacheWarmingServiceTest {
     @Mock com.rzs.stats.playoffs.LeverageService leverage;
     @Mock OddsSnapshotService snapshots;
     @Mock TeamEfficiencyService efficiency;
+    @Mock WinExpectancyService winExpectancy;
     @Mock com.rzs.stats.playoffs.ClinchService clinch;
     CacheWarmingService warming;
 
@@ -35,7 +36,7 @@ class CacheWarmingServiceTest {
 
     @BeforeEach
     void setUp() {
-        warming = new CacheWarmingService(stats, elo, qb, odds, snapshots, leverage, championship, new com.rzs.stats.playoffs.ComputeGate(2, 100), clinch, invalidation(), efficiency);
+        warming = new CacheWarmingService(stats, elo, qb, odds, snapshots, leverage, championship, new com.rzs.stats.playoffs.ComputeGate(2, 100), clinch, invalidation(), efficiency, winExpectancy);
         lenient().when(leverage.canonicalKey(null, null)).thenReturn(new com.rzs.stats.playoffs.LeverageService.Key(2, 11));
     }
 
@@ -58,13 +59,14 @@ class CacheWarmingServiceTest {
     }
 
     @Test
-    void warmsSeasonAndAlltimeQbBoardsAndMovementForTheLatestSeason() {
+    void warmsWinExpectancyAndQbBoardsForEverySeasonAndMovementForTheLatestSeason() {
         when(stats.getAvailableSeasons()).thenReturn(List.of(2, 0, 1));
         var baseline = new OddsService.Response(2, "madden", 10, 11, 20000, java.time.Instant.now(), List.of());
         when(odds.odds(null, "madden")).thenReturn(baseline);
         warming.warmCaches();
         for (int season : List.of(0, 1, 2)) {
             verify(qb).leaderboard(SEASON, season, null, REGULAR, null, false);
+            for (var stage : QbStatsService.Stage.values()) verify(winExpectancy).winExpectancy(season, stage);
         }
         verify(qb).leaderboard(ALLTIME, null, null, REGULAR, null, false);
         verify(qb).leaderboard(ALLTIME, null, null, PLAYOFFS, null, false);
