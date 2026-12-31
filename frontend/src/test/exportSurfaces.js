@@ -6,6 +6,7 @@ export const exportSurfaces = [
   { name: 'LeverageTab', file: 'components/playoffs/LeverageTab.jsx', specs: { 'leverage-swings': 'test/exportPlayoffs.test.jsx', 'leverage-games': 'test/exportPlayoffs.test.jsx' } },
   { name: 'OddsHistory', file: 'components/playoffs/OddsHistory.jsx', specs: { 'odds-history': 'test/exportCharts.test.jsx' } },
   { name: 'OddsTab', file: 'components/playoffs/OddsTab.jsx', specs: { 'odds-calibration': 'test/exportPlayoffs.test.jsx', 'odds-conference': 'test/exportPlayoffs.test.jsx' } },
+  { name: 'SeedsTab', file: 'components/playoffs/SeedsTab.jsx', specs: { 'playoff-seeds': 'test/playoffSeeds.test.jsx' } },
   { name: 'WhatIfTab', file: 'components/playoffs/WhatIfTab.jsx', specs: { 'whatif-probabilities': 'test/exportPlayoffs.test.jsx', 'whatif-picks': 'test/exportPlayoffs.test.jsx' } },
   { name: 'Fingerprint', file: 'components/team/Fingerprint.jsx', specs: { 'team-fingerprint': 'test/exportTeamPath.test.jsx' } },
   { name: 'FranchiseHistory', file: 'components/team/FranchiseHistory.jsx', specs: { 'team-franchise': 'test/exportTeamPath.test.jsx' } },

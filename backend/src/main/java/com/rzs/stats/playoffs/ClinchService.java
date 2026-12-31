@@ -14,7 +14,7 @@ import java.util.Map;
 
 @Service
 public class ClinchService {
-    public record Row(EloService.Team team, String playoffs, String division, String oneSeed) {}
+    public record Row(EloService.Team team, String playoffs, String division, String oneSeed, List<String> seeds) {}
     public record Response(int season, String rules, boolean exhaustive, List<Row> teams) {}
     private final SeasonStateLoader loader;
     private final ComputeGate gate;
@@ -55,11 +55,13 @@ public class ClinchService {
             var seeds = actual.get(t.conference());
             if (seeds != null) {
                 int seed = seeds.getOrDefault(t.abbr(), 8);
-                return new Row(state.identities().get(t.abbr()), marker(seed <= 7), marker(seed <= 4), marker(seed == 1));
+                return new Row(state.identities().get(t.abbr()), marker(seed <= 7), marker(seed <= 4), marker(seed == 1),
+                        ClinchAnalyzer.seedMarks(java.util.Set.of(seed)));
             }
             var markers = analysis.markers().get(t.abbr());
             return new Row(state.identities().get(t.abbr()), value(markers.get(ClinchAnalyzer.Goal.PLAYOFFS)),
-                    value(markers.get(ClinchAnalyzer.Goal.DIVISION)), value(markers.get(ClinchAnalyzer.Goal.ONE_SEED)));
+                    value(markers.get(ClinchAnalyzer.Goal.DIVISION)), value(markers.get(ClinchAnalyzer.Goal.ONE_SEED)),
+                    analysis.seeds().get(t.abbr()));
         }).toList());
     }
 

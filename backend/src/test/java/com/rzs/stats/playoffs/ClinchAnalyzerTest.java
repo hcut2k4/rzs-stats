@@ -37,6 +37,27 @@ class ClinchAnalyzerTest {
         }, Duration.ofMillis(1));
         assertFalse(timed.exhaustive());
         assertEquals(baseline.markers(), timed.markers());
+        assertEquals(baseline.seeds(), timed.seeds());
+    }
+
+    @Test
+    void seedTimeoutKeepsSettledGoalsAndDiscardsPartialPositions() {
+        var teams = List.of(new Team("A", "C", "D"), new Team("B", "C", "D"),
+                new Team("C", "C", "D"), new Team("D", "C", "D"));
+        var games = new ArrayList<Game>();
+        for (int week = 0; week < 17; week++) {
+            games.add(new Game(week, "A", "D", 1, 0));
+            if (week < 16) games.add(new Game(week, "B", "C", week % 2, 1 - week % 2));
+        }
+        var season = new Season(teams, games, List.of(new Matchup(17, "B", "C")));
+        var records = analyze(season, g -> { throw new AssertionError(); }, Duration.ZERO);
+        var timed = analyze(season, g -> {
+            java.util.concurrent.locks.LockSupport.parkNanos(Duration.ofMillis(100).toNanos());
+            return MaddenSeeding.madden27().seed(teams, g);
+        }, Duration.ofMillis(50));
+        assertTrue(timed.exhaustive());
+        assertEquals(records.markers(), timed.markers());
+        assertEquals(records.seeds(), timed.seeds());
     }
 
     @Test
@@ -158,9 +179,10 @@ class ClinchAnalyzerTest {
     }
 
     @Test
-    void reportsSearchRuntimeAtConfiguredSizes() {
+    void reportsSearchRuntimeAtConfiguredSizes() throws Exception {
         for (int n : List.of(8, 10, 12)) {
-            var source = ClinchOracleTest.league(42, 8, true);
+            var fixture = fixtures().get("104");
+            var source = n == 12 ? new Season(fixture.teams(), fixture.games(), List.of()) : ClinchOracleTest.league(42, 8, true);
             var games = new ArrayList<>(source.completed());
             var remaining = new ArrayList<>(source.remaining());
             while (remaining.size() < n) {

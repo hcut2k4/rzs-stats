@@ -3,24 +3,26 @@ import { Fragment, useEffect } from 'react'
 import { SortTh, useSorter } from '../components/SortTh'
 import { probShade } from '../utils/playoffOdds'
 import WhatIfTab from '../components/playoffs/WhatIfTab'
-import ClinchBadge, { useClinch, teamMarker, markerOdds, markerValue, markerSort, clinchIcons, ClinchKey } from '../components/playoffs/ClinchBadge'
+import ClinchBadge, { teamMarker, markerOdds, markerValue, markerSort, clinchIcons, ClinchKey } from '../components/playoffs/ClinchBadge'
 import { clinchExportSpec } from '../utils/clinchMarks'
 import OddsTab from '../components/playoffs/OddsTab'
 import LeverageTab from '../components/playoffs/LeverageTab'
+import SeedsTab from '../components/playoffs/SeedsTab'
 import { Link, useSearchParams } from 'react-router-dom'
-import { getPlayoffPicture, getSeasons } from '../api/client'
+import { getPlayoffClinch, getPlayoffPicture, getSeasons } from '../api/client'
 import PageHeader from '../components/PageHeader'
 import Tabs from '../components/Tabs'
 import InfoTip from '../components/InfoTip'
 import ExportMenu from '../components/ExportMenu'
 import { TeamLogo } from '../components/TeamLogo'
 import { useLoad } from '../utils/useLoad'
+import { usePlayoffLoad } from '../utils/usePlayoffLoad'
 import { seasonLabel, seasonNumber } from '../utils/seasons'
 import { weekName, playoffRoundText } from '../utils/playoffRounds'
 import { isPlayoffView } from '../utils/playoffView'
 import { recordText } from '../utils/teamProfile'
 
-const TABS = [{ value: 'picture', label: 'Picture' }, { value: 'probability', label: 'Probability' }, { value: 'leverage', label: 'Leverage' }, { value: 'whatif', label: 'What-If' }]
+const TABS = [{ value: 'picture', label: 'Picture' }, { value: 'seeds', label: 'Seeds' }, { value: 'probability', label: 'Probability' }, { value: 'leverage', label: 'Leverage' }, { value: 'whatif', label: 'What-If' }]
 const isOut = row => row.seed == null && row.markers?.playoffs === 'eliminated'
 const status = (row, hasClinch, playoffView) => row.seed != null ? row.divisionWinner ? playoffView ? 'Division winner' : 'Division leader' : 'Wild card' : playoffView ? 'Missed playoffs' : !hasClinch ? 'Outside the field' : isOut(row) ? 'Eliminated' : 'In the hunt'
 const tiebreakBadges = r => r.reasons.length ? [{ kind: 'chip', text: 'i' }] : []
@@ -126,13 +128,16 @@ export default function PlayoffsPage() {
     next.set(key, value)
     return next
   }, { replace: true })
-  const clinch = useClinch(season, rules)
+  const clinchLoad = usePlayoffLoad(season == null ? null : `playoffs-clinch-${season}-${rules}`, () => getPlayoffClinch(season, 'madden'))
+  const clinch = clinchLoad.data
   const hasRows = data?.conferences.some(c => c.seeds.length || c.hunt.length)
   const qualifier = tab === 'picture'
     ? (data ? pictureLabel(data, past) : 'If the season ended today')
-    : tab === 'probability'
-      ? (playoffView ? pictureLabel(data, past) : 'Chances of reaching the postseason')
-      : tab === 'whatif' ? 'Pick results and explore playoff scenarios' : 'What a win or loss changes'
+    : tab === 'seeds'
+      ? 'Which seeds each team can still get'
+      : tab === 'probability'
+        ? (playoffView ? pictureLabel(data, past) : 'Chances of reaching the postseason')
+        : tab === 'whatif' ? 'Pick results and explore playoff scenarios' : 'What a win or loss changes'
   const showConferences = data?.throughWeek != null && hasRows
   const conferences = showConferences && <>
     {data.conferences.some(c => [...c.seeds, ...c.hunt].some(r => clinchIcons(teamMarker(clinch, r.team.teamId)).length)) && <div className="mb-3"><ClinchKey /></div>}
@@ -148,6 +153,8 @@ export default function PlayoffsPage() {
         <InfoTip text="Seeds follow Madden 27's tiebreaker rules."><span className="text-xs text-muted">How seeds are decided</span></InfoTip>
       </PageHeader>
       <Tabs tabs={visibleTabs} value={tab} onChange={value => updateParam('tab', value)} />
+      {tab === 'seeds' && season != null && picture.loading && <p className="text-muted">Loading…</p>}
+      {tab === 'seeds' && season != null && !picture.loading && <SeedsTab picture={picture} clinch={clinchLoad} />}
       {tab === 'whatif' && season != null && !picture.loading && <WhatIfTab season={season} rules={rules} />}
       {tab === 'probability' && season != null && <OddsTab season={season} rules={rules} playoffView={playoffView} picture={data} />}
       {tab === 'leverage' && season != null && !picture.loading && <LeverageTab season={season} rules={rules} params={params} updateParam={updateParam} />}

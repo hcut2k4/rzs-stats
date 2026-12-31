@@ -227,6 +227,7 @@ class PlayoffPictureTest {
             var marker = java.util.stream.StreamSupport.stream(clinch.get("teams").spliterator(), false)
                     .filter(r -> r.get("team").get("abbrName").asText().equals(team))
                     .findFirst().orElseThrow();
+            assertSeedMarks(marker, seed);
             assertThat(marker.path("playoffs").asText()).as(team + " playoffs").isEqualTo(seed <= 7 ? "clinched" : "eliminated");
             assertThat(marker.path("division").asText()).as(team + " division").isEqualTo(seed <= 4 ? "clinched" : "eliminated");
             assertThat(marker.path("oneSeed").asText()).as(team + " first seed").isEqualTo(seed == 1 ? "clinched" : "eliminated");
@@ -465,6 +466,15 @@ class PlayoffPictureTest {
         }
     }
 
+    private void assertSeedMarks(JsonNode row, int position) {
+        var marks = row.get("seeds");
+        assertThat(marks.size()).isEqualTo(7);
+        for (int i = 1; i <= 7; i++) {
+            if (i == position) assertThat(marks.get(i - 1).isNull()).isTrue();
+            else assertThat(marks.get(i - 1).asText()).isEqualTo(i < position ? "out" : "safe");
+        }
+    }
+
     @Test
     void clinchEndpointUsesRealSeasonAndSharedCaffeineEviction() throws Exception {
         seed(1, fixtures.get("104"));
@@ -474,7 +484,10 @@ class PlayoffPictureTest {
         var rows = json.readTree(response).get("teams");
         for (var row : rows) {
             String abbr = row.get("team").get("abbrName").asText();
-            boolean in = fixtures.get("104").maddenSeeds().values().stream().anyMatch(seeds -> seeds.contains(abbr));
+            int position = fixtures.get("104").maddenSeeds().values().stream().mapToInt(seeds -> seeds.indexOf(abbr) + 1)
+                    .filter(i -> i > 0).findFirst().orElse(8);
+            assertSeedMarks(row, position);
+            boolean in = position <= 7;
             assertThat(row.get("playoffs").asText()).isEqualTo(in ? "clinched" : "eliminated");
         }
         http.perform(get("/api/playoffs/clinch?rules=nfl&season=1")).andExpect(status().isOk())

@@ -128,11 +128,16 @@ Proven markers only; `null` means "not established", never "no". Computed after 
   "season": 2, "rules": "madden", "exhaustive": true,
   "teams": [
     { "team": { "teamId": 1, "abbrName": "BUF", "displayName": "Bills" },
-      "playoffs": "clinched", "division": null, "oneSeed": "eliminated" }
+      "playoffs": "clinched", "division": null, "oneSeed": "eliminated",
+      "seeds": ["out", null, null, null, null, "safe", "safe"] }
   ]
 }
 ```
-Marker values: `"clinched"`, `"eliminated"`, or null. `exhaustive` is true when the full outcome search ran (false = record math only). Every team in the league has a row. Once the regular season is complete, a conference with three Wild Card pairings follows the reconciled Picture seeds. Seeds 1–7 clinch playoffs, 1–4 clinch the division, and seed 1 clinches the first seed. All other teams in that conference are eliminated for the corresponding goal. Contradictory matchup evidence leaves the engine-based markers in place. Odds, seed odds, Path, What-If and the championship odds use the same reconciled seeds.
+Marker values: `"clinched"`, `"eliminated"`, or null. `exhaustive` reports whether the search completed for the three goal markers. Every team in the league has a row.
+
+`seeds` always has seven entries in conference seed order, 1 through 7. A null leaves the seed possible. `"safe"` means the team is certain to finish better than this seed. `"out"` means the seed is impossible for any other reason. A team that can still miss the playoffs has no `"safe"` entries. These marks use record bounds and proven goals, never simulated probabilities. Madden can rule out additional seeds by enumerating wins, losses and ties. If that pass runs out of time, the bounds and goals still apply even when `exhaustive` is true. NFL uses record math only during the regular season.
+
+Once the regular season is complete, a conference with three Wild Card pairings follows the reconciled Picture seeds. Seeds 1–7 clinch playoffs, 1–4 clinch the division, and seed 1 clinches the first seed. All other teams in that conference are eliminated for the corresponding goal. Only the assigned seed stays null, earlier seeds are `"out"` and later ones are `"safe"`. Teams outside the field have seven `"out"` entries. Contradictory matchup evidence leaves the engine-based markers in place. Odds, seed odds, Path, What-If and the championship odds use the same reconciled seeds.
 
 ## GET /api/playoffs/remaining
 

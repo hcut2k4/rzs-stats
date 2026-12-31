@@ -19,6 +19,14 @@ A(t) = conference teams u != t with max(u) >= min(t). S(t) = conference teams wi
 
 Implications applied afterwards: clinched 1 seed => clinched division => clinched playoffs; eliminated from playoffs => eliminated from division => eliminated from 1 seed. "Top 7 by win %" alone is NOT sufficient for clinching (a worse-record division winner still takes a seed).
 
+### Conference positions
+
+Keep the union of two inclusive ranges, with positions 8 and worse represented by 8. Let d be the number of divisions in the conference (normally four).
+
+- As a division winner, start at 1. For the best position add the number of other divisions represented in S. Each of those winners must finish ahead. For the worst position add the number represented in A. Every winner that could finish ahead belongs to A.
+- As a non-winner, start at d + 1. For the best position add the sum of max(0, count − 1) over divisions using S. At most one rival per division can leave that group as a winner. For the worst position use A instead. If any non-winner finishes ahead, its division winner must also be at least level on record and therefore in A. This includes the team's own division when it loses the title.
+- Drop ranges incompatible with the division marker and intersect with the playoff and No. 1 markers. A remaining seed is null. A seed worse than every remaining position is safe. Other excluded seeds are out.
+
 ## Layer 2: exhaustive search over W/L/T
 
 - Depth-first over all remaining regular-season games in the whole league (not per conference: SoV/SoS link conferences). Open (team, goal) pairs only.
@@ -26,8 +34,9 @@ Implications applied afterwards: clinched 1 seed => clinched division => clinche
 - Leaf: win = 1-0, tie = 0-0; seed with Madden rules; set seenTrue / seenFalse per pair.
 - Point-margin rule: if a pair's result depended on a decision made at a margin-dependent step, set both flags (pessimistic for clinching, permissive for elimination).
 - After the search: CLINCHED if !seenFalse, ELIMINATED if !seenTrue.
-- Only when n <= 16 remaining games (cap lower, e.g. 10, if the Phase 1 benchmark says so), 90 s budget, parallel across the first two games' subtrees. On timeout or n > 16: Layer 1 only. Runs asynchronously after each sync; cached (Caffeine, key = hash of rules + all games; add to `allStatsCaches` in CacheNames).
-- Validate 17 games per team; otherwise Layer 1 only.
+- Search only on complete 17-game schedules under Madden rules, by default with at most 12 remaining games and 20 seconds total. On goal timeout use Layer 1 only.
+
+Goal pruning can skip changes within the field. After goal completion, use the remaining deadline for a separate W/L/T traversal tracking positions still unseen. An ambiguous conference keeps all its bounded positions for every team. Stop when no unseen positions remain. Only a completed traversal can remove unseen positions. A timeout discards all partial seed evidence and preserves the goal markers and their exhaustive flag. Constrained analyses skip seed work. Once the season ends, reconciled actual seeds override both layers for the affected conferences.
 
 ## Engine addition
 
@@ -35,7 +44,7 @@ Implications applied afterwards: clinched 1 seed => clinched division => clinche
 ```java
 record PointTie(String conference, boolean divisionTitle, Set<String> tied, Step step)
 ```
-Emitted each time a tied set is split by, or left unresolved after, a margin-dependent step (NET_POINTS_*, COMBINED_RANKING_*, NET_TOUCHDOWNS, COIN_TOSS, UNRESOLVED). Ambiguous when: any team in `tied` has a remaining game counted by the step; or the step is combined ranking / net touchdowns / coin toss; or unresolved. A decision that falls through every checklist step to the alphabetical fallback (`Step.ALPHABETICAL` in the Trace) is also ambiguous: the engine's ordering there is arbitrary and different margins could change it (review finding: two division rivals tied on every criterion after identical W/L results but different margins). divisionTitle=true makes every team and goal in that conference ambiguous; otherwise only members of `tied` for a goal whose cutoff (position 1 for the 1 seed, 7/8 for playoffs) falls inside the block the set occupies. A non-empty `unresolvedConferences` makes the whole conference ambiguous. Relies on the engine ordering each tied set as one contiguous block with no state carried between groups.
+Emitted each time a tied set is split by, or left unresolved after, a margin-dependent step (NET_POINTS_*, COMBINED_RANKING_*, NET_TOUCHDOWNS, COIN_TOSS, UNRESOLVED). Ambiguous when: any team in `tied` has a remaining game counted by the step; or the step is combined ranking / net touchdowns / coin toss; or unresolved. A decision that falls through every checklist step to the alphabetical fallback (`Step.ALPHABETICAL` in the Trace) is also ambiguous: the engine's ordering there is arbitrary and different margins could change it (review finding: two division rivals tied on every criterion after identical W/L results but different margins). Any such ambiguity or unresolved conference makes the entire conference ambiguous for that outcome.
 
 ## Interface
 ```java
@@ -43,7 +52,7 @@ enum Goal { PLAYOFFS, DIVISION, ONE_SEED }
 enum Marker { CLINCHED, ELIMINATED, NONE }
 record Matchup(int week, String home, String away) {}
 record Season(List<Team> teams, List<Game> completed, List<Matchup> remaining) {}
-record Analysis(Map<String, Map<Goal, Marker>> markers, boolean exhaustive, long seeded) {}
+record Analysis(Map<String, Map<Goal, Marker>> markers, boolean exhaustive, long seeded, Map<String, List<String>> seeds) {}
 static Analysis analyze(Season season, Function<List<Game>, Result> seeder, Duration budget)
 ```
 The step turning an outcome into Games is shared with the Phase 2 simulator.
@@ -51,6 +60,7 @@ The step turning an outcome into Games is shared with the Phase 2 simulator.
 ## Test oracle
 - Synthetic 16-team leagues (2 conferences x 2 divisions x 4), random schedules with n <= 9 remaining, ties included, records forced level so point steps are reached.
 - Reference oracle: enumerate all 3^n outcomes x margins {1, 7, 35} per decided game with real scores; no Layer 1, no pruning, no PointTie.
+- The seed oracle checks both layers across scores and margins in two- and four-division conferences. The attained seed stays null and every safe seed is worse than the attained position. Search must exclude additional seeds even with unchanged goal markers.
 - Properties: every marker holds in every oracle outcome; any outcome where margins change a status was flagged ambiguous; odds are exactly 1.0 under CLINCHED and 0.0 under ELIMINATED.
 - Regressions: 7th-best record missing because of a weaker division winner (no clinch); season-104 Washington (a win costs the spot); a point-differential division title; incomplete schedule (Layer 2 off).
 - Differential test against research/seeding/engine.py madden27 on fixtures.
