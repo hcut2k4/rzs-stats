@@ -13,7 +13,6 @@ Release 2 is under way. Item 14 is done; nothing is being built right now.
 Release 2: playoff push. Aim to be live by about Jan 8, 2027.
 
 - **9. Combined AFC and NFC export** on Picture and Probability, with a Conference column. Keep the single-conference exports.
-- **10. Elimination grid:** team logos grouped by division, four to a row, NFC on the left and AFC on the right, with seeds 1–7 under each logo. A red X replaces each seed the team can no longer get; a green check marks a seed it has clinched something better than. Seed 1 and seeds 1–4 can use today's No. 1 seed and division proofs; the other seeds need new ones. Speed-test first; never show a simulated 0% as an X.
 - **11. Playoff scenarios for every team**, in one league-wide view. If time runs short it stays final-week only.
 - **12. Playoff review:** a rehearsal on a local database set to wild card week, then a live check once the real matchups appear.
 
@@ -97,9 +96,11 @@ New ideas land here and are sorted at each release.
 - The Super Bowl is a neutral site, but game predictions would give the listed home team home-field advantage. No effect while the Elo home advantage setting is 0.
 - Between the first and third wild card game appearing in a conference, the picture can already show an actual matchup that the clinch marks do not reflect. Check whether NeonSportz ever posts them separately.
 - The live Elo margin cap setting is 21, but the docs and changelog say 28. Decide which is right.
+- Home Best Games Ahead: the Outlook column is cut off at desktop width.
 
 ## Done
 
+- 10. Elimination grid on the Playoffs Seeds tab, showing proven possible, out, and clinched-better marks for seeds 1–7 by division with desktop-layout PNG and per-team data exports (Dec 30, 2026)
 - Playoff view across Playoffs, Home, Games and team profiles once the regular season ends (Dec 30, 2026)
 - Title chances now update with playoff results (Dec 30, 2026)
 - 14. Strength of schedule chart, as its own Standings tab and in each team page's Road Ahead, with the lines at 50% rather than the league average (Dec 30, 2026)

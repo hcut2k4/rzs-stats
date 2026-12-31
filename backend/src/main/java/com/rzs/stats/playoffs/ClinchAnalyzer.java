@@ -106,6 +106,7 @@ public final class ClinchAnalyzer {
             ComputeGate.checkpoint();
             if (System.nanoTime() >= deadline) { expired = true; return; }
             if (depth < season.remaining().size()) {
+                if (season.remaining().size() - depth > 1 && nothingNew(games, depth, unseen)) return;
                 for (int i = 0; i < 3 && !expired; i++) {
                     games.add(outcome(season.remaining().get(depth), i));
                     collect(games, depth + 1, unseen);
@@ -123,6 +124,14 @@ public final class ClinchAnalyzer {
                 missing.remove(Math.min(8, rank.position()));
                 if (missing.isEmpty()) unseen.remove(team);
             }
+        }
+
+        // Record bounds hold for every margin and tiebreak below this node, so disjoint positions cannot appear there.
+        boolean nothingNew(List<Game> games, int depth, Map<String, Set<Integer>> unseen) {
+            var bounds = new HashMap<String, Bounds>();
+            var goals = records(new Season(season.teams(), games, season.remaining().subList(depth, season.remaining().size())), forced, bounds);
+            return unseen.entrySet().stream().allMatch(e ->
+                    Collections.disjoint(bounds.get(e.getKey()).possible(goals.get(e.getKey())), e.getValue()));
         }
 
         void visit(ArrayList<Game> games, int depth) {
