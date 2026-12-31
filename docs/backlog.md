@@ -6,14 +6,14 @@ Item numbers are stable IDs, not priority order.
 
 ## In progress
 
-Release 2 is under way. Item 14 is done; nothing is being built right now.
+Release 2 is under way. Items 9, 10 and 14 and the playoff view are live; nothing is being built right now.
 
 ## Next
 
 Release 2: playoff push. Aim to be live by about Jan 8, 2027.
 
 - **11. Playoff scenarios for every team**, in one league-wide view, and possibly starting before the final week. If time runs short it stays final-week only.
-- **12. Playoff review:** a rehearsal on a local database set to wild card week, then a live check once the real matchups appear.
+- **12. Playoff review:** the local rehearsal with Season 105 results is done; still owed is a live check once the real matchups appear, including the final-week scenario wording.
 
 Then:
 
