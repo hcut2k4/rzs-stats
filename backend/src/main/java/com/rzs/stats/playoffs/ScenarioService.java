@@ -34,8 +34,8 @@ public class ScenarioService {
             var all = caches.getCache("playoffScenarios").get(new org.springframework.cache.interceptor.SimpleKey(season, rules),
                     () -> gate.execute(() -> classifyAll(season, rules)));
             var values = all.get(abbr);
-            return gate.execute(() -> new Scenarios(n, "No tie games; point-differential tiebreaks are treated as unknown",
-                    new Goals(describe(state, values[0]), describe(state, values[1]), describe(state, values[2]))));
+            return gate.execute(() -> new Scenarios(n, "Assumes no game ends in a tie. Results that would come down to point differential or a coin toss are not listed.",
+                    new Goals(describe(state, abbr, values[0]), describe(state, abbr, values[1]), describe(state, abbr, values[2]))));
         } catch (org.springframework.cache.Cache.ValueRetrievalException e) {
             if (e.getCause() instanceof RuntimeException cause) throw cause;
             throw e;
@@ -68,7 +68,7 @@ public class ScenarioService {
         return Map.copyOf(values);
     }
 
-    static GoalScenarios describe(SeasonStateLoader.State state, Classification[] values) {
+    static GoalScenarios describe(SeasonStateLoader.State state, String team, Classification[] values) {
         if (Arrays.stream(values).allMatch(v -> v == Classification.IN)) return new GoalScenarios("in", List.of(), List.of());
         if (Arrays.stream(values).allMatch(v -> v == Classification.OUT)) return new GoalScenarios("out", List.of(), List.of());
         var relevant = new ArrayList<Integer>();
@@ -79,11 +79,11 @@ public class ScenarioService {
             }
         }
         if (relevant.size() > RELEVANT_CAP) return new GoalScenarios("open", List.of(), List.of());
-        return new GoalScenarios("open", entries(state, values, relevant, Classification.IN).stream().limit(6).toList(),
-                entries(state, values, relevant, Classification.OUT).stream().limit(6).toList());
+        return new GoalScenarios("open", entries(state, team, values, relevant, Classification.IN).stream().limit(6).toList(),
+                entries(state, team, values, relevant, Classification.OUT).stream().limit(6).toList());
     }
 
-    static List<Entry> entries(SeasonStateLoader.State state, Classification[] values, List<Integer> relevant, Classification target) {
+    static List<Entry> entries(SeasonStateLoader.State state, String team, Classification[] values, List<Integer> relevant, Classification target) {
         int r = relevant.size(), size = 1;
         var powers = new int[r];
         for (int i = 0; i < r; i++) { powers[i] = size; size *= 3; }
@@ -116,16 +116,33 @@ public class ScenarioService {
                 var game = state.remainingGames().get(relevant.get(i));
                 conditions.add(new Condition(game.gameId(), digit == 2 ? game.home() : game.away()));
             }
-            conditions.sort(Comparator.comparing((Condition c) -> phrase(state, c)).thenComparingInt(Condition::gameId));
-            entries.add(new Entry(String.join(" and ", conditions.stream().map(c -> phrase(state, c)).toList()), List.copyOf(conditions)));
+            conditions.sort(Comparator.comparing((Condition c) -> !involves(state, team, c))
+                    .thenComparing(c -> phrase(state, team, c)).thenComparingInt(Condition::gameId));
+            var parts = conditions.stream().map(c -> phrase(state, team, c)).toList();
+            String text = parts.size() < 3 ? String.join(", and ", parts)
+                    : String.join(", ", parts.subList(0, parts.size() - 1)) + ", and " + parts.getLast();
+            entries.add(new Entry(text, List.copyOf(conditions)));
         }
-        entries.sort(Comparator.comparingInt((Entry e) -> e.conditions().size()).thenComparing(Entry::text));
+        entries.sort(Comparator.comparingInt((Entry e) -> e.conditions().size())
+                .thenComparing(e -> e.conditions().stream().noneMatch(c -> involves(state, team, c)))
+                .thenComparing(Entry::text));
         return List.copyOf(entries);
     }
 
-    private static String phrase(SeasonStateLoader.State state, Condition condition) {
-        var game = state.remainingGames().stream().filter(g -> g.gameId() == condition.gameId()).findFirst().orElseThrow();
-        String loser = condition.winner().equals(game.home()) ? game.away() : game.home();
-        return "the " + state.identities().get(condition.winner()).displayName() + " beat the " + state.identities().get(loser).displayName();
+    private static SeasonStateLoader.RemainingGame game(SeasonStateLoader.State state, Condition condition) {
+        return state.remainingGames().stream().filter(g -> g.gameId() == condition.gameId()).findFirst().orElseThrow();
+    }
+
+    private static boolean involves(SeasonStateLoader.State state, String team, Condition condition) {
+        var game = game(state, condition);
+        return team.equals(game.home()) || team.equals(game.away());
+    }
+
+    private static String phrase(SeasonStateLoader.State state, String team, Condition condition) {
+        var game = game(state, condition);
+        String winner = condition.winner(), loser = winner.equals(game.home()) ? game.away() : game.home();
+        String won = state.identities().get(winner).displayName(), lost = state.identities().get(loser).displayName();
+        if (loser.equals(team)) return lost + " lose to the " + won;
+        return won + (winner.equals(team) ? " win over the " : " beat the ") + lost;
     }
 }

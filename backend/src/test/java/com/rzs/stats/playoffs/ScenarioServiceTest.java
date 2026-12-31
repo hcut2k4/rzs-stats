@@ -107,19 +107,37 @@ class ScenarioServiceTest {
                 }
                 assertArrayEquals(values, all.get(team.abbr()));
                 var actual = shared.scenarios(state, team.abbr(), "madden");
-                assertEquals(new Goals(describe(state, values[0]), describe(state, values[1]), describe(state, values[2])), actual.goals());
+                assertEquals(new Goals(describe(state, team.abbr(), values[0]), describe(state, team.abbr(), values[1]), describe(state, team.abbr(), values[2])), actual.goals());
             }
         }
     }
 
     @Test
-    void oneFinalWinClinchesAndUsesWinnerFirstDisplayNames() {
+    void oneFinalWinClinchesAndPhrasesResultsFromTheTeamsSide() {
         for (var rules : List.of("madden", "nfl")) {
             var result = service.scenarios(state(race()), "A", rules);
             assertEquals("open", result.goals().division().status());
-            assertEquals(List.of(new Entry("the Team A beat the Team B", List.of(new Condition(0, "A")))), result.goals().division().clinchedBy());
-            assertEquals("the Team B beat the Team A", result.goals().division().eliminatedBy().getFirst().text());
+            assertEquals(List.of(new Entry("Team A win over the Team B", List.of(new Condition(0, "A")))), result.goals().division().clinchedBy());
+            assertEquals("Team A lose to the Team B", result.goals().division().eliminatedBy().getFirst().text());
         }
+    }
+
+    @Test
+    void theTeamsOwnResultsLeadEachListAndEachSentence() {
+        var source = ClinchOracleTest.league(4, 8, false);
+        var state = state(source);
+        var games = state.remainingGames();
+        var own = games.getLast();
+        var values = new Classification[1 << games.size()];
+        int ownBit = 1 << (games.size() - 1);
+        for (int a = 0; a < values.length; a++)
+            values[a] = (a & ownBit) != 0 || (a & 1) != 0 ? Classification.IN : Classification.OUT;
+        var relevant = IntStream.range(0, games.size()).boxed().toList();
+        var either = entries(state, own.home(), values, relevant, Classification.IN);
+        assertEquals("Team " + own.home() + " win over the Team " + own.away(), either.getFirst().text());
+        var both = entries(state, own.home(), values, relevant, Classification.OUT);
+        assertEquals("Team " + own.home() + " lose to the Team " + own.away() + ", and Team "
+                + games.getFirst().away() + " beat the Team " + games.getFirst().home(), both.getFirst().text());
     }
 
     @Test
@@ -219,11 +237,11 @@ class ScenarioServiceTest {
         Arrays.fill(values, Classification.IN);
         values[0] = Classification.OUT;
         var relevant = IntStream.range(0, 12).boxed().toList();
-        var primes = entries(state, values, relevant, Classification.IN);
+        var primes = entries(state, "none", values, relevant, Classification.IN);
         assertEquals(12, primes.size());
         assertTrue(primes.stream().allMatch(e -> e.conditions().size() == 1));
         assertEquals(primes.stream().map(Entry::text).sorted().toList(), primes.stream().map(Entry::text).toList());
-        var row = describe(state, values);
+        var row = describe(state, "none", values);
         assertEquals(primes.subList(0, 6), row.clinchedBy());
         assertEquals(12, row.eliminatedBy().getFirst().conditions().size());
     }
@@ -240,11 +258,11 @@ class ScenarioServiceTest {
         var state = state(new Season(source.teams(), games, remaining));
         var values = new Classification[1 << 13];
         for (int a = 0; a < values.length; a++) values[a] = Integer.bitCount(a) % 2 == 0 ? Classification.IN : Classification.OUT;
-        assertEquals(new GoalScenarios("open", List.of(), List.of()), describe(state, values));
+        assertEquals(new GoalScenarios("open", List.of(), List.of()), describe(state, "none", values));
         Arrays.fill(values, Classification.IN);
-        assertEquals("in", describe(state, values).status());
+        assertEquals("in", describe(state, "none", values).status());
         Arrays.fill(values, Classification.OUT);
-        assertEquals("out", describe(state, values).status());
+        assertEquals("out", describe(state, "none", values).status());
     }
 
     @Test

@@ -63,6 +63,6 @@ it('explains simulated scores and final-week scenario proof limits', async () =>
   expect(screen.getByText(/loser scores 20/)).toHaveTextContent('1, 3, 7, 10, 14 or 21 points, each equally likely')
   expect(screen.getByText(/loser scores 20/)).toHaveTextContent('only matter for point-differential tiebreakers')
   expect(screen.getByRole('heading', { name: 'Final-week scenarios' })).toBeInTheDocument()
-  expect(screen.getByText(/In means the goal is secured/)).toHaveTextContent('No ties are assumed and scores are unknown')
+  expect(screen.getByText(/reads already clinched when every outcome secures it/)).toHaveTextContent('No ties are assumed and scores are unknown')
   await screen.findByText(/the configured margin cap/)
 })

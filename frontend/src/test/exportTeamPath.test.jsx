@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { vi } from 'vitest'
-import { expectExportParity, recordingCanvas, semanticExportScope } from './exportParity'
+import { expectExportParity, recordingCanvas, rowsScope, semanticExportScope } from './exportParity'
 import { aiText, buildWorkbook, contextRows, csvText, toRows } from '../utils/exportTable'
 import * as specs from '../components/team/specs'
 import QbRoom from '../components/team/QbRoom'
@@ -274,16 +274,23 @@ it.each(['both empty', 'risks empty', 'rooting empty', 'both populated'])('expor
   const game = { away: team, home: opp, rootFor: 'away', swing: .1234567 }
   data.winOutRisks = state === 'both populated' || state === 'rooting empty' ? [game] : []
   data.rootThisWeek = state === 'both populated' || state === 'risks empty' ? [game] : []
+  data.scenarios.goals.playoffs = { status: 'open', clinchedBy: [{ text: 'Bills win over the Jets' }, { text: 'Dolphins beat the Jets' }], eliminatedBy: [{ text: 'Bills lose to the Jets' }] }
   loads.set('playoffs-path-HOU-2-madden', data)
   const { container } = render(<MemoryRouter initialEntries={['/playoffs/HOU?season=2']}><Routes><Route path="/playoffs/:abbr" element={<PlayoffPathPage />} /></Routes></MemoryRouter>)
   const unique = new Map(captured.map(spec => [spec.name, spec]))
   for (const spec of unique.values()) {
     const title = spec.name.split(' — ')[1]
     const section = container.querySelector(`section[aria-label="${title}"]`)
+    if (title === 'Final-week scenarios') {
+      const lines = rowsScope([...section.querySelectorAll('li, div > p')], text => [text.replace(/:$/, '')])
+      await expectExportParity({ surface: 'path-scenarios', container, scope: lines, spec })
+      for (const heading of within(section).getAllByRole('heading', { level: 3 })) expect(spec.rows.map(r => `${r.text}:`)).toContain(heading.textContent)
+      noteCheck(spec, data.scenarios.assumes)
+      continue
+    }
     const scope = section ?? screen.getByText('No games with a meaningful swing listed for winning out or rooting this week.').parentElement
     if (!section) await expectExportParity({ surface: 'path-empty-watch', container, scope, spec })
     else await expectExportParity({ surface: 'path-watch', container, scope, spec })
-    if (title === 'Final-week scenarios') noteCheck(spec, data.scenarios.assumes)
     if (!spec.rows.length) noteCheck(spec, state === 'both empty' ? 'No games with a meaningful swing listed for winning out or rooting this week.' : 'No games with a meaningful swing listed.')
     if (spec.rows.length && (title.includes('wrong') || title === 'Root for this week')) {
       expect(spec.cols[0].logos(game)).toEqual(['AAA', 'BBB'])

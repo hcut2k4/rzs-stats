@@ -13,7 +13,7 @@ Release 2 is under way. Item 14 is done; nothing is being built right now.
 Release 2: playoff push. Aim to be live by about Jan 8, 2027.
 
 - **9. Combined AFC and NFC export** on Picture and Probability, with a Conference column. Keep the single-conference exports.
-- **11. Playoff scenarios for every team**, in one league-wide view. If time runs short it stays final-week only.
+- **11. Playoff scenarios for every team**, in one league-wide view, and possibly starting before the final week. If time runs short it stays final-week only.
 - **12. Playoff review:** a rehearsal on a local database set to wild card week, then a live check once the real matchups appear.
 
 Then:
@@ -100,6 +100,7 @@ New ideas land here and are sorted at each release.
 
 ## Done
 
+- Final-week scenarios on team path pages are short plain-English lists with the team's own result first (Dec 30, 2026)
 - 10. Elimination grid on the Playoffs Seeds tab, showing proven possible, out, and clinched-better marks for seeds 1–7 by division with desktop-layout PNG and per-team data exports (Dec 30, 2026)
 - Playoff view across Playoffs, Home, Games and team profiles once the regular season ends (Dec 30, 2026)
 - Title chances now update with playoff results (Dec 30, 2026)
